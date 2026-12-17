@@ -894,23 +894,30 @@
     margin:0 auto;container-type:inline-size;
   }
   .floor svg{display:block;width:100%;height:auto;overflow:visible}
+  /* Dunne lijnen, altijd dezelfde kleur en dikte. Wat eruit springt,
+     doet dat met de kleur van het vak zelf (helderder), niet met een
+     dikkere of anders gekleurde rand. */
   .floor .territory{
-    stroke:rgba(255,255,255,.6);stroke-width:3;stroke-linejoin:round;
-    filter:drop-shadow(0 8px 14px rgba(0,0,0,.35));
-    transition:opacity .2s ease;
+    stroke:rgba(255,255,255,.55);stroke-width:1.2;stroke-linejoin:round;
+    filter:drop-shadow(0 5px 9px rgba(0,0,0,.35));
+    transition:opacity .2s ease,filter .2s ease;
   }
-  .floor .territory.challenger{stroke:var(--gold);stroke-width:6;
-    filter:drop-shadow(0 0 16px rgba(255,165,31,.8))}
-  .floor .territory.drawn{stroke:#fff;stroke-width:7;
-    filter:drop-shadow(0 0 20px rgba(255,255,255,.85))}
-  .floor .territory.targetable{cursor:pointer;animation:targetPulse .9s ease-in-out infinite alternate}
-  .floor .territory.targetable:hover,.floor .territory.targetable:focus{stroke:#fff;stroke-width:7;outline:none}
+  .floor .territory.challenger{
+    filter:brightness(1.22) saturate(1.15) drop-shadow(0 0 13px rgba(255,165,31,.75))}
+  .floor .territory.drawn{
+    filter:brightness(1.45) saturate(1.2) drop-shadow(0 0 15px rgba(255,255,255,.8))}
+  /* Moet de uitdager kiezen, dan varieert het vak zelf in kleur:
+     de aangrenzende vakken pulseren in helderheid. */
+  .floor .territory.targetable{cursor:pointer;filter:brightness(1.22) saturate(1.15);
+    animation:targetPulse .9s ease-in-out infinite alternate}
+  .floor .territory.targetable:hover,.floor .territory.targetable:focus{
+    animation:none;filter:brightness(1.5) saturate(1.25);outline:none}
   .floor .territory.dim{opacity:.42}
   .floor .floor-empty{fill:rgba(6,18,56,.35);stroke:rgba(125,156,201,.35);
-    stroke-width:2;stroke-dasharray:7 7}
+    stroke-width:1.2;stroke-dasharray:7 7}
   @keyframes targetPulse{
-    from{stroke:rgba(255,255,255,.55);stroke-width:3}
-    to{stroke:#fff;stroke-width:6}
+    from{filter:brightness(1.05) saturate(1.05)}
+    to{filter:brightness(1.42) saturate(1.25)}
   }
   .floor-label{
     position:absolute;transform:translate(-50%,-50%);pointer-events:none;
@@ -1050,7 +1057,7 @@
     <h1>The <span class="accent">Floor</span></h1>
     <p>Iedereen staat op een eigen vak met een thema waarin hij sterk is. Wie geloot wordt,
        daagt een buur uit — in het thema van die buur. Om beurten antwoorden, elk met een eigen klok:
-       wie zijn tijd opgebruikt, valt af en de winnaar neemt al zijn vakken over: die smelten samen tot één figuur met alleen het thema van de winnaar.
+       wie zijn tijd opgebruikt, valt af en de winnaar neemt al zijn vakken over: die smelten samen tot één figuur met alleen het eigen thema van de winnaar — hij erft het thema van de verliezer niet.
        Projecteer dit scherm op de tv en laat iedereen meespelen met zijn eigen telefoon.</p>
     <div class="mode-switch" role="group" aria-label="Kies je rol">
       <button type="button" class="mode-btn active" id="modeHostBtn" aria-pressed="true">
@@ -1137,7 +1144,7 @@
       Zet een speler op “Virtueel” om een kleine groep aan te vullen (maximaal 6 in totaal, minstens
       2 echt) en kies per virtuele speler hoe slim hij is: zwak, gemiddeld of sterk. Dat bepaalt hoe
       vaak hij juist antwoordt en hoe snel hij antwoordt. Een virtuele speler heeft een eigen thema,
-      kiest zelf een buur, zegt zijn antwoord hardop en wordt beoordeeld door de echte beheerder.</small>
+      kiest zelf een buur zodra de beheerder op Volgende klikt, zegt zijn antwoord hardop en wordt beoordeeld door de echte beheerder.</small>
     </label>
     <ol class="names" id="nameList"></ol>
   </section>
@@ -1251,7 +1258,10 @@
        zodra er iemand afgevallen is — zo ziet geen enkele speler die nog meedoet de antwoorden vooraf.
        Is er nog niemand afgevallen, dan neemt een andere echte speler het voor dat duel over.
        Een virtuele speler is nooit beheerder. Zijn de twee duelisten de enige echte spelers, dan zijn die
-       noodgedwongen om beurten jury voor elkaar. Een virtuele speler denkt even na
+       noodgedwongen om beurten jury voor elkaar. Is een virtuele speler aan de beurt om te kiezen,
+       dan klikt de beheerder eerst op “Volgende” zodra de presentator uitgesproken is; pas dan kiest
+       de virtuele speler zelf, zodat geen enkele zin van de presentator wordt afgebroken.
+       Een virtuele speler denkt even na
        (reactietijd volgens zijn niveau), zegt dan zijn antwoord hardop via de stem en toont het op de tv en
        bij de beheerder, zonder dat erbij staat of het juist is: de beheerder vergelijkt met het juiste
        antwoord op zijn telefoon en tikt juist of fout. Zonder telefoon beoordeelt de beheerder op dit scherm.</p>
@@ -1275,7 +1285,7 @@
   </div>
 
   <footer>Tip: zet dit scherm op de tv of een groot scherm. De uitdager kiest zijn buur op de tv of op zijn telefoon;
-    een virtuele uitdager kiest zelf. De beheerder beoordeelt juist of fout, ook bij antwoorden van virtuele spelers.</footer>
+    een virtuele uitdager kiest zelf zodra de beheerder op Volgende klikt. De beheerder beoordeelt juist of fout, ook bij antwoorden van virtuele spelers.</footer>
 </div>
 
 <!-- ============ TELEFOON: MEESPELEN ============ -->
@@ -1509,10 +1519,12 @@ function renderRulesNote(){
   el.innerHTML="<b>Zo werkt het:</b> de loting kiest wie moet uitdagen — wie maar 1 vak heeft, maakt "+
     "meer kans dan wie er al veel bezit. De uitdager kiest een aangrenzend vak en speelt in het thema "+
     "van die buur, om beurten, elk met "+config.duelSeconds+" seconden. Fout of pas kost 3 seconden. "+
-    "Wiens klok op is, valt af; de winnaar neemt al zijn vakken over en mag opnieuw uitdagen of terug "+
+    "Wiens klok op is, valt af; de winnaar neemt al zijn vakken over, behoudt zijn eigen thema "+
+    "(hij erft het thema van de verliezer niet) en mag opnieuw uitdagen of terug "+
     "naar de vloer. Door tot één speler de hele vloer bezit."+
     (virtualCount()
-      ? " Virtuele spelers ("+virtualCount()+") hebben een eigen thema en niveau, kiezen zelf een buur, "+
+      ? " Virtuele spelers ("+virtualCount()+") hebben een eigen thema en niveau, kiezen zelf een buur "+
+        "zodra de beheerder op Volgende klikt, "+
         "antwoorden na een reactietijd hardop en worden door de echte beheerder beoordeeld; "+
         "er blijven minstens 2 echte spelers, zodat dat ook kan als virtueel tegen echt duelleert."
       : "")+
@@ -3086,51 +3098,54 @@ function scheduleVirtualAnswer(){
     if(soundOn) speakText(plan.given,"presenter");
   },delay);
 }
-function scheduleVirtualChoice(){
-  if(!G||G.phase!=="choose"||G.virtualTimer) return;
-  if(!isVirtualPlayer(G.challenger)) return;
+/* Een virtuele speler die moet kiezen (buur uitdagen, of na winst
+   opnieuw uitdagen / terug naar de vloer) doet dat NIET automatisch
+   na een paar seconden: dan werden de zinnen van de presentator
+   afgebroken en ging alles plots heel snel. De beheerder klikt eerst
+   op "Volgende" (op de tv of op zijn telefoon), zodra de presentator
+   uitgesproken is; pas dan zet de virtuele speler zijn stap. Zo moet
+   de beheerder een paar keer op Volgende klikken om een nieuw duel
+   te starten: na het duel, bij het kiezen van de buur en tot slot
+   "Start het duel". */
+function virtualChooseOpponent(){
+  if(!G||G.phase!=="choose") return;
   var challenger=G.challenger;
-  var delay=skillOf(challenger)==="sterk"?1500:
-    (skillOf(challenger)==="zwak"?2600:2000);
-  G.virtualTimer=setTimeout(function(){
-    if(!G) return;
-    G.virtualTimer=null;
-    if(G.phase!=="choose"||G.challenger!==challenger) return;
-    var targets=shuffle(opponentsOf(challenger));
-    if(!targets.length) return;
-    var skill=skillOf(challenger),pick=targets[0];
-    if(skill==="gemiddeld"){
-      /* Voorzichtig: de buur met de minste vakken. */
-      targets.sort(function(a,b){ return tilesOf(a)-tilesOf(b); });
-      pick=targets[0];
-    }else if(skill==="sterk"){
-      /* Ambitieus: veel vakken winnen, maar een sterke virtuele buur
-         liever mijden. */
-      var rank={zwak:0,gemiddeld:1,sterk:2};
-      targets.sort(function(a,b){
-        function score(n){
-          return tilesOf(n)*2-(isVirtualPlayer(n)?rank[skillOf(n)]:1);
-        }
-        return score(b)-score(a);
-      });
-      pick=targets[0];
-    }
-    chooseOpponent(pick);
-  },delay);
+  if(!isVirtualPlayer(challenger)) return;
+  var targets=shuffle(opponentsOf(challenger));
+  if(!targets.length) return;
+  var skill=skillOf(challenger),pick=targets[0];
+  if(skill==="gemiddeld"){
+    /* Voorzichtig: de buur met de minste vakken. */
+    targets.sort(function(a,b){ return tilesOf(a)-tilesOf(b); });
+    pick=targets[0];
+  }else if(skill==="sterk"){
+    /* Ambitieus: veel vakken winnen, maar een sterke virtuele buur
+       liever mijden. */
+    var rank={zwak:0,gemiddeld:1,sterk:2};
+    targets.sort(function(a,b){
+      function score(n){
+        return tilesOf(n)*2-(isVirtualPlayer(n)?rank[skillOf(n)]:1);
+      }
+      return score(b)-score(a);
+    });
+    pick=targets[0];
+  }
+  chooseOpponent(pick);
 }
-function scheduleVirtualWinnerChoice(){
-  if(!G||G.phase!=="duel-end"||!G.lastDuel||G.virtualTimer) return;
+function virtualWinnerDecide(){
+  if(!G||G.phase!=="duel-end"||!G.lastDuel) return;
   var winner=G.lastDuel.winner;
   if(!isVirtualPlayer(winner)) return;
-  G.virtualTimer=setTimeout(function(){
-    if(!G) return;
-    G.virtualTimer=null;
-    if(G.phase!=="duel-end"||!G.lastDuel||G.lastDuel.winner!==winner) return;
-    var againChance=skillOf(winner)==="sterk"?0.75:
-      (skillOf(winner)==="zwak"?0.4:0.6);
-    if(Math.random()<againChance) winnerChallengesAgain();
-    else winnerBackToFloor();
-  },2400);
+  var againChance=skillOf(winner)==="sterk"?0.75:
+    (skillOf(winner)==="zwak"?0.4:0.6);
+  if(Math.random()<againChance) winnerChallengesAgain();
+  else winnerBackToFloor();
+}
+/* De "Volgende"-knop van de beheerder bij een virtuele speler. */
+function virtualNext(){
+  if(!G) return;
+  if(G.phase==="choose") virtualChooseOpponent();
+  else if(G.phase==="duel-end") virtualWinnerDecide();
 }
 
 /* ================= loting ================= */
@@ -3169,10 +3184,13 @@ function finishDraw(name){
   G.challenger=name; G.drawHighlight=name; G.phase="choose";
   renderGame();
   var p=playerByName(name);
-  speakPresenter(name+" mag uitdagen! Kies een buur op de vloer. "+
-    "Let op: je speelt in het thema van je tegenstander.");
+  speakPresenter(name+" mag uitdagen! "+
+    (isVirtualPlayer(name)
+      ? name+" kiest zo meteen zelf een buur. Beheerder, klik op Volgende als ik uitgesproken ben. "
+      : "Kies een buur op de vloer. ")+
+    "Let op: er wordt gespeeld in het thema van de tegenstander.");
   preloadNeighborMedia(name);
-  scheduleVirtualChoice();
+  /* Virtuele uitdager kiest pas als de beheerder op Volgende klikt. */
 }
 function preloadNeighborMedia(name){
   opponentsOf(name).forEach(function(opp){
@@ -3358,6 +3376,11 @@ function endDuelByExhaustion(){
 function endDuel(winner,loser,reason){
   stopClock(); cancelSpeech(); clearVirtualTimer();
   var loserTiles=tilesOf(loser);
+  /* De winnaar behoudt altijd zijn eigen thema: hij erft het thema
+     van de verliezer niet. Het thema van de verliezer verdwijnt mee
+     met zijn vakken; de samengevoegde figuur draagt alleen het eigen
+     thema van de winnaar, en daarover krijgt hij vragen als hij later
+     zelf uitgedaagd wordt. */
   var winnerTheme=playerByName(winner)?playerByName(winner).theme:"";
   G.cells.forEach(function(c){
     if(c.owner===loser){ c.owner=winner; c.theme=winnerTheme; }
@@ -3378,8 +3401,13 @@ function endDuel(winner,loser,reason){
     sndFanfare(); confettiBurst(false);
     speakPresenter(loser+" valt af. "+winner+" neemt "+loserTiles+" "+
       plural(loserTiles,"vak","vakken")+" over en bezit nu "+tilesOf(winner)+" van de "+
-      G.cells.length+" vakken. "+winner+", je mag opnieuw uitdagen of terug naar de vloer.");
-    scheduleVirtualWinnerChoice();
+      G.cells.length+" vakken, en behoudt het eigen thema "+winnerTheme+". "+
+      (isVirtualPlayer(winner)
+        ? winner+" beslist zo meteen zelf: opnieuw uitdagen of terug naar de vloer. "+
+          "Beheerder, klik op Volgende als ik uitgesproken ben."
+        : winner+", je mag opnieuw uitdagen of terug naar de vloer."));
+    /* Virtuele winnaar beslist pas als de beheerder op Volgende klikt,
+       zodat deze zin eerst helemaal gehoord wordt. */
   }
 }
 function winnerChallengesAgain(){
@@ -3388,9 +3416,12 @@ function winnerChallengesAgain(){
   G.challenger=G.lastDuel.winner; G.opponent=""; G.drawHighlight=G.challenger;
   G.phase="choose"; G.lastDuel=null;
   renderGame();
-  speakPresenter(G.challenger+" daagt opnieuw uit! Kies een buur.");
+  speakPresenter(G.challenger+" daagt opnieuw uit! "+
+    (isVirtualPlayer(G.challenger)
+      ? G.challenger+" kiest zo meteen zelf een buur. Beheerder, klik op Volgende als ik uitgesproken ben."
+      : "Kies een buur."));
   preloadNeighborMedia(G.challenger);
-  scheduleVirtualChoice();
+  /* Virtuele uitdager kiest pas als de beheerder op Volgende klikt. */
 }
 function winnerBackToFloor(){
   if(!G||G.phase!=="duel-end") return;
@@ -3400,6 +3431,7 @@ function winnerBackToFloor(){
 function adminAdvance(){
   if(!G) return;
   if(G.phase==="floor-intro"||G.phase==="draw") { if(G.phase==="floor-intro") startDraw(); }
+  else if(G.phase==="choose"||G.phase==="duel-end") virtualNext();
   else if(G.phase==="duel-intro") startDuel();
   else if(G.phase==="paused") resumeGame();
   else if(G.phase==="game-end") stopGame();
@@ -3432,8 +3464,8 @@ function resumeGame(){
     if(q&&hasAudio(q)&&!G.duel.virtualAnswer) playFragment(q,15);
     scheduleVirtualAnswer();
   }
-  if(G.phase==="choose") scheduleVirtualChoice();
-  if(G.phase==="duel-end") scheduleVirtualWinnerChoice();
+  /* Bij een virtuele uitdager of winnaar wacht het spel na het
+     hervatten gewoon op de Volgende-klik van de beheerder. */
 }
 function downloadSave(){
   if(!G) return;
@@ -3771,9 +3803,13 @@ function renderGame(){
     html='<p class="kicker">'+esc(G.challenger)+' daagt uit</p>'+
       '<p class="question" style="margin-bottom:18px">'+
       (isVirtualPlayer(G.challenger)
-        ? esc(G.challenger)+' (virtueel) kiest een buur om uit te dagen…'
+        ? esc(G.challenger)+' (virtueel) kiest een buur om uit te dagen'
         : esc(G.challenger)+', kies een buur om uit te dagen')+'</p>'+
       floorHTML({challenger:G.challenger,targets:targets,dimOthers:true})+
+      (isVirtualPlayer(G.challenger)
+        ? '<div class="btnrow" style="justify-content:center">'+
+          '<button type="button" class="btn primary big" id="virtualNextBtn">Volgende</button></div>'
+        : "")+
       '<p class="hint">Alleen aangrenzende vakken kunnen uitgedaagd worden. Je speelt in het thema van je tegenstander: '+
       targets.map(function(t){
         var p=playerByName(t);
@@ -3781,7 +3817,8 @@ function renderGame(){
           " ("+esc(p.theme)+", "+soortLabel(G.quiz.themas[p.themeIdx].soort)+")";
       }).join(" · ")+
       (isVirtualPlayer(G.challenger)
-        ? "<br />"+esc(G.challenger)+" kiest zelf; je kan ook hier op de tv een buur aanklikken."
+        ? "<br />Beheerder: klik op <strong>Volgende</strong> zodra de presentator uitgesproken is; "+
+          "dan kiest "+esc(G.challenger)+" zelf een buur. Je kan ook hier op de tv een buur aanklikken."
         : hostRoomOpen?"<br />"+esc(G.challenger)+" kan ook op zijn telefoon kiezen.":"")+"</p>"+
       rejoinBarHTML();
   }
@@ -3873,13 +3910,18 @@ function renderGame(){
        ld.reason==="pas"?" na een pas op het einde":
        ld.reason==="fout"?" na een fout antwoord op het einde":" omdat zijn klok op is")+
       '. '+esc(ld.winner)+' neemt '+ld.tiles+' '+plural(ld.tiles,"vak","vakken")+
-      ' over en bezit nu '+tilesOf(ld.winner)+' van de '+G.cells.length+' vakken.</p>'+
+      ' over en bezit nu '+tilesOf(ld.winner)+' van de '+G.cells.length+' vakken, '+
+      'en behoudt het eigen thema <strong>'+esc(playerByName(ld.winner).theme)+'</strong>.</p>'+
       floorHTML({challenger:ld.winner})+floorLegendHTML()+
       '<div class="btnrow" style="justify-content:center">'+
-      '<button type="button" class="btn primary big" id="againBtn">'+esc(ld.winner)+' daagt opnieuw uit</button>'+
+      (isVirtualPlayer(ld.winner)
+        ? '<button type="button" class="btn primary big" id="virtualNextBtn">Volgende</button>'
+        : "")+
+      '<button type="button" class="btn '+(isVirtualPlayer(ld.winner)?"":"primary ")+'big" id="againBtn">'+esc(ld.winner)+' daagt opnieuw uit</button>'+
       '<button type="button" class="btn big" id="backFloorBtn">Terug naar de vloer (nieuwe loting)</button></div>'+
       (isVirtualPlayer(ld.winner)
-        ? '<p class="hint">'+esc(ld.winner)+' (virtueel) kiest zelf; je kan ook hier op de tv kiezen.</p>'
+        ? '<p class="hint">Beheerder: klik op <strong>Volgende</strong> zodra de presentator uitgesproken is; '+
+          'dan beslist '+esc(ld.winner)+' (virtueel) zelf. Je kan ook hier op de tv kiezen.</p>'
         : hostRoomOpen?'<p class="hint">'+esc(ld.winner)+' kan ook op zijn telefoon kiezen.</p>':"");
   }
   else if(G.phase==="game-end"){
@@ -3918,6 +3960,7 @@ function bindStageButtons(){
   on("showAnswerBtn",function(){ G.answerShown=true; renderGame(); });
   on("againBtn",winnerChallengesAgain);
   on("backFloorBtn",winnerBackToFloor);
+  on("virtualNextBtn",virtualNext);
   on("newGameBtn",stopGame);
   on("resumeBtn",resumeGame);
   on("downloadSaveBtn",downloadSave);
@@ -4501,6 +4544,7 @@ function handleHostData(peerId,msg){
     }
     if(msg.action==="draw") startDraw();
     else if(msg.action==="start-duel") startDuel();
+    else if(msg.action==="virtual-next") virtualNext();
     else if(msg.action==="advance") adminAdvance();
     else if(msg.action==="again") winnerChallengesAgain();
     else if(msg.action==="floor") winnerBackToFloor();
@@ -4526,7 +4570,8 @@ function phoneStatusText(st){
   if(st.phase==="choose")
     return st.challenger===me?"Jij mag uitdagen — kies een buur hieronder"
       :st.challenger+" kiest een buur om uit te dagen"+
-        ((st.virtuals||[]).indexOf(st.challenger)>=0?" (virtueel)":"");
+        ((st.virtuals||[]).indexOf(st.challenger)>=0
+          ?" (virtueel) — beheerder klikt op Volgende":"");
   if(st.phase==="duel-intro")
     return (st.challenger===me||st.opponent===me)
       ?"Duel zo meteen: "+st.challenger+" tegen "+st.opponent
@@ -4551,7 +4596,8 @@ function phoneStatusText(st){
   if(st.phase==="duel-end"&&st.lastDuel){
     if(st.lastDuel.winner===me) return "Je wint het duel! Kies hieronder";
     return st.lastDuel.winner+" wint het duel — "+st.lastDuel.loser+" valt af"+
-      ((st.virtuals||[]).indexOf(st.lastDuel.winner)>=0?" · virtueel kiest zelf":"");
+      ((st.virtuals||[]).indexOf(st.lastDuel.winner)>=0
+        ?" · beheerder klikt op Volgende":"");
   }
   if(st.phase==="paused") return "Spel gepauzeerd — even pauze";
   if(st.phase==="game-end")
@@ -4664,6 +4710,17 @@ function phoneControlsHTML(st,meAdmin){
     }else if(st.phase==="duel"){
       html+='<button type="button" class="btn primary primary-action" disabled>Duel bezig — '+
         esc(st.judgeName?("beoordeelt: "+st.judgeName):"beoordeel op de tv")+"</button>";
+    }else if(st.phase==="choose"&&(st.virtuals||[]).indexOf(st.challenger)>=0){
+      /* Virtuele uitdager: pas kiezen als de beheerder op Volgende
+         klikt, zodra de presentator uitgesproken is. */
+      html+='<button type="button" class="btn primary primary-action" data-admin="virtual-next">Volgende</button>'+
+        '<p class="phone-sub">Klik zodra de presentator uitgesproken is; dan kiest '+
+        esc(st.challenger)+' zelf een buur.</p>';
+    }else if(st.phase==="duel-end"&&st.lastDuel&&
+             (st.virtuals||[]).indexOf(st.lastDuel.winner)>=0){
+      html+='<button type="button" class="btn primary primary-action" data-admin="virtual-next">Volgende</button>'+
+        '<p class="phone-sub">Klik zodra de presentator uitgesproken is; dan beslist '+
+        esc(st.lastDuel.winner)+' zelf.</p>';
     }else if(st.phase==="duel-end"){
       html+='<button type="button" class="btn primary primary-action" disabled>'+
         esc(st.lastDuel?st.lastDuel.winner:"")+' kiest…</button>';

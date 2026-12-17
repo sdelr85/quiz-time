@@ -1,0 +1,2797 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>De Zwakste Schakel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#01040f; --panel:#07122e; --panel2:#0a1a42; --line:#1e3a6e;
+    --ink:#f2f7ff; --muted:#a9c3e8; --faint:#7d9cc9;
+    --ice:#7dd3fc; --steel:#38bdf8; --deep:#1d4ed8;
+    --gold:#fbbf24; --gold-ink:#3a2100; --green:#4ade80;
+    --red:#f43f5e; --red-deep:#be123c; --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;color:var(--ink);font-family:"Outfit",system-ui,sans-serif;
+    font-size:17px;line-height:1.5;min-height:100vh;
+    /* Donkere studio met koude blauwe verlichting, zoals in het programma:
+       bijna zwarte achterwand, blauwe gloed van boven en lichtbundels. */
+    background:
+      radial-gradient(1000px 420px at 50% -140px, rgba(56,189,248,.30) 0%, rgba(56,189,248,0) 65%),
+      radial-gradient(700px 500px at 12% 110%, rgba(29,78,216,.20) 0%, rgba(29,78,216,0) 70%),
+      radial-gradient(700px 500px at 88% 110%, rgba(29,78,216,.20) 0%, rgba(29,78,216,0) 70%),
+      linear-gradient(180deg,#02061a 0%,#01030d 55%,#000208 100%);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  /* Concentrische lichtringen op de studiovloer: de kring waarin de
+     spelers staan, in perspectief onderaan het scherm. */
+  body::before{
+    content:"";position:fixed;left:50%;bottom:-46vh;width:150vmax;height:150vmax;
+    transform:translateX(-50%) scaleY(.42);border-radius:50%;z-index:0;pointer-events:none;
+    background:repeating-radial-gradient(circle at 50% 50%,
+      rgba(125,211,252,0) 0 92px, rgba(125,211,252,.16) 92px 94px,
+      rgba(125,211,252,0) 94px 188px, rgba(56,189,248,.10) 188px 190px);
+    -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0 58%,transparent 72%);
+    mask-image:radial-gradient(circle at 50% 50%,#000 0 58%,transparent 72%);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      linear-gradient(105deg,transparent 42%,rgba(125,211,252,.05) 50%,transparent 58%),
+      linear-gradient(-105deg,transparent 42%,rgba(125,211,252,.05) 50%,transparent 58%),
+      radial-gradient(125% 95% at 50% 0%,rgba(0,0,0,0) 55%,rgba(0,0,0,.42) 100%);
+  }
+  .wrap,#stage{position:relative;z-index:1}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;min-height:44px}
+  h1,h2,h3,.display{font-family:"Bricolage Grotesque","Outfit",sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 18px 110px}
+
+  /* Teruglink naar de hoofdpagina: op elke spelpagina identiek. */
+  .home-row{display:flex;justify-content:flex-start;margin-bottom:6px}
+  .home-link{
+    display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;
+    padding:9px 16px;border:1px solid var(--line);border-radius:999px;
+    background:rgba(6,18,56,.72);color:var(--muted);
+    font-size:1rem;line-height:1.35;font-weight:700;text-align:left;text-decoration:none
+  }
+  .home-link svg{width:18px;height:18px;flex:0 0 auto}
+  .home-link strong{color:var(--gold)}
+  .home-link:hover,.home-link:focus-visible{border-color:var(--ice);color:var(--ink)}
+
+  .intro{text-align:center;padding:14px 0 8px}
+  .intro h1{
+    font-size:clamp(2.4rem,8.5vw,4.4rem);line-height:1.02;margin:10px 0 12px;font-weight:800;
+    letter-spacing:.02em;text-transform:uppercase;color:#fff;
+    text-shadow:0 0 30px rgba(56,189,248,.65),0 4px 0 rgba(2,6,26,.9)
+  }
+  .intro h1 .accent{color:var(--ice)}
+  .intro h1::after{
+    content:"";display:block;width:min(460px,84%);height:5px;margin:18px auto 2px;border-radius:3px;
+    background:linear-gradient(90deg,transparent,var(--steel) 22%,#e0f2fe 50%,var(--steel) 78%,transparent);
+    box-shadow:0 0 18px rgba(56,189,248,.8);
+  }
+  .intro p{color:var(--muted);max-width:680px;margin:0 auto;font-size:1.06rem}
+  .mode-switch{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:24px 0 4px}
+  .mode-btn{
+    display:inline-flex;align-items:center;gap:9px;padding:12px 20px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(7,18,46,.8);color:var(--muted);font-weight:700
+  }
+  .mode-btn svg{width:20px;height:20px}
+  .mode-btn.active{background:var(--steel);border-color:var(--steel);color:#03263a}
+  .steps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:20px 0 6px}
+  .steps span{
+    display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--line);
+    border-radius:999px;color:var(--muted);font-weight:600;font-size:.95rem;background:rgba(7,18,46,.55)
+  }
+  .steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;
+    background:var(--ice);color:#03263a;font-size:.85rem}
+
+  .panel{
+    background:linear-gradient(180deg,rgba(10,26,66,.92),rgba(5,13,38,.95));
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px;margin-top:26px;box-shadow:0 18px 44px rgba(0,0,0,.4)
+  }
+  .panel h2{margin:0 0 6px;font-size:1.55rem;font-weight:700}
+  .panel .sub{color:var(--muted);margin:0 0 20px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr}}
+  label.field{display:block;font-weight:600;margin-bottom:14px}
+  label.field small{display:block;color:var(--faint);font-weight:400;margin-top:2px}
+  input[type=text],input[type=number],select,textarea{
+    width:100%;margin-top:6px;background:#04102c;border:1px solid var(--line);
+    border-radius:12px;padding:11px 13px;min-height:46px
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--ice);outline-offset:1px;border-color:transparent}
+  textarea{resize:vertical;line-height:1.45}
+  .stepper{display:flex;align-items:center;gap:14px;margin-top:6px}
+  .stepper button{width:52px;height:52px;border-radius:14px;border:1px solid var(--line);
+    background:#04102c;font-size:1.5rem;font-weight:700;line-height:1}
+  .stepper button:hover{border-color:var(--ice)}
+  .stepper .count{font-family:"Bricolage Grotesque",sans-serif;font-size:2.2rem;font-weight:800;min-width:64px;text-align:center}
+  .stepper .count small{display:block;font-family:"Outfit",sans-serif;font-size:.8rem;color:var(--faint);font-weight:500}
+  .names{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+  .names li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .names .pos{flex:0 0 38px;height:38px;display:grid;place-items:center;border-radius:50%;
+    background:#04102c;border:1px solid var(--steel);font-weight:700;color:var(--ice)}
+  .names input[type=text]{flex:1 1 150px;margin-top:0;width:auto}
+  .names select{flex:0 1 150px;margin-top:0;width:auto}
+  .names select.skill{flex-basis:130px}
+  .hint{color:var(--faint);font-size:.94rem}
+  .problem{color:#fda4af;font-weight:600}
+  .chain-preview{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .chain-preview span{
+    padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#04102c;
+    font-weight:800;color:var(--muted);min-width:48px;text-align:center
+  }
+  .chain-preview span.top{border-color:var(--gold);color:var(--gold)}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    border-radius:14px;border:1px solid var(--line);background:#04102c;color:var(--ink);
+    padding:12px 20px;font-weight:700;text-decoration:none;transition:border-color .15s ease
+  }
+  .btn:hover{border-color:var(--ice)}
+  .btn svg{width:19px;height:19px;flex:0 0 auto}
+  .btn.primary{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+  .btn.primary:hover{background:#fcd34d;border-color:#fcd34d}
+  .btn.ice{background:var(--steel);border-color:var(--steel);color:#03263a}
+  .btn.big{font-size:1.15rem;padding:16px 30px;border-radius:16px}
+  .btn:disabled{opacity:.42;cursor:not-allowed}
+  .btn.ghost{background:transparent}
+  .btn.danger-ghost{background:transparent;border-color:#5b2340;color:#fda4af}
+  .btnrow{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+
+  .howto{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 6px}
+  @media(max-width:820px){.howto{grid-template-columns:1fr 1fr}}
+  .howto div{background:#04102c;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .howto b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
+    background:var(--ice);color:#03263a;margin-bottom:8px}
+  .howto p{margin:0;color:var(--muted);font-size:.95rem}
+  .howto p strong{color:var(--ink)}
+  #promptText{font-size:.88rem;background:#050b24;color:#c6dcf5}
+  .dropzone{border:2px dashed var(--line);border-radius:16px;padding:26px 18px;text-align:center;
+    color:var(--muted);transition:border-color .15s ease,background .15s ease}
+  .dropzone.drag{border-color:var(--ice);background:rgba(56,189,248,.08)}
+  .dropzone strong{color:var(--ink)}
+  .feedback{margin-top:16px;border-radius:14px;padding:15px 18px;display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.45)}
+  .feedback.err{background:rgba(244,63,94,.09);border:1px solid rgba(244,63,94,.5)}
+  .feedback ul{margin:8px 0 0;padding-left:20px}
+
+  .room-grid{display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:start}
+  @media(max-width:640px){.room-grid{grid-template-columns:1fr}}
+  .qr-frame{background:#fff;border-radius:16px;padding:12px;width:230px;max-width:100%;line-height:0}
+  .qr-frame canvas{width:100%;height:auto}
+  .qr-label{color:var(--muted);margin-top:10px;font-size:.95rem;max-width:230px}
+  .qr-url{color:var(--faint);font-size:.88rem;word-break:break-all}
+  .room-code{font-family:"Bricolage Grotesque",sans-serif;font-size:2.6rem;font-weight:800;
+    letter-spacing:.18em;line-height:1.1}
+  .status-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#475569;
+    margin-right:8px;vertical-align:baseline}
+  .status-dot.on{background:var(--green);box-shadow:0 0 10px rgba(74,222,128,.8)}
+  .lobby-roster{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .lobby-chip{padding:7px 13px;border:1px solid var(--line);border-radius:999px;
+    background:#04102c;color:var(--muted);font-weight:600;font-size:.95rem}
+  .lobby-chip.claimed{border-color:var(--green);color:var(--ink)}
+  .lobby-chip .tick{color:var(--green);margin-right:5px}
+
+  .startbar{
+    margin-top:26px;padding:16px 18px;border-radius:var(--radius);
+    background:rgba(4,10,32,.94);border:1px solid var(--line);
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .startbar .grow{flex:1;min-width:200px;color:var(--muted)}
+  .startbar .grow strong{color:var(--ink)}
+
+  /* ---------- telefoon ---------- */
+  #joinWrap{display:none}
+  body.join-mode #hostSetup{display:none}
+  body.join-mode #joinWrap{display:block}
+  .phone-card{max-width:520px;margin:26px auto 0}
+  .code-input{font-size:1.6rem;letter-spacing:.3em;text-align:center;text-transform:uppercase;font-weight:800}
+  .name-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  @media(max-width:420px){.name-grid{grid-template-columns:1fr}}
+  .name-btn{padding:16px;border-radius:14px;border:1px solid var(--line);background:#04102c;
+    font-weight:700;font-size:1.05rem}
+  .name-btn:hover{border-color:var(--ice)}
+  .name-btn:disabled{opacity:.45}
+  .own-card{
+    border-radius:22px;border:2px solid var(--line);background:linear-gradient(180deg,#0a1a42,#04102c);
+    padding:22px 18px;text-align:center;margin-bottom:16px;transition:border-color .15s ease,background .15s ease
+  }
+  .own-card .own-name{font-family:"Bricolage Grotesque",sans-serif;font-size:2rem;font-weight:800;line-height:1.1}
+  .own-card .own-status{color:var(--muted);margin-top:6px;font-weight:600}
+  .own-card.turn{border-color:var(--green);background:linear-gradient(180deg,rgba(20,83,45,.85),#04102c)}
+  .own-card.judge{border-color:var(--gold)}
+  .own-card.out{opacity:.55}
+  .bank-btn{
+    width:100%;padding:22px;border-radius:18px;border:none;background:var(--gold);color:var(--gold-ink);
+    font-family:"Bricolage Grotesque",sans-serif;font-size:1.9rem;font-weight:800;letter-spacing:.08em;
+    box-shadow:0 0 34px rgba(251,191,36,.45)
+  }
+  .judge-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .judge-good{background:#14532d;border-color:#22c55e;color:#dcfce7;font-size:1.2rem;padding:18px}
+  .judge-bad{background:#4c0519;border-color:var(--red);color:#ffe4e6;font-size:1.2rem;padding:18px}
+  .answer-box{border:1px solid var(--gold);border-radius:14px;padding:14px 16px;margin-top:12px;
+    background:rgba(251,191,36,.08);text-align:center}
+  .answer-box .lbl{display:block;color:var(--gold);font-size:.85rem;font-weight:700;
+    text-transform:uppercase;letter-spacing:.08em}
+  .answer-box .val{font-size:1.5rem;font-weight:800}
+  .given-box{border:1px solid var(--ice);border-radius:14px;padding:14px 16px;margin-top:12px;
+    background:rgba(56,189,248,.08);text-align:center}
+  .given-box .lbl{display:block;color:var(--ice);font-size:.85rem;font-weight:700;
+    text-transform:uppercase;letter-spacing:.08em}
+  .given-box .val{font-size:1.4rem;font-weight:800}
+  .vote-list{display:grid;gap:10px;margin-top:12px}
+  .vote-list .btn{padding:16px;font-size:1.1rem}
+  .phone-sub{color:var(--muted);text-align:center}
+  .bottom-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .bottom-row .btn{flex:1}
+  .primary-action{width:100%;padding:18px;font-size:1.15rem;margin-top:12px}
+
+  /* ---------- tv-scherm ---------- */
+  #stage{display:none}
+  body.playing #setupWrap{display:none}
+  body.playing #stage{display:flex}
+  #stage{
+    flex-direction:column;height:100dvh;overflow:hidden;
+    padding:14px clamp(14px,2.5vw,34px);
+    padding-bottom:max(14px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .gamebar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .gamebar .gtitle{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;
+    text-transform:uppercase;letter-spacing:.04em;font-size:clamp(1rem,2vw,1.35rem)}
+  .gamebar .gtitle .accent{color:var(--ice)}
+  .pill{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border:1px solid var(--line);
+    border-radius:999px;background:rgba(4,16,44,.8);font-weight:700;color:var(--muted);white-space:nowrap}
+  .pill strong{color:var(--ink)}
+  .pill.pot{border-color:var(--gold);color:var(--gold)}
+  .pill.pot strong{color:var(--gold)}
+  .pill.timer{font-variant-numeric:tabular-nums;font-size:1.15rem}
+  .pill.timer.low{border-color:var(--red);color:#fda4af}
+  .gamebar .spacer{flex:1}
+  .iconbtn{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);
+    background:#04102c;display:inline-grid;place-items:center;color:var(--muted)}
+  .iconbtn svg{width:21px;height:21px}
+  .iconbtn:hover{border-color:var(--ice);color:var(--ink)}
+  .stage-main{
+    flex:1;min-height:0;display:grid;gap:clamp(12px,2vw,28px);
+    grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);align-items:stretch;margin-top:12px
+  }
+  @media(max-width:900px){
+    .stage-main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+  }
+  .circle-wrap{position:relative;min-height:0}
+  .circle-ring{
+    position:absolute;inset:4% 6%;border-radius:50%;
+    border:2px solid rgba(125,211,252,.35);
+    box-shadow:0 0 60px rgba(56,189,248,.22) inset,0 0 44px rgba(56,189,248,.18);
+    background:radial-gradient(closest-side,rgba(29,78,216,.16),rgba(2,6,26,0) 78%);
+  }
+  .circle-ring::after{content:"";position:absolute;inset:11%;border-radius:50%;
+    border:1px solid rgba(125,211,252,.18)}
+  .seat{
+    position:absolute;transform:translate(-50%,-50%);text-align:center;
+    width:clamp(86px,13vw,150px);padding:9px 8px;border-radius:16px;
+    border:1px solid var(--line);background:rgba(4,16,44,.88);
+    transition:border-color .15s ease,background .15s ease,opacity .2s ease
+  }
+  .seat .sname{font-weight:800;font-size:clamp(.85rem,1.5vw,1.12rem);line-height:1.15;overflow-wrap:break-word}
+  .seat .smeta{color:var(--faint);font-size:.8rem;font-weight:600}
+  .seat.current{border-color:var(--green);background:rgba(20,83,45,.9);
+    box-shadow:0 0 34px rgba(74,222,128,.5)}
+  .seat.judging{border-color:var(--gold)}
+  .seat.out{opacity:.38}
+  .seat.out .sname{text-decoration:line-through}
+  .seat.strongest{border-color:var(--ice);box-shadow:0 0 26px rgba(56,189,248,.45)}
+  .circle-center{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;
+    width:min(46%,340px);pointer-events:none
+  }
+  .circle-center .cc-label{color:var(--muted);font-weight:700;text-transform:uppercase;
+    letter-spacing:.12em;font-size:clamp(.7rem,1.3vw,.9rem)}
+  .circle-center .cc-amount{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;
+    font-size:clamp(2.2rem,6vw,4.2rem);line-height:1;color:#fff;
+    text-shadow:0 0 30px rgba(56,189,248,.7)}
+  .circle-center .cc-sub{color:var(--muted);font-weight:600;font-size:clamp(.82rem,1.4vw,1rem)}
+  .side{
+    display:flex;flex-direction:column;gap:12px;min-height:0;
+    border:1px solid var(--line);border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(10,26,66,.92),rgba(5,13,38,.95));
+    padding:clamp(14px,2vw,24px);overflow:hidden
+  }
+  .ladder{display:flex;gap:5px;flex-wrap:wrap}
+  .ladder span{
+    flex:1;min-width:34px;text-align:center;padding:7px 2px;border-radius:9px;
+    border:1px solid var(--line);background:#04102c;color:var(--faint);font-weight:800;
+    font-size:clamp(.8rem,1.4vw,1rem)
+  }
+  .ladder span.lit{border-color:var(--steel);color:#e0f2fe;background:rgba(29,78,216,.55)}
+  .ladder span.now{border-color:var(--gold);color:var(--gold-ink);background:var(--gold);
+    box-shadow:0 0 20px rgba(251,191,36,.55)}
+  .turn-line{font-weight:700;color:var(--muted);font-size:clamp(1rem,1.8vw,1.25rem)}
+  .turn-line strong{color:var(--ink)}
+  .question{
+    font-family:"Bricolage Grotesque",sans-serif;font-weight:700;
+    font-size:clamp(1.35rem,3.1vw,2.3rem);line-height:1.25;overflow-wrap:break-word
+  }
+  .big-message{
+    font-family:"Bricolage Grotesque",sans-serif;font-weight:800;
+    font-size:clamp(1.5rem,3.4vw,2.6rem);line-height:1.2
+  }
+  .sub-message{color:var(--muted);font-size:clamp(1rem,1.8vw,1.2rem);font-weight:600}
+  .result-good{color:var(--green)} .result-bad{color:#fda4af} .result-gold{color:var(--gold)}
+  .vote-reveal-list{list-style:none;margin:0;padding:0;display:grid;gap:7px;overflow:hidden}
+  .vote-reveal-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 13px;
+    border:1px solid var(--line);border-radius:11px;background:#04102c;font-weight:700}
+  .vote-reveal-list li .arrow{color:var(--red)}
+  .tally{display:flex;gap:8px;flex-wrap:wrap}
+  .tally span{padding:7px 13px;border-radius:999px;border:1px solid var(--line);
+    background:#04102c;font-weight:700;color:var(--muted)}
+  .tally span.top{border-color:var(--red);color:#fda4af}
+  .final-score{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;text-align:center}
+  .final-score .fname{font-weight:800;font-size:clamp(1rem,2vw,1.3rem)}
+  .final-score .fscore{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(2.2rem,5vw,3.6rem);font-weight:800}
+  .final-score .fdots{color:var(--gold);letter-spacing:.2em;font-size:1.1rem;min-height:1.4em}
+  .stage-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .stage-controls .spacer{flex:1}
+  .stage-controls .btn{padding:13px 20px}
+  .judge-good-btn{background:#14532d;border-color:#22c55e;color:#dcfce7}
+  .judge-bad-btn{background:#4c0519;border-color:var(--red);color:#ffe4e6}
+  .bank-host-btn{background:var(--gold);border-color:var(--gold);color:var(--gold-ink);
+    font-size:1.25rem;padding:14px 30px}
+  .pause-overlay{
+    position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;
+    background:rgba(1,3,13,.88)
+  }
+  .pause-card{
+    max-width:560px;width:100%;text-align:center;border:1px solid var(--line);border-radius:22px;
+    background:linear-gradient(180deg,#0a1a42,#04102c);padding:28px
+  }
+  .pause-card .qr-frame{margin:16px auto 0}
+  .pause-card .qr-label{margin:10px auto 0;max-width:none}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="setupWrap">
+  <header class="intro">
+    <div class="home-row">
+      <a class="home-link" href="https://sdelr85.github.io/quiz-time/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Terug naar <strong>Quiz Time</strong> · alle spellen
+      </a>
+    </div>
+    <h1>De Zwakste <span class="accent">Schakel</span></h1>
+    <p>Spelers staan in een kring en beantwoorden om beurten vragen tegen de klok.
+       Goede antwoorden bouwen een ketting op: 1-2-5-10-20-30-40-50. Eén fout en de ketting breekt —
+       tenzij iemand op tijd &ldquo;bank&rdquo; roept. Na elke ronde stemt iedereen geheim wie eruit moet.
+       De afvaller krijgt een pakje als troost. Projecteer dit scherm op de tv en laat iedereen
+       meespelen met zijn eigen telefoon.</p>
+    <div class="mode-switch" role="group" aria-label="Kies je rol">
+      <button type="button" class="mode-btn active" id="modeHostBtn" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+        Ik organiseer (tv-scherm)
+      </button>
+      <button type="button" class="mode-btn" id="modeJoinBtn" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+        Ik speel mee (telefoon)
+      </button>
+    </div>
+    <div class="steps">
+      <span><b>1</b> Spelers</span>
+      <span><b>2</b> Vragen genereren</span>
+      <span><b>3</b> Telefoons verbinden</span>
+      <span><b>4</b> Spelen</span>
+    </div>
+  </header>
+
+  <div id="hostSetup">
+    <section class="panel" aria-labelledby="h-spelers">
+      <h2 id="h-spelers">1 · Spelers in de kring</h2>
+      <p class="sub">Van 3 tot 11 spelers. Met ongeveer 5 spelers duurt het spel een half uur,
+         met 11 een volle avond. Bij hoogstens 6 spelers kan je aanvullen met virtuele spelers
+         (minstens 2 echte spelers, zodat er altijd een beheerder kan beoordelen).</p>
+      <div class="grid2">
+        <div>
+          <label class="field">Aantal spelers
+            <span class="stepper">
+              <button type="button" id="countMinus" aria-label="Minder spelers">−</button>
+              <span class="count"><span id="countNum">6</span><small>spelers</small></span>
+              <button type="button" id="countPlus" aria-label="Meer spelers">+</button>
+            </span>
+          </label>
+          <p class="hint" id="roundInfo"></p>
+          <div class="chain-preview" aria-label="De ketting">
+            <span>1</span><span>2</span><span>5</span><span>10</span>
+            <span>20</span><span>30</span><span>40</span><span class="top">50</span>
+          </div>
+          <p class="hint">De ketting: elk goed antwoord zet een stap. Wie vóór zijn vraag
+             &ldquo;bank&rdquo; roept, stelt het bedrag veilig en begint opnieuw.
+             Fout of pas breekt de ketting. Bij 50 wordt automatisch gebankt.</p>
+        </div>
+        <div>
+          <div class="grid2" style="gap:14px">
+            <label class="field">Jongste speler (jaar)
+              <input type="number" id="ageMin" min="4" max="99" value="12" />
+            </label>
+            <label class="field">Oudste speler (jaar)
+              <input type="number" id="ageMax" min="4" max="99" value="45" />
+            </label>
+          </div>
+          <p class="hint">De leeftijden bepalen de moeilijkheid in de vragenprompt hieronder.
+             Alleen volwassenen? Dan vraagt de prompt echte pubquiz-niveau vragen.</p>
+          <p class="problem" id="configProblem" aria-live="polite"></p>
+        </div>
+      </div>
+      <ol class="names" id="namesList"></ol>
+    </section>
+
+    <section class="panel" aria-labelledby="h-vragen">
+      <h2 id="h-vragen">2 · Vragen</h2>
+      <p class="sub">Kopieer de prompt naar je favoriete AI, bewaar het antwoord als
+         <strong>vragen.json</strong> en laad dat bestand hieronder. Zo kent ook de beheerder
+         de vragen niet vooraf. Of laad meteen de ingebouwde voorbeeldquiz om te testen.</p>
+      <div class="howto">
+        <div><b>1</b><p><strong>Kopieer de prompt</strong> en plak hem in een AI-chat.</p></div>
+        <div><b>2</b><p>De AI geeft <strong>alleen JSON</strong> terug, zonder de vragen in gewone tekst te tonen.</p></div>
+        <div><b>3</b><p>Bewaar dat als <strong>vragen.json</strong> op dit toestel.</p></div>
+        <div><b>4</b><p><strong>Laad het bestand</strong> hieronder en start het spel.</p></div>
+      </div>
+      <label class="field">AI-prompt
+        <textarea id="promptText" rows="9" readonly></textarea>
+      </label>
+      <div class="btnrow">
+        <button type="button" class="btn ice" id="copyPromptBtn">Prompt kopiëren</button>
+        <button type="button" class="btn" id="exampleBtn">Voorbeeldquiz laden</button>
+        <button type="button" class="btn ghost" id="testVoiceBtn">Test stem + piep</button>
+        <button type="button" class="btn ghost" id="soundBtn2">Geluid: aan</button>
+      </div>
+      <div class="dropzone" id="dropzone" style="margin-top:18px">
+        <strong>Sleep vragen.json hierheen</strong> of
+        <label class="btn" style="margin-left:8px">Kies bestand
+          <input type="file" id="quizFile" accept=".json,application/json" class="sr-only" />
+        </label>
+        <div class="hint" style="margin-top:8px">Plakken kan ook:
+          <button type="button" class="btn ghost" id="pasteToggle" style="min-height:36px;padding:6px 14px">JSON plakken</button>
+        </div>
+      </div>
+      <div id="pasteWrap" style="display:none;margin-top:14px">
+        <label class="field">Plak hier de JSON
+          <textarea id="pasteText" rows="6" placeholder='{"vragen":[{"vraag":"…","antwoord":"…"}]}'></textarea>
+        </label>
+        <button type="button" class="btn ice" id="pasteLoadBtn">Geplakte vragen laden</button>
+      </div>
+      <div class="feedback" id="quizFeedback" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-telefoons">
+      <h2 id="h-telefoons">3 · Telefoons verbinden</h2>
+      <p class="sub">Maak een spelkamer en laat iedereen de QR-code scannen. Op de telefoon
+         kiezen spelers hun naam; één echte speler tikt &ldquo;Ik ben beheerder&rdquo;.
+         De beheerder speelt mee en is jury, behalve bij zijn eigen beurt.
+         Laat dit tabblad open staan: het is de spelserver.</p>
+      <div class="room-grid">
+        <div>
+          <div class="qr-frame" id="joinQr" aria-label="QR-code om mee te spelen"></div>
+          <p class="qr-label" id="joinQrText"></p>
+        </div>
+        <div>
+          <div class="room-code"><span class="status-dot" id="roomDot"></span><span id="roomCode">······</span></div>
+          <p id="roomStatus" aria-live="polite">Nog geen spelkamer.</p>
+          <p id="lobbyCount"></p>
+          <div class="btnrow">
+            <button type="button" class="btn ice" id="roomBtn">Maak spelkamer</button>
+          </div>
+          <div class="lobby-roster" id="lobbyRoster"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="startbar">
+      <div class="grow" id="startInfo"></div>
+      <button type="button" class="btn primary big" id="startBtn">Start het spel</button>
+    </div>
+  </div>
+
+  <div id="joinWrap">
+    <section class="panel phone-card" id="phoneApp" aria-live="polite"></section>
+  </div>
+</div>
+
+<main id="stage" aria-live="off"></main>
+<script>
+"use strict";
+/* ================= basis ================= */
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){
+  var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function clamp(n,lo,hi){return Math.max(lo,Math.min(hi,n));}
+
+var CHAIN=[1,2,5,10,20,30,40,50];
+var MIN_PLAYERS=3,MAX_PLAYERS=11,MAX_WITH_VIRTUAL=6,MIN_REAL=2;
+var SKILL_PROFILE={
+  zwak:{label:"zwak",correct:.35,thinkMin:2600,thinkMax:5200,bankAt:10,bankChance:.35},
+  gemiddeld:{label:"gemiddeld",correct:.6,thinkMin:1800,thinkMax:3800,bankAt:20,bankChance:.65},
+  sterk:{label:"sterk",correct:.85,thinkMin:1100,thinkMax:2600,bankAt:30,bankChance:.85}
+};
+function cleanSkill(v){return SKILL_PROFILE[v]?v:"gemiddeld";}
+/* Rondetijd: hoe meer spelers in de kring, hoe langer de ronde.
+   Elke volgende ronde is 10 seconden korter, zoals in het programma. */
+function roundSeconds(aliveCount){return 45+(aliveCount-2)*10;}
+function totalRoundSeconds(players){
+  var sum=0;for(var n=players;n>=3;n--)sum+=roundSeconds(n);return sum;
+}
+function neededQuestions(players){
+  return Math.ceil(totalRoundSeconds(players)/8)+25;
+}
+
+var config={players:6,names:[],types:[],skills:[],ageMin:12,ageMax:45};
+for(var ci=0;ci<MAX_PLAYERS;ci++){
+  config.names.push("");config.types.push("echt");config.skills.push("gemiddeld");
+}
+function playerNames(){
+  var out=[];
+  for(var i=0;i<config.players;i++)
+    out.push((config.names[i]||"").trim()||("Speler "+(i+1)));
+  return out;
+}
+function isVirtualIndex(i){return config.types[i]==="virtueel";}
+function realCount(){
+  var n=0;for(var i=0;i<config.players;i++)if(!isVirtualIndex(i))n++;return n;
+}
+function virtualCount(){return config.players-realCount();}
+function configProblems(){
+  var problems=[],names=playerNames(),seen={};
+  names.forEach(function(n){
+    var k=n.toLowerCase();
+    if(seen[k])problems.push("De naam \u201C"+n+"\u201D komt twee keer voor.");
+    seen[k]=1;
+  });
+  if(virtualCount()>0&&config.players>MAX_WITH_VIRTUAL)
+    problems.push("Virtuele spelers kunnen alleen aanvullen tot hoogstens "+
+      MAX_WITH_VIRTUAL+" spelers in totaal.");
+  if(realCount()<MIN_REAL)
+    problems.push("Er moeten minstens "+MIN_REAL+" echte spelers zijn, zodat er altijd een beheerder kan beoordelen.");
+  return problems;
+}
+function renderNames(){
+  var list=$("namesList");if(!list)return;
+  var html="";
+  for(var i=0;i<config.players;i++){
+    var virtual=isVirtualIndex(i);
+    html+='<li><span class="pos">'+(i+1)+'</span>'+
+      '<input type="text" data-name="'+i+'" value="'+esc(config.names[i])+'" '+
+        'placeholder="Naam speler '+(i+1)+'" aria-label="Naam speler '+(i+1)+'" maxlength="24" />'+
+      '<select data-type="'+i+'" aria-label="Soort speler '+(i+1)+'">'+
+        '<option value="echt"'+(!virtual?" selected":"")+'>Echte speler</option>'+
+        '<option value="virtueel"'+(virtual?" selected":"")+'>Virtuele speler</option>'+
+      '</select>'+
+      (virtual
+        ? '<select class="skill" data-skill="'+i+'" aria-label="Slimheid speler '+(i+1)+'">'+
+            ["zwak","gemiddeld","sterk"].map(function(s){
+              return '<option value="'+s+'"'+(cleanSkill(config.skills[i])===s?" selected":"")+'>'+
+                SKILL_PROFILE[s].label+'</option>';
+            }).join("")+'</select>'
+        : "")+
+      '</li>';
+  }
+  list.innerHTML=html;
+  list.querySelectorAll("[data-name]").forEach(function(el){
+    el.addEventListener("input",function(){
+      config.names[+el.getAttribute("data-name")]=el.value;
+      onRosterChanged();
+    });
+  });
+  list.querySelectorAll("[data-type]").forEach(function(el){
+    el.addEventListener("change",function(){
+      config.types[+el.getAttribute("data-type")]=el.value;
+      renderNames();onRosterChanged();
+    });
+  });
+  list.querySelectorAll("[data-skill]").forEach(function(el){
+    el.addEventListener("change",function(){
+      config.skills[+el.getAttribute("data-skill")]=el.value;
+      onRosterChanged();
+    });
+  });
+  $("countNum").textContent=config.players;
+  var rounds=config.players-2;
+  $("roundInfo").textContent=rounds+" stemrondes van "+
+    roundSeconds(config.players)+" tot "+roundSeconds(3)+
+    " seconden, daarna een finale met 2 spelers (elk 5 vragen). "+
+    "Er zijn ongeveer "+neededQuestions(config.players)+" vragen nodig.";
+  var problems=configProblems();
+  $("configProblem").textContent=problems.join(" ");
+  refreshPrompt();updateStartBar();
+}
+
+/* ================= vragenprompt ================= */
+function ageCalibration(){
+  var lo=config.ageMin,hi=config.ageMax;
+  if(lo>=18)
+    return "Alle spelers zijn volwassenen ("+lo+" tot "+hi+" jaar). Mik op echt pubquiz-niveau: "+
+      "vragen waar een volwassene even over moet nadenken, geen algemene kennis die een kind ook weet. "+
+      "Te makkelijk is bijvoorbeeld \u201CWat is de hoofdstad van Frankrijk?\u201D; goed niveau is "+
+      "\u201CWelke rivier stroomt door Wenen, Boedapest en Belgrado?\u201D of "+
+      "\u201CIn welk jaar viel de Berlijnse Muur?\u201D.";
+  if(hi<=17)
+    return "De spelers zijn "+lo+" tot "+hi+" jaar. Mik op vragen die jongeren van die leeftijd "+
+      "met wat nadenken kunnen weten: schoolkennis, sport, muziek, films, games en dieren. "+
+      "Niet te kinderachtig, niet onmogelijk.";
+  return "De spelers zijn "+lo+" tot "+hi+" jaar, een gemengde groep. Spreid de moeilijkheid: "+
+    "ongeveer een derde makkelijk (ook de jongste kan die weten), een derde gemiddeld en een derde "+
+    "stevig voor de volwassenen. Wissel makkelijk en moeilijk af, zodat de ketting soms groeit en "+
+    "soms breekt.";
+}
+function buildPrompt(){
+  var count=neededQuestions(config.players);
+  return "Maak vragen voor het spel De Zwakste Schakel met "+config.players+" spelers.\n\n"+
+    ageCalibration()+"\n\n"+
+    "Geef precies "+count+" vragen algemene kennis, in het Nederlands (Vlaams). "+
+    "Elke vraag is kort en heeft één kort, eenduidig antwoord dat hardop gezegd kan worden "+
+    "(hoogstens drie woorden). Verdeel de vragen over veel onderwerpen: geschiedenis, geografie, "+
+    "sport, muziek, film en tv, wetenschap, natuur en dieren, eten en drinken, taal, België en "+
+    "Vlaanderen, en dagelijkse dingen. Geen enkele vraag mag twee keer voorkomen, ook niet in "+
+    "andere woorden. Vermijd vragen waarvan het antwoord verandert met de tijd (zoals \u201Cwie is "+
+    "nu de premier?\u201D) en vermijd meerkeuzevragen: de speler antwoordt hardop.\n\n"+
+    "Bij elke vraag geef je ook:\n"+
+    "- \"alternatieven\": andere formuleringen die ook juist zijn (bijvoorbeeld met of zonder "+
+    "lidwoord, of een synoniem). Mag leeg zijn.\n"+
+    "- \"verkeerd\": precies twee plausibele maar foute antwoorden, zoals een speler die het niet "+
+    "zeker weet zou kunnen zeggen. Die worden gebruikt voor virtuele spelers.\n\n"+
+    "Controleer voor je antwoordt zelf: klopt elk antwoord echt, is er maar één juist antwoord "+
+    "mogelijk, en staat er geen enkele vraag dubbel in de lijst?\n\n"+
+    "Geef ALLEEN de JSON terug, zonder uitleg, zonder inleiding en zonder de vragen in gewone "+
+    "tekst te tonen. Bewaar het resultaat als bestand met de neutrale naam vragen.json. "+
+    "Gebruik exact deze structuur:\n\n"+
+    "{\n"+
+    "  \"titel\": \"Algemene kennis\",\n"+
+    "  \"vragen\": [\n"+
+    "    {\"vraag\": \"Welke planeet staat het dichtst bij de zon?\", \"antwoord\": \"Mercurius\", "+
+    "\"alternatieven\": [], \"verkeerd\": [\"Venus\", \"Mars\"]}\n"+
+    "  ]\n"+
+    "}";
+}
+function refreshPrompt(){var el=$("promptText");if(el)el.value=buildPrompt();}
+
+/* ================= vragen laden ================= */
+var loadedQuiz=null,quizSource="";
+function cleanQuestion(v){
+  if(!v||typeof v!=="object")return null;
+  var vraag=String(v.vraag||v.question||"").trim();
+  var antwoord=String(v.antwoord||v.answer||"").trim();
+  if(!vraag||!antwoord)return null;
+  function strList(x){
+    if(!Array.isArray(x))return [];
+    return x.map(function(s){return String(s).trim();}).filter(Boolean).slice(0,4);
+  }
+  return {vraag:vraag,antwoord:antwoord,
+    alternatieven:strList(v.alternatieven||v.alternatives),
+    verkeerd:strList(v.verkeerd||v.wrong)};
+}
+function validateQuiz(data){
+  var errors=[],warnings=[];
+  if(!data||typeof data!=="object")return{errors:["Dit is geen geldige JSON met vragen."]};
+  var raw=Array.isArray(data)?data:(data.vragen||data.questions);
+  if(!Array.isArray(raw))return{errors:["Er staat geen lijst \"vragen\" in dit bestand."]};
+  var seen={},vragen=[],dupes=0,invalid=0;
+  raw.forEach(function(v){
+    var q=cleanQuestion(v);
+    if(!q){invalid++;return;}
+    var key=q.vraag.toLowerCase().replace(/\s+/g," ");
+    if(seen[key]){dupes++;return;}
+    seen[key]=1;vragen.push(q);
+  });
+  if(invalid)warnings.push(invalid+" ongeldige vraag/vragen overgeslagen.");
+  if(dupes)warnings.push(dupes+" dubbele vraag/vragen verwijderd.");
+  var need=neededQuestions(config.players);
+  if(vragen.length<20)
+    errors.push("Er zijn maar "+vragen.length+" bruikbare vragen; dat is te weinig om te spelen.");
+  else if(vragen.length<need)
+    warnings.push("Er zijn "+vragen.length+" vragen; voor "+config.players+" spelers zijn er "+
+      "ongeveer "+need+" nodig. Bij een lang spel kunnen vragen terugkomen.");
+  var noWrong=vragen.filter(function(q){return !q.verkeerd.length;}).length;
+  if(noWrong&&virtualCount()>0)
+    warnings.push(noWrong+" vragen hebben geen foute antwoorden voor virtuele spelers; "+
+      "die zeggen dan \u201Cpas\u201D als ze het niet weten.");
+  return {errors:errors,warnings:warnings,
+    quiz:errors.length?null:{titel:String(data.titel||"Algemene kennis"),vragen:vragen}};
+}
+function showFeedback(result,sourceLabel){
+  var el=$("quizFeedback");
+  if(result.errors&&result.errors.length){
+    el.className="feedback show err";
+    el.innerHTML="<strong>Dat lukte niet.</strong><ul>"+
+      result.errors.map(function(e){return "<li>"+esc(e)+"</li>";}).join("")+"</ul>";
+    return;
+  }
+  el.className="feedback show ok";
+  el.innerHTML="<strong>"+esc(sourceLabel)+": "+result.quiz.vragen.length+
+    " vragen klaar.</strong>"+
+    (result.warnings.length?"<ul>"+result.warnings.map(function(w){
+      return "<li>"+esc(w)+"</li>";}).join("")+"</ul>":"");
+}
+function processQuizData(data,sourceLabel){
+  var result=validateQuiz(data);
+  if(result.quiz){loadedQuiz=result.quiz;quizSource=sourceLabel;}
+  showFeedback(result,sourceLabel);
+  updateStartBar();broadcastState();
+}
+function processQuizText(text,sourceLabel){
+  var data=null;
+  try{data=JSON.parse(text);}catch(e){
+    var m=String(text).match(/\{[\s\S]*\}/);
+    if(m){try{data=JSON.parse(m[0]);}catch(e2){}}
+  }
+  if(!data){
+    showFeedback({errors:["Dit bestand bevat geen leesbare JSON. Vraag de AI om alleen JSON terug te geven."]},sourceLabel);
+    return;
+  }
+  processQuizData(data,sourceLabel);
+}
+
+/* ================= voorbeeldquiz ================= */
+/* [vraag, antwoord, plausibel fout antwoord] */
+var EXAMPLE_Q=[
+["Wat is de hoofdstad van Australië?","Canberra","Sydney"],
+["Welke planeet staat het dichtst bij de zon?","Mercurius","Venus"],
+["Hoeveel minuten zitten er in anderhalf uur?","90","80"],
+["Welk dier is het grootste landdier ter wereld?","Afrikaanse olifant","Nijlpaard"],
+["In welke stad staat de Eiffeltoren?","Parijs","Londen"],
+["Hoe heet de rivier die door Egypte stroomt?","Nijl","Amazone"],
+["Welke kleur krijg je als je blauw en geel mengt?","Groen","Paars"],
+["Hoeveel poten heeft een spin?","8","6"],
+["Welk land heeft de grootste bevolking ter wereld?","India","China"],
+["Wat is de chemische formule van water?","H2O","CO2"],
+["Wie schilderde de Mona Lisa?","Leonardo da Vinci","Rembrandt"],
+["Hoeveel dagen heeft een schrikkeljaar?","366","365"],
+["Welke oceaan is de grootste?","Stille Oceaan","Atlantische Oceaan"],
+["Wat is de hoofdstad van Japan?","Tokio","Kyoto"],
+["Hoe heet het jong van een paard?","Veulen","Kalf"],
+["Welke Belgische stad is bekend om zijn diamanten?","Antwerpen","Gent"],
+["Hoeveel spelers staan er tegelijk op het veld bij één voetbalploeg?","11","10"],
+["Welk gas ademen planten in om te groeien?","Koolstofdioxide","Zuurstof"],
+["Wat is de langste rivier van Europa?","Wolga","Donau"],
+["In welk jaar landde de eerste mens op de maan?","1969","1972"],
+["Hoe heet de hoogste berg ter wereld?","Mount Everest","K2"],
+["Welk instrument heeft 88 toetsen?","Piano","Orgel"],
+["Wat is de hoofdstad van Canada?","Ottawa","Toronto"],
+["Hoeveel zijden heeft een zeshoek?","6","8"],
+["Welk dier wordt de koning van de jungle genoemd?","Leeuw","Tijger"],
+["Van welke vrucht wordt olijfolie gemaakt?","Olijf","Avocado"],
+["Hoe heet de munt van Japan?","Yen","Won"],
+["Welke vogel kan achteruit vliegen?","Kolibrie","Zwaluw"],
+["Wat is de kleinste planeet van ons zonnestelsel?","Mercurius","Mars"],
+["Hoeveel continenten zijn er op aarde?","7","5"],
+["Welke taal wordt gesproken in Brazilië?","Portugees","Spaans"],
+["Wat is de hoofdstad van Spanje?","Madrid","Barcelona"],
+["Hoe heet het proces waarbij water in damp verandert?","Verdamping","Condensatie"],
+["Welk orgaan pompt bloed door je lichaam?","Hart","Lever"],
+["Hoeveel gram zit er in een kilogram?","1000","100"],
+["Welke Belgische wielrenner won vijf keer de Tour de France?","Eddy Merckx","Tom Boonen"],
+["Wat is de grootste woestijn ter wereld?","Sahara","Gobi"],
+["Hoe heet de grens tussen dag en nacht op aarde?","Terminator","Evenaar"],
+["Welk metaal is vloeibaar bij kamertemperatuur?","Kwik","Lood"],
+["Wat is de hoofdstad van IJsland?","Reykjavik","Oslo"],
+["Hoeveel harten heeft een octopus?","3","1"],
+["Welke componist werd doof en schreef toch symfonieën?","Beethoven","Mozart"],
+["Wat is het snelste landdier?","Jachtluipaard","Gazelle"],
+["In welke provincie ligt Brugge?","West-Vlaanderen","Oost-Vlaanderen"],
+["Hoe heet de studie van levende wezens?","Biologie","Geologie"],
+["Welke rivier stroomt door Wenen, Boedapest en Belgrado?","Donau","Rijn"],
+["Wat is de hoofdstad van Nieuw-Zeeland?","Wellington","Auckland"],
+["Hoeveel graden is de som van de hoeken in een driehoek?","180","360"],
+["Welk dier slaapt staand en kan ook staand dromen?","Paard","Koe"],
+["Van welk land is de tango afkomstig?","Argentinië","Spanje"],
+["Wat is het grootste orgaan van het menselijk lichaam?","Huid","Lever"],
+["Hoe heet de eerste maand van het jaar in het Frans?","Janvier","Février"],
+["Welke planeet heeft de grootste ringen?","Saturnus","Jupiter"],
+["Wat is de hoofdstad van Turkije?","Ankara","Istanbul"],
+["Hoeveel seconden zitten er in een uur?","3600","600"],
+["Welk dier heeft de langste nek?","Giraf","Olifant"],
+["Wie schreef het toneelstuk Romeo en Julia?","Shakespeare","Dickens"],
+["Wat is de kleinste oceaan ter wereld?","Noordelijke IJszee","Indische Oceaan"],
+["Hoe heet het punt waar een rivier in zee uitmondt?","Monding","Bron"],
+["Welke kleur heeft een smaragd?","Groen","Rood"],
+["Wat is de hoofdstad van Zwitserland?","Bern","Zürich"],
+["Hoeveel letters heeft het Nederlandse alfabet?","26","24"],
+["Welk gas maakt het grootste deel van de lucht uit?","Stikstof","Zuurstof"],
+["In welke stad werd de eerste Olympische Spelen van de moderne tijd gehouden?","Athene","Rome"],
+["Wat is het hoofdingrediënt van guacamole?","Avocado","Tomaat"],
+["Hoe heet de kracht die alles naar de aarde trekt?","Zwaartekracht","Magnetisme"],
+["Welke vogel is het symbool van vrede?","Duif","Adelaar"],
+["Wat is de hoofdstad van Portugal?","Lissabon","Porto"],
+["Hoeveel maanden hebben 31 dagen?","7","6"],
+["Welk dier kan zijn kleur veranderen om zich te camoufleren?","Kameleon","Kikker"],
+["Wat is de grootste planeet van ons zonnestelsel?","Jupiter","Saturnus"],
+["Hoe heet de lijn die de aarde in noordelijk en zuidelijk halfrond verdeelt?","Evenaar","Nulmeridiaan"],
+["Welke Belgische stad heeft een bekende belfort en grachten en wordt het Venetië van het Noorden genoemd?","Brugge","Gent"],
+["Wat is de hoofdstad van Denemarken?","Kopenhagen","Aarhus"],
+["Hoeveel minuten duurt een voetbalwedstrijd zonder verlengingen?","90","80"],
+["Welk element heeft het symbool Fe?","IJzer","Lood"],
+["Wat is het langste bot in het menselijk lichaam?","Dijbeen","Scheenbeen"],
+["Hoe heet de woestijn in het noorden van Afrika?","Sahara","Kalahari"],
+["Welke maand heeft als enige minder dan 30 dagen?","Februari","April"],
+["Wat is de hoofdstad van Finland?","Helsinki","Tampere"],
+["Hoeveel spelers heeft een basketbalploeg op het veld?","5","6"],
+["Welk dier is het symbool van Australië samen met de emoe?","Kangoeroe","Koala"],
+["Wat is de dichtstbijzijnde ster bij de aarde?","Zon","Proxima Centauri"],
+["Hoe heet het eiland waar Napoleon werd verbannen en stierf?","Sint-Helena","Elba"],
+["Welke taal heeft de meeste moedertaalsprekers ter wereld?","Mandarijn","Engels"],
+["Wat is de hoofdstad van Ierland?","Dublin","Belfast"],
+["Hoeveel poten heeft een insect?","6","8"],
+["Welk land is het kleinste ter wereld?","Vaticaanstad","Monaco"],
+["Wat is de belangrijkste grondstof voor glas?","Zand","Klei"],
+["Hoe heet de Belgische koning die in 2013 de troon besteeg?","Filip","Albert"],
+["Welke zee ligt tussen Europa en Afrika?","Middellandse Zee","Rode Zee"],
+["Wat is het antwoord op 15 keer 6?","90","85"],
+["Hoe heet de angst voor spinnen?","Arachnafobie","Claustrofobie"],
+["Welk dier heeft een slurf en grote oren?","Olifant","Neushoorn"],
+["Wat is de hoofdstad van Griekenland?","Athene","Thessaloniki"],
+["Hoeveel kleuren heeft een regenboog?","7","6"]
+];
+function exampleQuiz(){
+  return {titel:"Voorbeeldquiz",vragen:EXAMPLE_Q.map(function(r){
+    return {vraag:r[0],antwoord:r[1],alternatieven:[],verkeerd:[r[2]]};
+  })};
+}
+function loadExample(){
+  loadedQuiz=exampleQuiz();quizSource="Voorbeeldquiz";
+  if(config.names.every(function(n){return !n.trim();})){
+    config.players=6;
+    config.names=["Emma","Noah","Lotte","Finn","Robo-Rita","Slimme Sam"];
+    config.types=["echt","echt","echt","echt","virtueel","virtueel"];
+    config.skills=["gemiddeld","gemiddeld","gemiddeld","gemiddeld","gemiddeld","sterk"];
+    while(config.names.length<MAX_PLAYERS){config.names.push("");config.types.push("echt");config.skills.push("gemiddeld");}
+    renderNames();
+  }
+  showFeedback({errors:[],warnings:[],quiz:loadedQuiz},"Voorbeeldquiz");
+  updateStartBar();broadcastState();
+}
+
+/* ================= geluid en stem ================= */
+/* Eén Vlaamse volwassen presentatorstem (nl-BE) als gewoon paginageluid:
+   een mp3 in een <audio>-element, zodat de stem meegaat als het tabblad
+   naar de tv gecast wordt. De browserstem (speechSynthesis) cast niet mee
+   en dient alleen als laatste terugval voor één zin. Het enthousiasme komt
+   uit het tempo, met toonhoogtebehoud zodat de stem volwassen blijft. */
+var soundOn=true,audioCtx=null;
+function beep(freq,dur,type,delay){
+  if(!soundOn)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    var t=audioCtx.currentTime+(delay||0);
+    var osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.type=type||"sine";osc.frequency.value=freq;
+    gain.gain.setValueAtTime(.16,t);
+    gain.gain.exponentialRampToValueAtTime(.001,t+dur);
+    osc.connect(gain);gain.connect(audioCtx.destination);
+    osc.start(t);osc.stop(t+dur);
+  }catch(e){}
+}
+function sndBank(){beep(784,.14,"triangle");beep(1175,.24,"triangle",.1);}
+function sndGood(){beep(660,.13,"sine");beep(990,.2,"sine",.11);}
+function sndBad(){beep(196,.32,"sawtooth");}
+function sndTime(){beep(440,.5,"square");beep(440,.5,"square",.55);}
+function sndFanfare(){[523,659,784,1046].forEach(function(f,i){beep(f,.3,"triangle",i*.15);});}
+function confettiBurst(big){
+  if(typeof confetti!=="function")return;
+  var colors=["#7dd3fc","#fbbf24","#4ade80","#f43f5e","#f2f7ff"];
+  confetti({particleCount:big?220:110,spread:big?100:70,origin:{y:.65},colors:colors});
+  if(big)setTimeout(function(){
+    confetti({particleCount:140,angle:60,spread:70,origin:{x:0,y:.7},colors:colors});
+    confetti({particleCount:140,angle:120,spread:70,origin:{x:1,y:.7},colors:colors});
+  },280);
+}
+var VOICE_STYLE={
+  question:{rate:1.05,synthRate:1.04},
+  presenter:{rate:1.1,synthRate:1.08}
+};
+var voiceAudio=null,voiceToken=0,voiceCache={};
+function voiceUrl(text){
+  return "https://texttospeech.responsivevoice.org/v1/text:synthesize"+
+    "?text="+encodeURIComponent(text)+
+    "&lang=nl-BE&engine=g1&pitch=0.5&rate=0.5&volume=1";
+}
+function chunkText(text){
+  var clean=String(text==null?"":text).replace(/["\u201C\u201D]/g,"").trim();
+  var parts=clean.match(/[^.!?…]+[.!?…]*/g)||[clean],chunks=[],cur="";
+  parts.forEach(function(part){
+    part=part.trim();
+    while(part.length>180){
+      var cut=part.lastIndexOf(",",180);
+      if(cut<60)cut=part.lastIndexOf(" ",180);
+      if(cut<60)cut=180;
+      if(cur){chunks.push(cur);cur="";}
+      chunks.push(part.slice(0,cut+1).trim());
+      part=part.slice(cut+1).trim();
+    }
+    if((cur+" "+part).trim().length>180){if(cur)chunks.push(cur);cur=part;}
+    else cur=(cur+" "+part).trim();
+  });
+  if(cur)chunks.push(cur);
+  return chunks.length?chunks:[clean];
+}
+function fetchVoiceOnce(url){
+  return new Promise(function(resolve,reject){
+    var settled=false;
+    var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+    var timer=setTimeout(function(){
+      if(settled)return;settled=true;
+      if(ctrl){try{ctrl.abort();}catch(e){}}
+      reject(new Error("stem-timeout"));
+    },6000);
+    fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return r.blob();
+    }).then(function(blob){
+      if(settled)return;settled=true;clearTimeout(timer);
+      if(!blob||blob.size<200)reject(new Error("geen stem"));else resolve(url);
+    }).catch(function(e){
+      if(settled)return;settled=true;clearTimeout(timer);reject(e);
+    });
+  });
+}
+function fetchVoiceUrl(text){
+  if(voiceCache[text])return voiceCache[text];
+  var url=voiceUrl(text);
+  var promise=fetchVoiceOnce(url).catch(function(){
+    return new Promise(function(res){setTimeout(res,700);})
+      .then(function(){return fetchVoiceOnce(url);})
+      .catch(function(){return url;});
+  });
+  voiceCache[text]=promise;
+  return promise;
+}
+function prefetchVoice(text){
+  if(!text||!soundOn)return;
+  chunkText(text).forEach(function(c){fetchVoiceUrl(c).catch(function(){});});
+}
+function cancelSpeech(){
+  voiceToken++;
+  if(voiceAudio){try{voiceAudio.pause();voiceAudio.removeAttribute("src");voiceAudio.load();}catch(e){}}
+  try{if("speechSynthesis" in window)speechSynthesis.cancel();}catch(e){}
+}
+function synthSpeak(chunks,style,token,done){
+  if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){done();return;}
+  try{
+    speechSynthesis.cancel();
+    setTimeout(function(){
+      if(token!==voiceToken)return;
+      var voices=speechSynthesis.getVoices()||[];
+      var pick=voices.filter(function(v){
+        return (v.lang||"").toLowerCase().replace("_","-")==="nl-be";
+      })[0]||voices.filter(function(v){
+        return (v.lang||"").toLowerCase().indexOf("nl")===0;
+      })[0];
+      chunks.forEach(function(chunk,idx){
+        var u=new SpeechSynthesisUtterance(chunk);
+        u.lang="nl-BE";u.rate=style.synthRate;u.pitch=1;
+        if(pick)u.voice=pick;
+        if(idx===chunks.length-1){u.onend=done;u.onerror=done;}
+        speechSynthesis.speak(u);
+      });
+      if(!chunks.length)done();
+    },60);
+  }catch(e){done();}
+}
+function speakText(text,kind,onDone){
+  if(!soundOn||!text){if(onDone)onDone();return;}
+  var style=VOICE_STYLE[kind]||VOICE_STYLE.presenter;
+  cancelSpeech();
+  var token=voiceToken,finished=false;
+  function done(){if(finished)return;finished=true;if(onDone)onDone();}
+  setTimeout(function(){if(token===voiceToken)done();},
+    Math.min(60000,Math.max(25000,text.length*90/style.rate+15000)));
+  if(!voiceAudio){voiceAudio=new Audio();voiceAudio.id="voiceAudio";document.body.appendChild(voiceAudio);}
+  voiceAudio.volume=1;
+  try{
+    voiceAudio.preservesPitch=true;
+    voiceAudio.webkitPreservesPitch=true;
+    voiceAudio.mozPreservesPitch=true;
+  }catch(e){}
+  var chunks=chunkText(text);
+  chunks.forEach(function(c){fetchVoiceUrl(c).catch(function(){});});
+  (function playChunk(i,attempt){
+    attempt=attempt||0;
+    if(token!==voiceToken)return;
+    if(i>=chunks.length){done();return;}
+    var failed=false;
+    function fail(){
+      if(token!==voiceToken||failed)return;failed=true;
+      if(attempt<2){setTimeout(function(){
+        if(token===voiceToken)playChunk(i,attempt+1);
+      },600*(attempt+1));return;}
+      synthSpeak(chunks.slice(i),style,token,done);
+    }
+    fetchVoiceUrl(chunks[i]).then(function(url){
+      if(token!==voiceToken)return;
+      voiceAudio.onended=function(){if(token===voiceToken)playChunk(i+1);};
+      voiceAudio.onerror=fail;
+      voiceAudio.src=attempt?url+(url.indexOf("?")<0?"?":"&")+"herkansing="+attempt:url;
+      voiceAudio.playbackRate=style.rate;
+      var p=voiceAudio.play();
+      if(p&&p.catch)p.catch(function(){if(token===voiceToken)fail();});
+    }).catch(fail);
+  })(0);
+}
+function speakPresenter(text){speakText(text,"presenter");}
+
+/* ================= spelstatus ================= */
+var G=null;
+var tickTimer=null,bankTimer=null,virtualTimer=null,resultTimer=null,revealTimer=null;
+var showAnswerOnTv=false,hostVoteVoter="";
+function alivePlayers(){return G?G.players.filter(function(p){return p.alive;}):[];}
+function playerByName(name){
+  if(!G)return null;
+  for(var i=0;i<G.players.length;i++)if(G.players[i].name===name)return G.players[i];
+  return null;
+}
+function isVirtualPlayer(name){var p=playerByName(name);return !!(p&&p.virtual);}
+function skillOf(name){var p=playerByName(name);return cleanSkill(p?p.skill:"gemiddeld");}
+function chainAmount(){return G&&G.chainStep>0?CHAIN[G.chainStep-1]:0;}
+function nextAliveAfter(name){
+  var idx=G.players.findIndex(function(p){return p.name===name;});
+  for(var k=1;k<=G.players.length;k++){
+    var p=G.players[(idx+k)%G.players.length];
+    if(p.alive)return p.name;
+  }
+  return name;
+}
+/* De beheerder is altijd de jury, ook als hij al afgevallen is.
+   Alleen bij zijn eigen beurt neemt iemand anders over: eerst een
+   afgevallen echte speler, anders een andere echte speler. */
+function judgeName(){
+  if(!G||!hostAdminName)return "";
+  if(G.current!==hostAdminName)return hostAdminName;
+  var out=G.players.filter(function(p){
+    return !p.alive&&!p.virtual&&p.name!==hostAdminName;
+  })[0];
+  if(out)return out.name;
+  var other=G.players.filter(function(p){
+    return !p.virtual&&p.name!==hostAdminName;
+  })[0];
+  return other?other.name:"";
+}
+function clearGameTimers(){
+  [bankTimer,virtualTimer,resultTimer,revealTimer].forEach(function(t){
+    if(t)clearTimeout(t);
+  });
+  bankTimer=virtualTimer=resultTimer=revealTimer=null;
+}
+function startGame(){
+  var problems=configProblems();
+  if(problems.length||!loadedQuiz){updateStartBar();return;}
+  var names=playerNames();
+  G={
+    players:names.map(function(name,i){
+      return {name:name,virtual:isVirtualIndex(i),skill:cleanSkill(config.skills[i]),
+        alive:true,correct:0,wrong:0,banked:0,finalScore:0};
+    }),
+    questions:shuffle(loadedQuiz.vragen),qIndex:0,asked:0,
+    round:1,phase:"round-intro",chainStep:0,pot:0,roundBanked:0,
+    current:names[0],startPlayer:names[0],question:null,serial:0,
+    virtualAnswer:"",lastResult:null,deadline:0,durationMs:0,remainingMs:0,
+    roundStats:{},votes:{},voteOrder:[],revealIdx:0,strongest:"",weakest:"",
+    tied:[],eliminatedName:"",finalists:[],finalAsked:{},finalStarter:"",
+    sudden:false,sdAnswers:{},winner:"",pausedFrom:"",message:"",subMessage:""
+  };
+  document.body.classList.add("playing");
+  showAnswerOnTv=false;
+  if(tickTimer)clearInterval(tickTimer);
+  tickTimer=setInterval(tick,200);
+  roundIntro();
+  broadcastState();
+}
+function stopGame(){
+  clearGameTimers();cancelSpeech();
+  if(tickTimer){clearInterval(tickTimer);tickTimer=null;}
+  G=null;
+  document.body.classList.remove("playing");
+  updateLobbyUI();updateStartBar();broadcastState();
+}
+function resetRoundStats(){
+  G.roundStats={};
+  G.players.forEach(function(p){
+    G.roundStats[p.name]={correct:0,wrong:0,banked:0};
+  });
+}
+function roundIntro(){
+  clearGameTimers();
+  G.phase="round-intro";G.chainStep=0;G.roundBanked=0;G.question=null;
+  G.virtualAnswer="";G.lastResult=null;G.votes={};G.tied=[];
+  G.current=G.startPlayer;
+  resetRoundStats();
+  var alive=alivePlayers().length;
+  G.durationMs=roundSeconds(alive)*1000;G.remainingMs=G.durationMs;G.deadline=0;
+  G.message="Ronde "+G.round;
+  G.subMessage=alive+" spelers in de kring · "+roundSeconds(alive)+
+    " seconden · "+G.startPlayer+" begint. Bank op tijd, of de ketting breekt.";
+  renderGame();broadcastState();
+  speakPresenter("Ronde "+G.round+". "+alive+" spelers in de kring. "+
+    G.startPlayer+" begint. De klok loopt zodra de eerste vraag start.");
+}
+function startRound(){
+  if(!G||G.phase!=="round-intro")return;
+  G.deadline=Date.now()+G.durationMs;
+  nextTurn(G.startPlayer,true);
+}
+function nextTurn(name,first){
+  G.current=name;G.virtualAnswer="";G.lastResult=null;G.question=null;
+  showAnswerOnTv=false;
+  if(chainAmount()>0){
+    /* Bankvenster: wie aan de beurt is, kan vóór de vraag "bank" roepen
+       (knop op de telefoon of op dit scherm). Na 3 seconden komt de vraag. */
+    G.phase="bank-window";
+    renderGame();broadcastState();
+    if(isVirtualPlayer(name))scheduleVirtualBank();
+    bankTimer=setTimeout(function(){
+      if(G&&G.phase==="bank-window")askQuestion();
+    },3000);
+  }else{
+    askQuestion();
+  }
+}
+function nextQuestion(){
+  if(G.qIndex>=G.questions.length){
+    var last=G.question;
+    G.questions=shuffle(loadedQuiz?loadedQuiz.vragen:G.questions);
+    if(last&&G.questions.length>1&&G.questions[0].vraag===last.vraag){
+      var t=G.questions[0];G.questions[0]=G.questions[1];G.questions[1]=t;
+    }
+    G.qIndex=0;
+  }
+  var q=G.questions[G.qIndex++];
+  G.asked++;
+  return q;
+}
+function askQuestion(){
+  if(!G)return;
+  if(bankTimer){clearTimeout(bankTimer);bankTimer=null;}
+  G.phase=(G.finalists.length&&G.phase!=="bank-window"&&G.inFinale)
+    ?"finale-question":"question";
+  if(G.inFinale)G.phase="finale-question";else G.phase="question";
+  G.question=nextQuestion();
+  G.serial++;G.virtualAnswer="";G.lastResult=null;showAnswerOnTv=false;
+  renderGame();broadcastState();sendJudgeUpdate();
+  var next=G.questions[G.qIndex];
+  if(next)prefetchVoice(next.vraag);
+  speakText(G.question.vraag,"question");
+  if(isVirtualPlayer(G.current))scheduleVirtualAnswer();
+}
+function bankNow(byName){
+  if(!G||G.phase!=="bank-window"||byName!==G.current)return;
+  if(bankTimer){clearTimeout(bankTimer);bankTimer=null;}
+  if(virtualTimer){clearTimeout(virtualTimer);virtualTimer=null;}
+  var amount=chainAmount();
+  G.pot+=amount;G.roundBanked+=amount;
+  playerByName(G.current).banked+=amount;
+  G.roundStats[G.current].banked+=amount;
+  G.chainStep=0;
+  G.phase="banked";
+  G.message="Bank!";
+  G.subMessage=amount+" punten veilig. De pot staat op "+G.pot+".";
+  sndBank();
+  renderGame();broadcastState();
+  speakPresenter("Bank! "+amount+" punten veilig.");
+  resultTimer=setTimeout(function(){
+    if(G&&G.phase==="banked")askQuestion();
+  },1100);
+}
+function skipBank(byName){
+  if(!G||G.phase!=="bank-window")return;
+  if(byName&&byName!==G.current&&byName!==hostAdminName&&byName!==judgeName())return;
+  askQuestion();
+}
+function judgeAnswer(good,isPass){
+  if(!G||(G.phase!=="question"&&G.phase!=="finale-question"))return;
+  if(isVirtualPlayer(G.current)&&!G.virtualAnswer)return;
+  if(virtualTimer){clearTimeout(virtualTimer);virtualTimer=null;}
+  cancelSpeech();
+  var p=playerByName(G.current),q=G.question;
+  var inFinale=G.phase==="finale-question";
+  if(good){
+    p.correct++;if(G.roundStats[p.name])G.roundStats[p.name].correct++;
+    sndGood();
+  }else{
+    p.wrong++;if(G.roundStats[p.name])G.roundStats[p.name].wrong++;
+    sndBad();
+  }
+  G.lastResult={name:p.name,good:good,pass:!!isPass,answer:q.antwoord,
+    given:G.virtualAnswer||""};
+  if(inFinale){
+    if(good)p.finalScore++;
+    G.finalAsked[p.name]=(G.finalAsked[p.name]||0)+1;
+    if(G.sudden)G.sdAnswers[p.name]=good;
+    G.phase="finale-result";
+    renderGame();broadcastState();
+    speakPresenter(good?"Juist.":"Fout. Het juiste antwoord was "+q.antwoord+".");
+    resultTimer=setTimeout(advanceFinale,1700);
+    return;
+  }
+  if(good){
+    G.chainStep++;
+    if(G.chainStep>=CHAIN.length){
+      G.pot+=50;G.roundBanked+=50;p.banked+=50;
+      G.roundStats[p.name].banked+=50;G.chainStep=0;
+      G.lastResult.bankedTop=true;
+    }
+  }else{
+    G.lastResult.brokeChain=chainAmount();
+    G.chainStep=0;
+  }
+  G.phase="result";
+  renderGame();broadcastState();
+  if(good&&G.lastResult.bankedTop)
+    speakPresenter("Juist! De ketting is vol: 50 punten automatisch gebankt.");
+  else if(good)
+    speakPresenter("Juist. De ketting staat op "+chainAmount()+".");
+  else if(isPass)
+    speakPresenter("Pas. Het juiste antwoord was "+q.antwoord+". De ketting breekt.");
+  else
+    speakPresenter("Fout. Het juiste antwoord was "+q.antwoord+". De ketting breekt.");
+  resultTimer=setTimeout(function(){
+    if(!G||G.phase!=="result")return;
+    if(Date.now()>=G.deadline){endRound();return;}
+    nextTurn(nextAliveAfter(G.current));
+  },1800);
+}
+function tick(){
+  if(!G)return;
+  var el=$("timerPill");
+  if(G.deadline&&(G.phase==="bank-window"||G.phase==="question"||
+      G.phase==="result"||G.phase==="banked")){
+    var left=Math.max(0,G.deadline-Date.now());
+    if(el){
+      el.innerHTML="Klok <strong>"+Math.ceil(left/1000)+"</strong>";
+      el.classList.toggle("low",left<=10000);
+    }
+    var cc=$("ccTimer");
+    if(cc)cc.textContent=Math.ceil(left/1000)+" seconden";
+    if(left<=0&&G.phase!=="result")endRound();
+  }
+}
+function computeStrongestWeakest(){
+  var alive=alivePlayers();
+  function stat(p){return G.roundStats[p.name]||{correct:0,wrong:0,banked:0};}
+  var sorted=alive.slice().sort(function(a,b){
+    var sa=stat(a),sb=stat(b);
+    return sb.correct-sa.correct||sb.banked-sa.banked||sa.wrong-sb.wrong;
+  });
+  G.strongest=sorted[0].name;
+  var weak=alive.slice().sort(function(a,b){
+    var sa=stat(a),sb=stat(b);
+    return sa.correct-sb.correct||sb.wrong-sa.wrong||sa.banked-sb.banked;
+  });
+  G.weakest=weak[0].name;
+}
+function endRound(){
+  if(!G||G.phase==="voting")return;
+  clearGameTimers();cancelSpeech();sndTime();
+  var lost=chainAmount();
+  G.chainStep=0;G.question=null;G.virtualAnswer="";G.deadline=0;
+  computeStrongestWeakest();
+  G.phase="voting";G.votes={};G.voteOrder=[];hostVoteVoter="";
+  G.message="Tijd om!";
+  G.subMessage=(lost?"De ketting van "+lost+" gaat verloren. ":"")+
+    "Deze ronde is er "+G.roundBanked+" gebankt. De pot staat op "+G.pot+
+    ". Stem nu geheim op je telefoon: wie is de zwakste schakel?";
+  renderGame();broadcastState();
+  speakPresenter("Tijd om! "+(lost?"De ketting van "+lost+" gaat verloren. ":"")+
+    "Stem nu geheim. Wie is de zwakste schakel?");
+  scheduleVirtualVotes();
+}
+function castVote(voter,target){
+  if(!G||G.phase!=="voting")return;
+  var v=playerByName(voter),t=playerByName(target);
+  if(!v||!t||!v.alive||!t.alive||voter===target)return;
+  if(G.votes[voter])return;
+  G.votes[voter]=target;G.voteOrder.push(voter);
+  renderGame();broadcastState();
+  if(Object.keys(G.votes).length>=alivePlayers().length){
+    setTimeout(startVoteReveal,900);
+  }
+}
+function voteTally(){
+  var tally={};
+  Object.keys(G.votes).forEach(function(v){
+    tally[G.votes[v]]=(tally[G.votes[v]]||0)+1;
+  });
+  return tally;
+}
+function startVoteReveal(){
+  if(!G||G.phase!=="voting")return;
+  G.phase="vote-reveal";G.revealIdx=0;
+  renderGame();broadcastState();
+  speakPresenter("De stemmen worden geteld.");
+  revealTimer=setTimeout(revealNextVote,1600);
+}
+function revealNextVote(){
+  if(!G||G.phase!=="vote-reveal")return;
+  if(G.revealIdx<G.voteOrder.length){
+    G.revealIdx++;
+    renderGame();broadcastState();
+    revealTimer=setTimeout(revealNextVote,1500);
+    return;
+  }
+  finishVoting();
+}
+function skipVoteReveal(){
+  if(!G||G.phase!=="vote-reveal")return;
+  if(revealTimer)clearTimeout(revealTimer);
+  G.revealIdx=G.voteOrder.length;
+  finishVoting();
+}
+function finishVoting(){
+  var tally=voteTally(),max=0;
+  Object.keys(tally).forEach(function(n){max=Math.max(max,tally[n]);});
+  G.tied=Object.keys(tally).filter(function(n){return tally[n]===max;});
+  if(G.tied.length>1){
+    G.phase="tiebreak";
+    G.message="Gelijkspel!";
+    G.subMessage=G.tied.join(" en ")+" hebben evenveel stemmen. "+
+      G.strongest+", als sterkste schakel beslis jij wie eruit gaat.";
+    renderGame();broadcastState();
+    speakPresenter("Gelijkspel. "+G.strongest+
+      ", als sterkste schakel beslis jij wie eruit gaat.");
+    if(isVirtualPlayer(G.strongest)){
+      virtualTimer=setTimeout(function(){
+        if(G&&G.phase==="tiebreak")eliminate(virtualTiebreakChoice());
+      },2600);
+    }
+    return;
+  }
+  eliminate(G.tied[0]);
+}
+function eliminate(name){
+  if(!G)return;
+  if(virtualTimer){clearTimeout(virtualTimer);virtualTimer=null;}
+  var p=playerByName(name);if(!p)return;
+  p.alive=false;
+  G.eliminatedName=name;
+  G.phase="eliminated";
+  G.message=name+", je bent de zwakste schakel.";
+  G.subMessage="Je krijgt een pakje als troost. "+
+    (alivePlayers().length===2
+      ?"Er blijven twee spelers over: tijd voor de finale."
+      :alivePlayers().length+" spelers blijven in de kring.");
+  sndBad();
+  renderGame();broadcastState();
+  speakPresenter(name+", je bent de zwakste schakel. Je krijgt een pakje als troost.");
+}
+function afterElimination(){
+  if(!G||G.phase!=="eliminated")return;
+  if(alivePlayers().length===2){finaleIntro();return;}
+  G.round++;
+  G.startPlayer=playerByName(G.strongest).alive?G.strongest:nextAliveAfter(G.strongest);
+  roundIntro();
+}
+
+/* ================= finale ================= */
+function finaleIntro(){
+  clearGameTimers();
+  var alive=alivePlayers();
+  G.finalists=alive.map(function(p){return p.name;});
+  G.inFinale=true;G.sudden=false;G.sdAnswers={};
+  G.finalAsked={};G.finalStarter="";
+  alive.forEach(function(p){p.finalScore=0;G.finalAsked[p.name]=0;});
+  if(G.finalists.indexOf(G.strongest)<0)G.strongest=G.finalists[0];
+  G.current=G.strongest;G.question=null;G.chainStep=0;G.deadline=0;
+  G.phase="finale-choice";
+  G.message="De finale";
+  G.subMessage=G.finalists[0]+" tegen "+G.finalists[1]+
+    ". Elk 5 vragen, om beurten. De pot van "+G.pot+" punten staat op het spel. "+
+    G.strongest+", als sterkste schakel kies jij wie begint.";
+  renderGame();broadcastState();
+  speakPresenter("De finale. "+G.finalists[0]+" tegen "+G.finalists[1]+
+    ". Elk vijf vragen. "+G.strongest+", jij kiest wie begint.");
+  if(isVirtualPlayer(G.strongest)){
+    virtualTimer=setTimeout(function(){
+      if(G&&G.phase==="finale-choice")chooseFinaleStarter(G.strongest);
+    },2600);
+  }
+}
+function chooseFinaleStarter(name){
+  if(!G||G.phase!=="finale-choice"||G.finalists.indexOf(name)<0)return;
+  if(virtualTimer){clearTimeout(virtualTimer);virtualTimer=null;}
+  G.finalStarter=name;G.current=name;
+  askQuestion();
+}
+function otherFinalist(name){
+  return G.finalists[0]===name?G.finalists[1]:G.finalists[0];
+}
+function advanceFinale(){
+  if(!G||G.phase!=="finale-result")return;
+  var a=G.finalists[0],b=G.finalists[1];
+  if(G.sudden){
+    if(G.sdAnswers[a]!==undefined&&G.sdAnswers[b]!==undefined){
+      if(G.sdAnswers[a]!==G.sdAnswers[b]){
+        gameEnd(G.sdAnswers[a]?a:b);return;
+      }
+      G.sdAnswers={};
+      G.current=G.finalStarter;
+      askQuestion();return;
+    }
+    G.current=otherFinalist(G.current);
+    askQuestion();return;
+  }
+  if(G.finalAsked[a]>=5&&G.finalAsked[b]>=5){
+    var pa=playerByName(a),pb=playerByName(b);
+    if(pa.finalScore!==pb.finalScore){
+      gameEnd(pa.finalScore>pb.finalScore?a:b);return;
+    }
+    G.sudden=true;G.sdAnswers={};
+    G.phase="finale-sudden";
+    G.message="Gelijkstand: "+pa.finalScore+" tegen "+pb.finalScore;
+    G.subMessage="Sudden death: om beurten één vraag. Wie juist antwoordt terwijl de ander fout zit, wint.";
+    renderGame();broadcastState();
+    speakPresenter("Gelijkstand. Sudden death. Om beurten één vraag.");
+    resultTimer=setTimeout(function(){
+      if(!G||G.phase!=="finale-sudden")return;
+      G.current=G.finalStarter;askQuestion();
+    },2600);
+    return;
+  }
+  G.current=otherFinalist(G.current);
+  askQuestion();
+}
+function gameEnd(winner){
+  clearGameTimers();
+  G.winner=winner;G.phase="game-end";G.current=winner;G.question=null;
+  var p=playerByName(winner);
+  G.message=winner+" wint De Zwakste Schakel!";
+  G.subMessage="De pot van "+G.pot+" punten is voor jou. "+
+    p.correct+" goede antwoorden in het hele spel.";
+  sndFanfare();confettiBurst(true);
+  renderGame();broadcastState();
+  speakPresenter(winner+", jij wint De Zwakste Schakel, met een pot van "+G.pot+" punten. Proficiat!");
+}
+
+/* ================= virtuele spelers ================= */
+function scheduleVirtualBank(){
+  var prof=SKILL_PROFILE[skillOf(G.current)],amount=chainAmount();
+  var willBank=amount>=prof.bankAt&&Math.random()<prof.bankChance;
+  if(!willBank)return;
+  var delay=700+Math.random()*1400,name=G.current;
+  virtualTimer=setTimeout(function(){
+    if(G&&G.phase==="bank-window"&&G.current===name)bankNow(name);
+  },delay);
+}
+function wrongVirtualAnswer(q){
+  if(q.verkeerd&&q.verkeerd.length)
+    return q.verkeerd[Math.floor(Math.random()*q.verkeerd.length)];
+  return "Pas";
+}
+function scheduleVirtualAnswer(){
+  var prof=SKILL_PROFILE[skillOf(G.current)];
+  var delay=prof.thinkMin+Math.random()*(prof.thinkMax-prof.thinkMin);
+  var name=G.current,serial=G.serial;
+  virtualTimer=setTimeout(function(){
+    if(!G||G.current!==name||G.serial!==serial)return;
+    if(G.phase!=="question"&&G.phase!=="finale-question")return;
+    var good=Math.random()<prof.correct;
+    G.virtualAnswer=good?G.question.antwoord:wrongVirtualAnswer(G.question);
+    renderGame();broadcastState();
+    speakText(G.virtualAnswer+".","presenter");
+  },delay);
+}
+function virtualVoteChoice(voter){
+  var alive=alivePlayers().filter(function(p){return p.name!==voter;});
+  var prof=SKILL_PROFILE[skillOf(voter)];
+  function stat(p){return G.roundStats[p.name]||{correct:0,wrong:0,banked:0};}
+  var byWeak=alive.slice().sort(function(a,b){
+    return stat(a).correct-stat(b).correct||stat(b).wrong-stat(a).wrong;
+  });
+  var byStrong=alive.slice().sort(function(a,b){
+    return stat(b).correct-stat(a).correct;
+  });
+  var r=Math.random();
+  if(skillOf(voter)==="sterk"&&r<.3)return byStrong[0].name;
+  if(skillOf(voter)==="zwak"&&r<.45)
+    return alive[Math.floor(Math.random()*alive.length)].name;
+  return byWeak[0].name;
+}
+function scheduleVirtualVotes(){
+  var virtuals=alivePlayers().filter(function(p){return p.virtual;});
+  virtuals.forEach(function(p,i){
+    setTimeout(function(){
+      if(G&&G.phase==="voting"&&!G.votes[p.name])
+        castVote(p.name,virtualVoteChoice(p.name));
+    },1400+i*1100+Math.random()*700);
+  });
+}
+function virtualTiebreakChoice(){
+  var tied=G.tied.filter(function(n){return n!==G.strongest;});
+  var pool=tied.length?tied:G.tied;
+  function stat(n){return G.roundStats[n]||{correct:0,wrong:0,banked:0};}
+  return pool.slice().sort(function(a,b){
+    return stat(a).correct-stat(b).correct||stat(b).wrong-stat(a).wrong;
+  })[0];
+}
+
+/* ================= pauzeren ================= */
+var PAUSABLE=["round-intro","bank-window","banked","question","result",
+  "voting","vote-reveal","tiebreak","eliminated","finale-choice",
+  "finale-question","finale-result","finale-sudden"];
+function pauseGame(){
+  if(!G||PAUSABLE.indexOf(G.phase)<0)return;
+  G.pausedFrom=G.phase;
+  if(G.deadline)G.remainingMs=Math.max(0,G.deadline-Date.now());
+  clearGameTimers();cancelSpeech();
+  G.phase="paused";
+  renderGame();broadcastState();
+}
+function resumeGame(){
+  if(!G||G.phase!=="paused")return;
+  G.phase=G.pausedFrom||"round-intro";G.pausedFrom="";
+  if(G.phase==="bank-window"||G.phase==="question"||G.phase==="result"||G.phase==="banked"){
+    G.deadline=Date.now()+(G.remainingMs||G.durationMs);
+  }
+  renderGame();broadcastState();
+  if(G.phase==="bank-window"){
+    if(isVirtualPlayer(G.current))scheduleVirtualBank();
+    bankTimer=setTimeout(function(){
+      if(G&&G.phase==="bank-window")askQuestion();
+    },3000);
+  }else if((G.phase==="question"||G.phase==="finale-question")&&
+      isVirtualPlayer(G.current)&&!G.virtualAnswer){
+    scheduleVirtualAnswer();
+  }else if(G.phase==="voting"){
+    scheduleVirtualVotes();
+  }else if(G.phase==="vote-reveal"){
+    revealTimer=setTimeout(revealNextVote,1500);
+  }else if(G.phase==="tiebreak"&&isVirtualPlayer(G.strongest)){
+    virtualTimer=setTimeout(function(){
+      if(G&&G.phase==="tiebreak")eliminate(virtualTiebreakChoice());
+    },2600);
+  }else if(G.phase==="finale-choice"&&isVirtualPlayer(G.strongest)){
+    virtualTimer=setTimeout(function(){
+      if(G&&G.phase==="finale-choice")chooseFinaleStarter(G.strongest);
+    },2600);
+  }else if(G.phase==="result"){
+    resultTimer=setTimeout(function(){
+      if(!G||G.phase!=="result")return;
+      if(Date.now()>=G.deadline){endRound();return;}
+      nextTurn(nextAliveAfter(G.current));
+    },1200);
+  }else if(G.phase==="finale-result"){
+    resultTimer=setTimeout(advanceFinale,1200);
+  }else if(G.phase==="banked"){
+    resultTimer=setTimeout(function(){
+      if(G&&G.phase==="banked")askQuestion();
+    },900);
+  }
+}
+function adminAdvance(){
+  if(!G)return;
+  if(G.phase==="round-intro")startRound();
+  else if(G.phase==="eliminated")afterElimination();
+  else if(G.phase==="vote-reveal")skipVoteReveal();
+  else if(G.phase==="game-end")stopGame();
+}
+
+/* ================= tv-scherm ================= */
+function ladderHTML(){
+  return '<div class="ladder" aria-label="Ketting">'+CHAIN.map(function(v,i){
+    var cls="";
+    if(G.chainStep===i+1)cls="now";
+    else if(G.chainStep>i+1)cls="lit";
+    return '<span class="'+cls+'">'+v+'</span>';
+  }).join("")+"</div>";
+}
+function circleHTML(){
+  var n=G.players.length,judge=judgeName();
+  var seats=G.players.map(function(p,i){
+    var angle=(i/n)*Math.PI*2-Math.PI/2;
+    var x=50+Math.cos(angle)*41,y=50+Math.sin(angle)*40;
+    var cls="seat";
+    if(!p.alive)cls+=" out";
+    if(p.name===G.current&&(G.phase==="question"||G.phase==="bank-window"||
+        G.phase==="finale-question"||G.phase==="result"||G.phase==="finale-result"||
+        G.phase==="banked"))cls+=" current";
+    if(p.name===judge&&(G.phase==="question"||G.phase==="finale-question"))cls+=" judging";
+    if((G.phase==="voting"||G.phase==="vote-reveal"||G.phase==="tiebreak")&&
+        p.name===G.strongest)cls+=" strongest";
+    var meta=p.virtual?"virtueel · "+SKILL_PROFILE[p.skill].label:
+      (hostAdminName===p.name?"beheerder":"");
+    if(!p.alive)meta="afgevallen";
+    else if(G.phase==="voting"&&G.votes[p.name])meta="heeft gestemd";
+    return '<div class="'+cls+'" style="left:'+x+'%;top:'+y+'%">'+
+      '<div class="sname">'+esc(p.name)+'</div>'+
+      (meta?'<div class="smeta">'+esc(meta)+'</div>':"")+"</div>";
+  }).join("");
+  var center="";
+  if(G.inFinale){
+    center='<div class="cc-label">Pot</div><div class="cc-amount">'+G.pot+'</div>'+
+      '<div class="cc-sub">punten</div>';
+  }else if(G.phase==="voting"||G.phase==="vote-reveal"||G.phase==="tiebreak"){
+    center='<div class="cc-label">Pot</div><div class="cc-amount">'+G.pot+'</div>'+
+      '<div class="cc-sub">sterkste: '+esc(G.strongest)+'</div>';
+  }else{
+    center='<div class="cc-label">Ketting</div><div class="cc-amount">'+
+      chainAmount()+'</div><div class="cc-sub" id="ccTimer">'+
+      (G.deadline?Math.ceil(Math.max(0,G.deadline-Date.now())/1000)+" seconden":"")+
+      "</div>";
+  }
+  return '<div class="circle-wrap"><div class="circle-ring"></div>'+seats+
+    '<div class="circle-center">'+center+"</div></div>";
+}
+function finalScoreHTML(){
+  var a=G.finalists[0],b=G.finalists[1];
+  function dots(name){
+    var asked=G.finalAsked[name]||0,out="";
+    for(var i=0;i<5;i++)out+=i<asked?"●":"○";
+    return out;
+  }
+  return '<div class="final-score">'+
+    '<div><div class="fname">'+esc(a)+'</div><div class="fscore">'+
+      playerByName(a).finalScore+'</div><div class="fdots">'+dots(a)+'</div></div>'+
+    '<div class="sub-message">tegen</div>'+
+    '<div><div class="fname">'+esc(b)+'</div><div class="fscore">'+
+      playerByName(b).finalScore+'</div><div class="fdots">'+dots(b)+'</div></div></div>';
+}
+function sideHTML(){
+  var judge=judgeName(),html="";
+  if(!G.inFinale)html+=ladderHTML();
+  else html+=finalScoreHTML();
+
+  if(G.phase==="round-intro"||G.phase==="eliminated"||G.phase==="finale-choice"||
+     G.phase==="finale-sudden"||G.phase==="game-end"||G.phase==="banked"){
+    html+='<div class="big-message">'+esc(G.message)+"</div>"+
+      '<div class="sub-message">'+esc(G.subMessage)+"</div>";
+    if(G.phase==="finale-choice"&&!isVirtualPlayer(G.strongest)){
+      html+='<div class="btnrow">'+G.finalists.map(function(n){
+        return '<button type="button" class="btn ice" data-starter="'+esc(n)+'">'+
+          esc(n)+" begint</button>";
+      }).join("")+"</div>";
+    }
+    if(G.phase==="game-end"){
+      html+='<div class="tally">'+G.players.slice().sort(function(a,b){
+        return b.correct-a.correct;
+      }).map(function(p){
+        return "<span>"+esc(p.name)+": "+p.correct+" juist · "+p.banked+" gebankt</span>";
+      }).join("")+"</div>";
+    }
+  }
+  else if(G.phase==="bank-window"){
+    html+='<div class="turn-line">Aan de beurt: <strong>'+esc(G.current)+"</strong></div>"+
+      '<div class="big-message">Ketting: <span class="result-gold">'+chainAmount()+
+      " punten</span></div>"+
+      '<div class="sub-message">'+esc(G.current)+
+      ", roep nu &ldquo;bank&rdquo; om ze veilig te stellen — of waag de volgende vraag.</div>";
+  }
+  else if(G.phase==="question"||G.phase==="finale-question"){
+    html+='<div class="turn-line">Aan de beurt: <strong>'+esc(G.current)+"</strong>"+
+      (judge?' · jury: <strong>'+esc(judge)+"</strong>":"")+"</div>"+
+      '<div class="question">'+esc(G.question.vraag)+"</div>";
+    if(isVirtualPlayer(G.current)){
+      html+=G.virtualAnswer
+        ? '<div class="given-box"><span class="lbl">'+esc(G.current)+
+          ' zegt</span><span class="val">'+esc(G.virtualAnswer)+"</span></div>"
+        : '<div class="sub-message">'+esc(G.current)+" denkt na…</div>";
+    }
+    if(showAnswerOnTv){
+      html+='<div class="answer-box"><span class="lbl">Juiste antwoord</span>'+
+        '<span class="val">'+esc(G.question.antwoord)+"</span></div>";
+    }
+  }
+  else if(G.phase==="result"||G.phase==="finale-result"){
+    var r=G.lastResult;
+    if(r.good){
+      html+='<div class="big-message result-good">Juist!</div>'+
+        '<div class="sub-message">'+esc(r.name)+
+        (r.bankedTop?" vult de ketting: 50 punten gebankt.":
+          G.inFinale?" scoort een punt.":
+          " zet de ketting op "+chainAmount()+".")+"</div>";
+    }else{
+      html+='<div class="big-message result-bad">'+(r.pass?"Pas":"Fout")+"</div>"+
+        '<div class="sub-message">Het juiste antwoord was <strong>'+esc(r.answer)+
+        "</strong>."+(r.brokeChain?" De ketting van "+r.brokeChain+" breekt.":"")+"</div>";
+    }
+  }
+  else if(G.phase==="voting"){
+    var voted=Object.keys(G.votes).length,total=alivePlayers().length;
+    html+='<div class="big-message">'+esc(G.message)+"</div>"+
+      '<div class="sub-message">'+esc(G.subMessage)+"</div>"+
+      '<div class="tally"><span>'+voted+" van "+total+" stemmen binnen</span>"+
+      "<span>sterkste schakel: "+esc(G.strongest)+"</span>"+
+      "<span>zwakste statistiek: "+esc(G.weakest)+"</span></div>"+
+      hostVoteHTML();
+  }
+  else if(G.phase==="vote-reveal"||G.phase==="tiebreak"){
+    var shown=G.voteOrder.slice(0,G.revealIdx);
+    html+='<div class="big-message">'+(G.phase==="tiebreak"?"Gelijkspel!":"De stemmen")+"</div>";
+    if(G.phase==="tiebreak")
+      html+='<div class="sub-message">'+esc(G.subMessage)+"</div>";
+    html+='<ul class="vote-reveal-list">'+shown.map(function(v){
+      return "<li><span>"+esc(v)+'</span><span class="arrow">→</span><span>'+
+        esc(G.votes[v])+"</span></li>";
+    }).join("")+"</ul>";
+    if(G.revealIdx>=G.voteOrder.length){
+      var tally=voteTally(),max=0;
+      Object.keys(tally).forEach(function(n){max=Math.max(max,tally[n]);});
+      html+='<div class="tally">'+Object.keys(tally).sort(function(a,b){
+        return tally[b]-tally[a];
+      }).map(function(n){
+        return '<span class="'+(tally[n]===max?"top":"")+'">'+esc(n)+": "+tally[n]+
+          (tally[n]===1?" stem":" stemmen")+"</span>";
+      }).join("")+"</div>";
+    }
+    if(G.phase==="tiebreak"&&!isVirtualPlayer(G.strongest)){
+      html+='<div class="btnrow">'+G.tied.map(function(n){
+        return '<button type="button" class="btn danger-ghost" data-tiebreak="'+
+          esc(n)+'">'+esc(n)+" eruit</button>";
+      }).join("")+"</div>";
+    }
+  }
+  return '<div class="side">'+html+"</div>";
+}
+function hostVoteHTML(){
+  var missing=alivePlayers().filter(function(p){
+    return !p.virtual&&!G.votes[p.name];
+  });
+  if(!missing.length)return "";
+  var voter=missing.filter(function(p){return p.name===hostVoteVoter;})[0]||missing[0];
+  hostVoteVoter=voter.name;
+  return '<div style="border-top:1px solid var(--line);padding-top:12px">'+
+    '<div class="sub-message" style="font-size:.95rem">Stemmen op dit scherm (alleen als een telefoon ontbreekt):</div>'+
+    '<div class="btnrow" style="margin-top:8px">'+missing.map(function(p){
+      return '<button type="button" class="btn ghost" data-hostvoter="'+esc(p.name)+'"'+
+        (p.name===voter.name?' style="border-color:var(--ice)"':"")+">"+esc(p.name)+"</button>";
+    }).join("")+"</div>"+
+    '<div class="btnrow" style="margin-top:8px">'+alivePlayers().filter(function(p){
+      return p.name!==voter.name;
+    }).map(function(p){
+      return '<button type="button" class="btn" data-hostvote="'+esc(p.name)+'">'+
+        esc(voter.name)+" → "+esc(p.name)+"</button>";
+    }).join("")+"</div></div>";
+}
+function controlsHTML(){
+  var html='<div class="stage-controls">';
+  var judge=judgeName();
+  if(G.phase==="round-intro"){
+    html+='<button type="button" class="btn primary big" data-act="advance">Start de ronde</button>';
+  }else if(G.phase==="bank-window"){
+    html+='<button type="button" class="btn bank-host-btn" data-act="bank">BANK '+
+      chainAmount()+'</button>'+
+      '<button type="button" class="btn ice" data-act="skip-bank">Stel de vraag</button>';
+  }else if(G.phase==="question"||G.phase==="finale-question"){
+    var waitingVirtual=isVirtualPlayer(G.current)&&!G.virtualAnswer;
+    html+='<button type="button" class="btn judge-good-btn" data-act="judge-good"'+
+        (waitingVirtual?" disabled":"")+">Juist</button>"+
+      '<button type="button" class="btn judge-bad-btn" data-act="judge-bad"'+
+        (waitingVirtual?" disabled":"")+">Fout</button>"+
+      (isVirtualPlayer(G.current)?"":
+        '<button type="button" class="btn ghost" data-act="judge-pass">Pas</button>')+
+      '<button type="button" class="btn ghost" data-act="show-answer">'+
+        (showAnswerOnTv?"Verberg antwoord":"Toon antwoord")+"</button>"+
+      (judge?'<span class="pill">Jury: <strong>'+esc(judge)+"</strong> ziet het antwoord op de telefoon</span>":"");
+  }else if(G.phase==="vote-reveal"){
+    html+='<button type="button" class="btn ice" data-act="advance">Toon alle stemmen</button>';
+  }else if(G.phase==="eliminated"){
+    html+='<button type="button" class="btn primary big" data-act="advance">'+
+      (alivePlayers().length===2?"Naar de finale":"Volgende ronde")+"</button>";
+  }else if(G.phase==="game-end"){
+    html+='<button type="button" class="btn primary big" data-act="advance">Nieuw spel instellen</button>'+
+      '<a class="btn" href="https://sdelr85.github.io/quiz-time/">Ander spel spelen</a>';
+  }
+  html+='<span class="spacer"></span>';
+  if(PAUSABLE.indexOf(G.phase)>=0)
+    html+='<button type="button" class="btn ghost" data-act="pause">Pauzeer</button>';
+  html+='<button type="button" class="btn ghost" data-act="fullscreen">Volledig scherm</button>'+
+    '<button type="button" class="btn danger-ghost" data-act="stop">Stop spel</button></div>';
+  return html;
+}
+function pauseOverlayHTML(){
+  if(G.phase!=="paused")return "";
+  return '<div class="pause-overlay"><div class="pause-card">'+
+    '<div class="big-message">Pauze</div>'+
+    '<p class="sub-message">De klok staat stil. Wie opnieuw moet inloggen, scant de QR-code'+
+    (hostCode?' (spelcode <strong>'+esc(hostCode)+"</strong>)":"")+
+    " en tikt zijn eigen naam aan.</p>"+
+    (hostRoomOpen?'<div class="qr-frame" id="pauseQr"></div>'+
+      '<p class="qr-label">sdelr85.github.io/quiz-time/de-zwakste-schakel</p>':"")+
+    '<div class="btnrow" style="justify-content:center">'+
+    '<button type="button" class="btn primary big" data-act="resume">Hervat het spel</button>'+
+    '<button type="button" class="btn danger-ghost" data-act="stop">Stop spel</button>'+
+    "</div></div></div>";
+}
+function renderGame(){
+  if(!G)return;
+  var alive=alivePlayers().length;
+  var timerText=G.deadline?Math.ceil(Math.max(0,G.deadline-Date.now())/1000):
+    Math.ceil((G.remainingMs||0)/1000);
+  $("stage").innerHTML=
+    '<div class="gamebar">'+
+      '<span class="gtitle">De Zwakste <span class="accent">Schakel</span></span>'+
+      '<span class="pill">'+(G.inFinale?"Finale":"Ronde <strong>"+G.round+"</strong>")+"</span>"+
+      '<span class="pill">'+alive+" in de kring</span>"+
+      (G.inFinale?"":'<span class="pill timer" id="timerPill">Klok <strong>'+timerText+"</strong></span>")+
+      '<span class="pill pot">Pot <strong>'+G.pot+"</strong></span>"+
+      '<span class="spacer"></span>'+
+      '<button type="button" class="iconbtn" data-act="sound" aria-label="Geluid aan of uit">'+
+        (soundOn
+          ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
+          :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>')+
+      "</button></div>"+
+    '<div class="stage-main">'+circleHTML()+sideHTML()+"</div>"+
+    controlsHTML()+pauseOverlayHTML();
+  var pq=$("pauseQr");
+  if(pq)drawQrInto(pq,joinUrlWithCode());
+  bindStageButtons();
+}
+function bindStageButtons(){
+  $("stage").querySelectorAll("[data-act]").forEach(function(el){
+    el.addEventListener("click",function(){
+      var act=el.getAttribute("data-act");
+      if(act==="advance")adminAdvance();
+      else if(act==="bank")bankNow(G.current);
+      else if(act==="skip-bank")skipBank("");
+      else if(act==="judge-good")judgeAnswer(true,false);
+      else if(act==="judge-bad")judgeAnswer(false,false);
+      else if(act==="judge-pass")judgeAnswer(false,true);
+      else if(act==="show-answer"){showAnswerOnTv=!showAnswerOnTv;renderGame();}
+      else if(act==="pause")pauseGame();
+      else if(act==="resume")resumeGame();
+      else if(act==="stop")stopGame();
+      else if(act==="sound"){soundOn=!soundOn;if(!soundOn)cancelSpeech();renderGame();renderSoundBtn2();}
+      else if(act==="fullscreen"){
+        try{
+          if(document.fullscreenElement)document.exitFullscreen();
+          else document.documentElement.requestFullscreen();
+        }catch(e){}
+      }
+    });
+  });
+  $("stage").querySelectorAll("[data-starter]").forEach(function(el){
+    el.addEventListener("click",function(){chooseFinaleStarter(el.getAttribute("data-starter"));});
+  });
+  $("stage").querySelectorAll("[data-tiebreak]").forEach(function(el){
+    el.addEventListener("click",function(){eliminate(el.getAttribute("data-tiebreak"));});
+  });
+  $("stage").querySelectorAll("[data-hostvoter]").forEach(function(el){
+    el.addEventListener("click",function(){hostVoteVoter=el.getAttribute("data-hostvoter");renderGame();});
+  });
+  $("stage").querySelectorAll("[data-hostvote]").forEach(function(el){
+    el.addEventListener("click",function(){castVote(hostVoteVoter,el.getAttribute("data-hostvote"));});
+  });
+}
+function renderSoundBtn2(){
+  var el=$("soundBtn2");if(el)el.textContent="Geluid: "+(soundOn?"aan":"uit");
+}
+
+/* ================= multiplayer (MQTT) =================
+   Zelfde basis als Switch en The Floor: het tv-tabblad is de spelserver,
+   telefoons praten via een gratis publieke MQTT-broker over beveiligde
+   websockets. Alles wordt versleuteld met de spelcode als sleutel
+   (AES-GCM; sleutel en topic via PBKDF2 uit de code afgeleid), zodat de
+   broker alleen onherkenbare topics en versleutelde berichten ziet.
+   De spelstand staat als retained bericht klaar; valt het host-tabblad
+   weg, dan wist de broker hem via de last will. */
+var JOIN_URL="https://sdelr85.github.io/quiz-time/de-zwakste-schakel/";
+var MQTT_URL="wss://broker.emqx.io:8084/mqtt";
+var hostPeer=null,hostCode="",hostRoomOpen=false,hostConns={},hostClaims={};
+var hostAdminName="",hostConnected=false,hostEverConnected=false;
+var hostCrypto=null,hostCreating=false,hostRoomToken=0,hostSweepTimer=null,hostSweepTick=0;
+var rosterTimer=null,startWarned=false;
+var playerPeer=null,playerCode="",playerName="",playerState=null;
+var playerCid="",playerCrypto=null,playerToken=0,playerPingTimer=null;
+var playerConnecting=false,playerError="",playerClaimError="",refereeData=null;
+var playerGotState=false,playerLastHostSeen=0,playerIntentionalClose=false;
+
+function mpAvailable(){
+  return typeof mqtt!=="undefined"&&typeof crypto!=="undefined"&&
+    !!crypto.subtle&&typeof TextEncoder!=="undefined";
+}
+function bytesToB64(bytes){
+  var s="";
+  for(var i=0;i<bytes.length;i+=8192)
+    s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+  return btoa(s);
+}
+function b64ToBytes(str){
+  var bin=atob(str),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return bytes;
+}
+function deriveRoomCrypto(code){
+  var enc=new TextEncoder();
+  return crypto.subtle.importKey("raw",enc.encode(code),"PBKDF2",false,["deriveBits"])
+    .then(function(base){
+      return crypto.subtle.deriveBits(
+        {name:"PBKDF2",salt:enc.encode("de-zwakste-schakel-v1"),iterations:100000,hash:"SHA-256"},
+        base,384);
+    }).then(function(bits){
+      var bytes=new Uint8Array(bits),topicId="";
+      for(var i=32;i<48;i++)topicId+=("0"+bytes[i].toString(16)).slice(-2);
+      return crypto.subtle.importKey("raw",bytes.slice(0,32),
+        {name:"AES-GCM"},false,["encrypt","decrypt"])
+        .then(function(key){
+          return {key:key,
+            hostTopic:"zwaksteschakel/"+topicId+"/host",
+            playerTopic:"zwaksteschakel/"+topicId+"/player"};
+        });
+    });
+}
+function encryptPayload(rc,obj){
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},rc.key,
+      new TextEncoder().encode(JSON.stringify(obj)))
+    .then(function(ct){
+      var out=new Uint8Array(12+ct.byteLength);
+      out.set(iv,0);out.set(new Uint8Array(ct),12);
+      return bytesToB64(out);
+    });
+}
+function decryptPayload(rc,text){
+  var bytes;
+  try{bytes=b64ToBytes(text);}catch(e){return Promise.resolve(null);}
+  if(bytes.length<13)return Promise.resolve(null);
+  return crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12)},rc.key,bytes.slice(12))
+    .then(function(pt){
+      try{return JSON.parse(new TextDecoder().decode(pt));}
+      catch(e){return null;}
+    }).catch(function(){return null;});
+}
+function publishEncrypted(client,topic,rc,obj,opts){
+  if(!client||!rc)return Promise.resolve();
+  client.__sendQ=(client.__sendQ||Promise.resolve())
+    .then(function(){return encryptPayload(rc,obj);})
+    .then(function(payload){
+      if(client.connected)client.publish(topic,payload,opts||{qos:1});
+    }).catch(function(){});
+  return client.__sendQ;
+}
+function mqttClient(will){
+  return mqtt.connect(MQTT_URL,{
+    connectTimeout:10000,reconnectPeriod:2000,keepalive:20,clean:true,
+    clientId:"zwaksteschakel-"+Math.random().toString(36).slice(2,10)+Date.now().toString(36),
+    will:will
+  });
+}
+function sendTo(conn,msg){
+  if(conn&&conn.__mqtt&&hostPeer&&hostCrypto){
+    publishEncrypted(hostPeer,hostCrypto.hostTopic,hostCrypto,
+      Object.assign({to:conn.__mqtt},msg),{qos:1});
+  }else if(conn&&conn.__player&&playerPeer&&playerCrypto){
+    publishEncrypted(playerPeer,playerCrypto.playerTopic,playerCrypto,
+      Object.assign({from:playerCid},msg),{qos:1});
+  }
+}
+function rosterNames(){return G?G.players.map(function(p){return p.name;}):playerNames();}
+function rosterVirtualNames(){
+  if(G)return G.players.filter(function(p){return p.virtual;}).map(function(p){return p.name;});
+  return playerNames().filter(function(n,i){return isVirtualIndex(i);});
+}
+function rosterSkills(){
+  var out={};
+  if(G)G.players.forEach(function(p){out[p.name]=p.skill;});
+  else playerNames().forEach(function(n,i){out[n]=cleanSkill(config.skills[i]);});
+  return out;
+}
+function isRosterVirtual(name){return rosterVirtualNames().indexOf(name)>=0;}
+function pruneClaims(){
+  var roster=rosterNames();
+  Object.keys(hostClaims).forEach(function(name){
+    if(roster.indexOf(name)<0||isRosterVirtual(name))delete hostClaims[name];
+  });
+  if(hostAdminName&&(roster.indexOf(hostAdminName)<0||isRosterVirtual(hostAdminName)))
+    hostAdminName="";
+}
+function onRosterChanged(){
+  if(rosterTimer)clearTimeout(rosterTimer);
+  rosterTimer=setTimeout(function(){
+    pruneClaims();startWarned=false;
+    updateLobbyUI();broadcastState();updateStartBar();
+  },350);
+}
+function makeRoomCode(){
+  var chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789",code="";
+  for(var i=0;i<6;i++)code+=chars[Math.floor(Math.random()*chars.length)];
+  return code;
+}
+function createRoom(){
+  if(hostPeer||hostCreating)return;
+  if(!mpAvailable()){
+    $("roomStatus").textContent="Verbinden met telefoons lukt niet in deze browser. "+
+      "Controleer je internetverbinding en herlaad de pagina; zonder telefoons kan je op dit scherm spelen.";
+    return;
+  }
+  hostCode=makeRoomCode();
+  hostRoomOpen=false;hostConnected=false;hostEverConnected=false;hostCreating=true;
+  var token=++hostRoomToken;
+  updateLobbyUI();
+  deriveRoomCrypto(hostCode).then(function(rc){
+    if(token!==hostRoomToken)return;
+    hostCreating=false;hostCrypto=rc;
+    var client=mqttClient({topic:rc.hostTopic,payload:"",qos:1,retain:true});
+    hostPeer=client;
+    client.on("connect",function(){
+      if(hostPeer!==client)return;
+      hostConnected=true;hostEverConnected=true;
+      client.subscribe(rc.playerTopic,{qos:1});
+      hostRoomOpen=true;
+      updateLobbyUI();updateStartBar();broadcastState();
+    });
+    client.on("message",function(topic,payload){
+      if(hostPeer!==client)return;
+      var text=payload.toString();
+      client.__recvQ=(client.__recvQ||Promise.resolve()).then(function(){
+        return decryptPayload(rc,text);
+      }).then(function(msg){
+        if(hostPeer!==client||!msg||typeof msg!=="object")return;
+        var cid=String(msg.from||"");if(!cid)return;
+        if(msg.type==="bye"){hostConnGone(cid);return;}
+        if(!hostConns[cid])hostConns[cid]={conn:{__mqtt:cid},name:"",lastSeen:Date.now()};
+        else hostConns[cid].lastSeen=Date.now();
+        if(msg.type==="ping")return;
+        handleHostData(cid,msg);
+      }).catch(function(){});
+    });
+    client.on("close",function(){
+      if(hostPeer!==client)return;
+      hostConnected=false;updateLobbyUI();
+    });
+    client.on("error",function(){
+      if(hostPeer!==client||hostEverConnected)return;
+      $("roomStatus").textContent="Verbinden met de verbindingsdienst lukt nog niet. "+
+        "Controleer de internetverbinding van dit scherm; we blijven het automatisch proberen.";
+    });
+    if(hostSweepTimer)clearInterval(hostSweepTimer);
+    hostSweepTick=0;
+    hostSweepTimer=setInterval(hostSweep,5000);
+  }).catch(function(){
+    if(token!==hostRoomToken)return;
+    hostCreating=false;hostCode="";updateLobbyUI();
+    $("roomStatus").textContent="Een beveiligde spelkamer maken lukte niet in deze browser. "+
+      "Herlaad de pagina en probeer opnieuw; zonder telefoons kan je op dit scherm spelen.";
+  });
+}
+function hostSweep(){
+  if(!hostPeer)return;
+  var now=Date.now();
+  Object.keys(hostConns).forEach(function(cid){
+    if(now-(hostConns[cid].lastSeen||0)>25000)hostConnGone(cid);
+  });
+  hostSweepTick++;
+  if(hostRoomOpen&&hostConnected&&hostCrypto&&hostSweepTick%2===0)
+    publishEncrypted(hostPeer,hostCrypto.hostTopic,hostCrypto,{type:"host-alive"},{qos:0});
+}
+function closeRoom(){
+  var client=hostPeer,rc=hostCrypto;
+  hostRoomToken++;
+  hostPeer=null;hostCrypto=null;hostCreating=false;
+  hostCode="";hostRoomOpen=false;hostConnected=false;hostEverConnected=false;
+  if(hostSweepTimer){clearInterval(hostSweepTimer);hostSweepTimer=null;}
+  hostConns={};hostClaims={};hostAdminName="";
+  if(client){
+    if(client.connected&&rc){
+      publishEncrypted(client,rc.hostTopic,rc,{type:"room-closed"},{qos:1})
+        .then(function(){
+          client.publish(rc.hostTopic,"",{qos:1,retain:true},function(){
+            try{client.end(true);}catch(e){}
+          });
+        });
+      setTimeout(function(){try{client.end(true);}catch(e){}},1500);
+    }else{
+      try{client.end(true);}catch(e){}
+    }
+  }
+  updateLobbyUI();updateStartBar();
+}
+function hostConnGone(peerId){
+  if(!hostConns[peerId])return;
+  var name=hostConns[peerId].name;
+  delete hostConns[peerId];
+  Object.keys(hostClaims).forEach(function(n){
+    if(hostClaims[n]===peerId)delete hostClaims[n];
+  });
+  if(name&&hostAdminName===name)hostAdminName="";
+  startWarned=false;
+  updateLobbyUI();broadcastState();updateStartBar();
+  if(G)renderGame();
+}
+function claimedNameOf(peerId){
+  var found="";
+  Object.keys(hostClaims).forEach(function(n){if(hostClaims[n]===peerId)found=n;});
+  return found;
+}
+function publicState(){
+  if(!G){
+    return {phase:"lobby",roster:playerNames(),claims:hostClaims,
+      adminName:hostAdminName,judgeName:"",quizReady:!!loadedQuiz,
+      virtuals:rosterVirtualNames(),skills:rosterSkills(),
+      alive:playerNames(),eliminated:[]};
+  }
+  return {
+    phase:G.phase,roster:rosterNames(),claims:hostClaims,
+    adminName:hostAdminName,judgeName:judgeName(),
+    current:G.current,chainStep:G.chainStep,chainAmount:chainAmount(),
+    pot:G.pot,round:G.round,inFinale:!!G.inFinale,
+    alive:alivePlayers().map(function(p){return p.name;}),
+    eliminated:G.players.filter(function(p){return !p.alive;}).map(function(p){return p.name;}),
+    virtuals:rosterVirtualNames(),skills:rosterSkills(),
+    virtualAnswer:G.virtualAnswer||"",serial:G.serial,
+    deadline:G.deadline||0,
+    votedNames:Object.keys(G.votes),
+    strongest:G.strongest,tied:G.tied,eliminatedName:G.eliminatedName,
+    finalists:G.finalists,
+    finalScores:G.finalists.reduce(function(o,n){o[n]=playerByName(n).finalScore;return o;},{}),
+    winner:G.winner,quizReady:true
+  };
+}
+function broadcastState(){
+  if(hostPeer&&hostRoomOpen&&hostCrypto){
+    publishEncrypted(hostPeer,hostCrypto.hostTopic,hostCrypto,
+      {type:"state",state:publicState()},{qos:1,retain:true});
+    sendJudgeUpdate();
+  }
+  if(!G)updateLobbyUI();
+}
+var judgeSentSerial=-1,judgeSentName="";
+function sendJudgeUpdate(){
+  if(!G||(G.phase!=="question"&&G.phase!=="finale-question")||!G.question)return;
+  var judge=judgeName();if(!judge)return;
+  if(judgeSentSerial===G.serial&&judgeSentName===judge)return;
+  var peerId=hostClaims[judge];
+  if(!peerId||!hostConns[peerId])return;
+  judgeSentSerial=G.serial;judgeSentName=judge;
+  sendTo(hostConns[peerId].conn,{type:"referee-answer",serial:G.serial,
+    question:G.question.vraag,answer:G.question.antwoord,
+    alternatieven:G.question.alternatieven||[]});
+}
+function joinUrlWithCode(){
+  return hostCode?JOIN_URL+"?code="+encodeURIComponent(hostCode):JOIN_URL;
+}
+var lastJoinQrText="";
+function drawQrInto(el,text){
+  if(!el)return;
+  if(typeof qrcode!=="function"){
+    el.innerHTML='<div style="color:#0a1a44;font-weight:700;padding:14px;line-height:1.4;word-break:break-all;max-width:190px">sdelr85.github.io/quiz-time/de-zwakste-schakel</div>';
+    return;
+  }
+  try{
+    var qr=qrcode(0,"M");qr.addData(text);qr.make();
+    var n=qr.getModuleCount(),size=320,cell=size/n;
+    var canvas=document.createElement("canvas");
+    canvas.width=size;canvas.height=size;
+    canvas.setAttribute("role","img");
+    canvas.setAttribute("aria-label","QR-code naar sdelr85.github.io/quiz-time/de-zwakste-schakel");
+    var ctx=canvas.getContext("2d");
+    ctx.fillStyle="#ffffff";ctx.fillRect(0,0,size,size);
+    ctx.fillStyle="#0a1a44";
+    for(var r=0;r<n;r++)for(var c=0;c<n;c++)
+      if(qr.isDark(r,c))ctx.fillRect(Math.floor(c*cell),Math.floor(r*cell),
+        Math.ceil(cell),Math.ceil(cell));
+    el.innerHTML="";el.appendChild(canvas);
+  }catch(e){
+    el.innerHTML='<div style="color:#0a1a44;font-weight:700;padding:14px;line-height:1.4;word-break:break-all;max-width:190px">sdelr85.github.io/quiz-time/de-zwakste-schakel</div>';
+  }
+}
+function updateJoinQr(){
+  var text=joinUrlWithCode();
+  if(text===lastJoinQrText)return;
+  lastJoinQrText=text;
+  drawQrInto($("joinQr"),text);
+  var label=$("joinQrText");
+  if(label)label.innerHTML=hostCode
+    ?'Scan om mee te spelen — spelcode <strong>'+esc(hostCode)+'</strong> zit al in de link<br /><span class="qr-url">sdelr85.github.io/quiz-time/de-zwakste-schakel</span>'
+    :'Scan met je telefoon om mee te spelen<br /><span class="qr-url">sdelr85.github.io/quiz-time/de-zwakste-schakel</span>';
+}
+function updateLobbyUI(){
+  updateJoinQr();
+  var codeEl=$("roomCode");if(!codeEl)return;
+  codeEl.textContent=hostRoomOpen?hostCode:"······";
+  $("roomDot").className="status-dot"+(hostRoomOpen&&hostConnected?" on":"");
+  $("roomBtn").textContent=(hostPeer||hostCreating)?"Sluit spelkamer":"Maak spelkamer";
+  var roster=rosterNames();
+  var realRoster=roster.filter(function(n){return !isRosterVirtual(n);});
+  var claimed=realRoster.filter(function(n){return hostClaims[n];});
+  if(hostRoomOpen&&hostConnected){
+    $("roomStatus").textContent="Spelkamer open. Spelers scannen de QR-code of surfen naar deze pagina, kiezen \u201CIk speel mee\u201D en vullen de code in. De telefoon hoeft niet op hetzelfde wifi-netwerk te zitten.";
+    $("lobbyCount").innerHTML="<strong style='color:var(--ink)'>"+claimed.length+" van "+
+      realRoster.length+" echte spelers verbonden</strong>"+
+      (hostAdminName?" · beheerder: <strong style='color:var(--gold)'>"+esc(hostAdminName)+"</strong>"
+        :" · nog geen beheerder: één echte speler tikt op zijn telefoon \u201CIk ben beheerder\u201D");
+  }else if(hostRoomOpen){
+    $("roomStatus").textContent="Verbinding met de verbindingsdienst onderbroken; opnieuw verbinden… Laat dit tabblad open staan: zodra de verbinding terug is, verbinden de telefoons vanzelf opnieuw met dezelfde code.";
+    $("lobbyCount").innerHTML="<strong style='color:var(--ink)'>"+claimed.length+" van "+
+      realRoster.length+" echte spelers verbonden</strong>";
+  }else if(hostPeer||hostCreating){
+    $("roomStatus").textContent="Spelkamer wordt gemaakt…";
+    $("lobbyCount").textContent="";
+  }else{
+    $("roomStatus").textContent="Nog geen spelkamer. Maak er een zodra de spelersnamen hierboven kloppen.";
+    $("lobbyCount").textContent="";
+  }
+  var skills=rosterSkills();
+  $("lobbyRoster").innerHTML=roster.map(function(name){
+    var virtual=isRosterVirtual(name);
+    var isClaimed=!virtual&&!!hostClaims[name];
+    var isOut=!!(G&&playerByName(name)&&!playerByName(name).alive);
+    return '<span class="lobby-chip'+(isClaimed?" claimed":"")+'">'+
+      (isClaimed?'<span class="tick">✓</span>':"")+esc(name)+
+      (virtual?' <span style="color:var(--ice)">virtueel · '+esc(skills[name]||"gemiddeld")+"</span>":"")+
+      (isOut?' <span style="color:#fda4af">afgevallen</span>':"")+
+      (hostAdminName===name?' <span style="color:var(--gold)">beheerder</span>':"")+
+      (hostRoomOpen&&!virtual&&!isClaimed?' <span>wacht…</span>':"")+"</span>";
+  }).join("");
+}
+function updateStartBar(){
+  var info=$("startInfo"),btn=$("startBtn");
+  if(!info||!btn)return;
+  var problems=configProblems();
+  if(problems.length){
+    info.innerHTML="<strong>Nog niet klaar.</strong> "+esc(problems[0]);
+    btn.disabled=true;return;
+  }
+  if(!loadedQuiz){
+    info.innerHTML="<strong>Nog geen vragen.</strong> Laad vragen.json of de voorbeeldquiz hierboven.";
+    btn.disabled=true;return;
+  }
+  var real=playerNames().filter(function(n,i){return !isVirtualIndex(i);});
+  var missing=real.filter(function(n){return !hostClaims[n];});
+  var base="<strong>"+config.players+" spelers</strong> · "+loadedQuiz.vragen.length+
+    " vragen · pot begint op 0";
+  if(hostRoomOpen&&missing.length){
+    info.innerHTML=base+"<br />Nog niet verbonden: "+esc(missing.join(", "))+
+      (startWarned?" — tik nog eens op Start om toch te beginnen.":"");
+  }else if(hostRoomOpen&&!hostAdminName){
+    info.innerHTML=base+"<br />Nog geen beheerder aangeduid op een telefoon."+
+      (startWarned?" Tik nog eens op Start om toch te beginnen.":"");
+  }else if(!hostRoomOpen){
+    info.innerHTML=base+"<br />Zonder spelkamer speel je op dit scherm (stemmen en beoordelen kan hier ook).";
+  }else{
+    info.innerHTML=base+"<br />Iedereen verbonden. Klaar om te spelen.";
+  }
+  btn.disabled=false;
+}
+function handleHostData(peerId,msg){
+  if(!msg||typeof msg!=="object")return;
+  var conn=hostConns[peerId]?hostConns[peerId].conn:null;
+  var me=claimedNameOf(peerId);
+  if(msg.type==="hello"){
+    sendTo(conn,{type:"state",state:publicState()});
+  }
+  else if(msg.type==="claim"){
+    var name=String(msg.name||"");
+    if(rosterNames().indexOf(name)>=0&&!isRosterVirtual(name)&&
+       (!hostClaims[name]||hostClaims[name]===peerId)){
+      Object.keys(hostClaims).forEach(function(n){
+        if(hostClaims[n]===peerId)delete hostClaims[n];
+      });
+      hostClaims[name]=peerId;
+      if(hostConns[peerId])hostConns[peerId].name=name;
+      startWarned=false;judgeSentSerial=-1;
+      sendTo(conn,{type:"claim-result",ok:true,name:name});
+      updateLobbyUI();broadcastState();updateStartBar();
+      if(G)renderGame();
+    }else{
+      sendTo(conn,{type:"claim-result",ok:false,name:name,
+        reason:isRosterVirtual(name)
+          ?"Dat is een virtuele speler; die speelt zelf en heeft geen telefoon. Kies je eigen naam."
+          :"Die naam is nog verbonden op een ander toestel of tabblad. Ben jij dat zelf, sluit dat tabblad dan eerst, wacht een halve minuut en tik je naam opnieuw aan. Kies anders je eigen naam."});
+      sendTo(conn,{type:"state",state:publicState()});
+    }
+  }
+  else if(msg.type==="unclaim"){
+    if(me){
+      delete hostClaims[me];
+      if(hostAdminName===me)hostAdminName="";
+      if(hostConns[peerId])hostConns[peerId].name="";
+    }
+    updateLobbyUI();broadcastState();updateStartBar();
+  }
+  else if(msg.type==="admin-claim"){
+    if(me){
+      hostAdminName=me;startWarned=false;judgeSentSerial=-1;
+      updateLobbyUI();broadcastState();updateStartBar();
+      if(G)renderGame();
+    }
+  }
+  else if(msg.type==="admin-release"){
+    if(me===hostAdminName){
+      hostAdminName="";
+      updateLobbyUI();broadcastState();updateStartBar();
+      if(G)renderGame();
+    }
+  }
+  else if(msg.type==="bank"){
+    if(G&&me===G.current)bankNow(me);
+  }
+  else if(msg.type==="skip-bank"){
+    if(G)skipBank(me);
+  }
+  else if(msg.type==="pass"){
+    if(G&&me===G.current&&(G.phase==="question"||G.phase==="finale-question"))
+      judgeAnswer(false,true);
+  }
+  else if(msg.type==="judge"){
+    if(!G||me!==judgeName()||
+       (G.phase!=="question"&&G.phase!=="finale-question")){
+      sendTo(conn,{type:"state",state:publicState()});return;
+    }
+    if(msg.action==="good")judgeAnswer(true,false);
+    else if(msg.action==="bad")judgeAnswer(false,false);
+    else if(msg.action==="pass")judgeAnswer(false,true);
+  }
+  else if(msg.type==="vote"){
+    if(G&&me)castVote(me,String(msg.target||""));
+  }
+  else if(msg.type==="tiebreak"){
+    if(G&&G.phase==="tiebreak"&&me===G.strongest&&
+       G.tied.indexOf(String(msg.target||""))>=0)
+      eliminate(String(msg.target));
+  }
+  else if(msg.type==="finale-starter"){
+    if(G&&G.phase==="finale-choice"&&me===G.strongest)
+      chooseFinaleStarter(String(msg.target||""));
+  }
+  else if(msg.type==="admin"){
+    if(!hostAdminName||me!==hostAdminName){
+      sendTo(conn,{type:"state",state:publicState()});return;
+    }
+    if(msg.action==="advance")adminAdvance();
+    else if(msg.action==="pause")pauseGame();
+    else if(msg.action==="resume")resumeGame();
+    else if(msg.action==="stop")stopGame();
+  }
+}
+
+/* ================= telefoon: verbinden ================= */
+function playerSend(msg){
+  if(playerPeer&&playerCrypto)
+    publishEncrypted(playerPeer,playerCrypto.playerTopic,playerCrypto,
+      Object.assign({from:playerCid},msg),{qos:1});
+}
+function joinRoom(code){
+  code=String(code||"").trim().toUpperCase();
+  if(code.length<4){playerError="Vul de spelcode in die op het tv-scherm staat.";renderPhone();return;}
+  if(!mpAvailable()){
+    playerError="Verbinden lukt niet in deze browser. Controleer je internetverbinding en herlaad de pagina.";
+    renderPhone();return;
+  }
+  leaveRoom(true);
+  playerCode=code;playerConnecting=true;playerError="";playerClaimError="";
+  playerState=null;playerName="";refereeData=null;playerGotState=false;
+  playerIntentionalClose=false;
+  playerCid="p"+Math.random().toString(36).slice(2,12);
+  var token=++playerToken;
+  renderPhone();
+  deriveRoomCrypto(code).then(function(rc){
+    if(token!==playerToken)return;
+    playerCrypto=rc;
+    var willPayload="";
+    var client=mqttClient(null);
+    playerPeer=client;
+    var stateTimer=setTimeout(function(){
+      if(token!==playerToken||playerGotState)return;
+      playerConnecting=false;
+      playerError="Geen spelkamer gevonden met code "+code+". Controleer de code op het tv-scherm; "+
+        "klopt die, dan is de verbinding met de verbindingsdienst misschien weggevallen — probeer opnieuw.";
+      renderPhone();
+    },12000);
+    client.on("connect",function(){
+      if(playerPeer!==client)return;
+      client.subscribe(rc.hostTopic,{qos:1});
+      playerSend({type:"hello"});
+      if(playerPingTimer)clearInterval(playerPingTimer);
+      playerPingTimer=setInterval(function(){
+        playerSend({type:"ping"});
+        if(playerGotState&&Date.now()-playerLastHostSeen>30000){
+          playerError="De verbinding met het tv-scherm is weggevallen. Laat dit scherm open staan; "+
+            "zodra de verbinding terug is, zit je vanzelf weer in het spel.";
+          renderPhone();
+        }
+      },4000);
+    });
+    client.on("message",function(topic,payload){
+      if(playerPeer!==client)return;
+      var text=payload.toString();
+      if(!text)return;
+      client.__recvQ=(client.__recvQ||Promise.resolve()).then(function(){
+        return decryptPayload(rc,text);
+      }).then(function(msg){
+        if(playerPeer!==client||!msg||typeof msg!=="object")return;
+        if(msg.to&&msg.to!==playerCid)return;
+        playerLastHostSeen=Date.now();
+        if(msg.type==="host-alive")return;
+        if(msg.type==="room-closed"){
+          playerError="De spelkamer is gesloten door het tv-scherm.";
+          playerState=null;playerName="";
+          renderPhone();return;
+        }
+        if(msg.type==="state"){
+          playerGotState=true;playerConnecting=false;playerError="";
+          clearTimeout(stateTimer);
+          playerState=msg.state;
+          if(playerName&&msg.state.claims&&msg.state.claims[playerName]!==playerCid){
+            /* Naam kwijt na een verbindingsdip: automatisch terugvragen. */
+            playerSend({type:"claim",name:playerName});
+          }
+          renderPhone();
+        }
+        else if(msg.type==="claim-result"){
+          if(msg.ok){playerName=msg.name;playerClaimError="";}
+          else playerClaimError=msg.reason||"Die naam kon niet gekozen worden.";
+          renderPhone();
+        }
+        else if(msg.type==="referee-answer"){
+          refereeData=msg;renderPhone();
+        }
+      }).catch(function(){});
+    });
+    client.on("error",function(){
+      if(playerPeer!==client||playerGotState)return;
+      playerConnecting=false;
+      playerError="Verbinden met de verbindingsdienst lukt niet. Controleer je internetverbinding en probeer opnieuw.";
+      renderPhone();
+    });
+  }).catch(function(){
+    if(token!==playerToken)return;
+    playerConnecting=false;
+    playerError="Een beveiligde verbinding maken lukte niet in deze browser. Herlaad de pagina en probeer opnieuw.";
+    renderPhone();
+  });
+}
+function leaveRoom(silent){
+  playerToken++;
+  if(playerPingTimer){clearInterval(playerPingTimer);playerPingTimer=null;}
+  if(playerPeer){
+    var client=playerPeer;
+    playerPeer=null;
+    try{
+      if(client.connected&&playerCrypto){
+        publishEncrypted(client,playerCrypto.playerTopic,playerCrypto,
+          {from:playerCid,type:"bye"},{qos:1})
+          .then(function(){try{client.end(true);}catch(e){}});
+        setTimeout(function(){try{client.end(true);}catch(e){}},800);
+      }else client.end(true);
+    }catch(e){}
+  }
+  playerCrypto=null;playerConnecting=false;
+  if(!silent){playerState=null;playerName="";refereeData=null;renderPhone();}
+}
+
+/* ================= telefoon: scherm ================= */
+function phoneStatus(st){
+  var me=playerName;
+  var out=st.eliminated&&st.eliminated.indexOf(me)>=0;
+  if(st.phase==="lobby")return "Verbonden — wacht op de start";
+  if(st.phase==="paused")return "Spel gepauzeerd — even pauze";
+  if(st.phase==="game-end")
+    return st.winner===me?"Jij wint de pot van "+st.pot+" punten!":
+      st.winner+" wint de pot van "+st.pot+" punten";
+  if(out&&st.judgeName!==me&&st.adminName!==me)
+    return "Je bent afgevallen — je kijkt mee";
+  if(st.phase==="round-intro")return "Ronde "+st.round+" staat klaar — kijk naar de tv";
+  if(st.phase==="bank-window"){
+    if(st.current===me)return "Jij bent aan de beurt — bank nu of waag de vraag!";
+    return st.current+" kan nu banken ("+st.chainAmount+" punten)";
+  }
+  if(st.phase==="banked")return "Gebankt! De pot staat op "+st.pot;
+  if(st.phase==="question"||st.phase==="finale-question"){
+    if(st.judgeName===me){
+      if((st.virtuals||[]).indexOf(st.current)>=0&&!st.virtualAnswer)
+        return "Jij bent jury — "+st.current+" (virtueel) denkt na…";
+      if((st.virtuals||[]).indexOf(st.current)>=0)
+        return "Jij bent jury — "+st.current+" zegt: "+st.virtualAnswer;
+      return "Jij bent jury voor "+st.current+" — antwoord hieronder";
+    }
+    if(st.current===me)return "Jij bent aan de beurt — antwoord hardop!";
+    return st.current+" is aan de beurt — kijk naar de tv";
+  }
+  if(st.phase==="result"||st.phase==="finale-result")return "Kijk naar de tv";
+  if(st.phase==="voting"){
+    if(out)return "Stemmen bezig — jij kijkt mee";
+    return (st.votedNames||[]).indexOf(me)>=0
+      ?"Je stem is binnen — wachten op de anderen"
+      :"Stem geheim: wie is de zwakste schakel?";
+  }
+  if(st.phase==="vote-reveal")return "De stemmen worden geteld — kijk naar de tv";
+  if(st.phase==="tiebreak")
+    return st.strongest===me?"Gelijkspel — jij beslist wie eruit gaat":
+      "Gelijkspel — "+st.strongest+" beslist";
+  if(st.phase==="eliminated")
+    return st.eliminatedName===me?"Je bent de zwakste schakel — je krijgt een pakje als troost":
+      st.eliminatedName+" valt af en krijgt een pakje als troost";
+  if(st.phase==="finale-choice")
+    return st.strongest===me?"Finale — kies wie begint":"Finale — "+st.strongest+" kiest wie begint";
+  if(st.phase==="finale-sudden")return "Sudden death — kijk naar de tv";
+  return "Kijk naar de tv";
+}
+function renderPhone(){
+  var app=$("phoneApp");if(!app)return;
+  var st=playerState;
+  if(!st){
+    app.innerHTML="<h2>Meespelen</h2>"+
+      '<p class="sub">Vul de spelcode in die op het tv-scherm staat. Daarna kies je je eigen naam '+
+      "en wordt je telefoon je bank-knop, stembiljet en jurykaart.</p>"+
+      '<label class="field">Spelcode'+
+      '<input type="text" id="joinCode" class="code-input" maxlength="8" '+
+      'autocomplete="off" autocapitalize="characters" value="'+esc(playerCode)+'" /></label>'+
+      (playerError?'<p class="problem" aria-live="polite">'+esc(playerError)+"</p>":"")+
+      '<button type="button" class="btn primary primary-action" id="joinBtn"'+
+      (playerConnecting?" disabled":"")+">"+
+      (playerConnecting?"Verbinden…":"Verbinden")+"</button>";
+    var join=function(){joinRoom($("joinCode").value);};
+    $("joinBtn").addEventListener("click",join);
+    $("joinCode").addEventListener("keydown",function(e){
+      if(e.key==="Enter")join();
+    });
+    return;
+  }
+  if(!playerName){
+    var claims=st.claims||{};
+    app.innerHTML="<h2>Wie ben jij?</h2>"+
+      '<p class="sub">Tik je eigen naam aan. Virtuele spelers spelen zelf en staan er niet bij.</p>'+
+      (playerClaimError?'<p class="problem" aria-live="polite">'+esc(playerClaimError)+"</p>":"")+
+      '<div class="name-grid">'+st.roster.filter(function(n){
+        return (st.virtuals||[]).indexOf(n)<0;
+      }).map(function(n){
+        var taken=!!claims[n];
+        return '<button type="button" class="name-btn" data-claim="'+esc(n)+'"'+
+          (taken?" disabled":"")+">"+esc(n)+(taken?" · bezet":"")+
+          (st.adminName===n?" · beheerder":"")+"</button>";
+      }).join("")+"</div>"+
+      '<div class="bottom-row"><button type="button" class="btn ghost" id="leaveBtn">Andere spelcode</button></div>';
+    app.querySelectorAll("[data-claim]").forEach(function(el){
+      el.addEventListener("click",function(){
+        playerClaimError="";
+        playerSend({type:"claim",name:el.getAttribute("data-claim")});
+      });
+    });
+    $("leaveBtn").addEventListener("click",function(){leaveRoom();});
+    return;
+  }
+  var me=playerName;
+  var out=st.eliminated&&st.eliminated.indexOf(me)>=0;
+  var myTurn=(st.phase==="question"||st.phase==="finale-question"||
+    st.phase==="bank-window")&&st.current===me;
+  var isJudge=st.judgeName===me&&(st.phase==="question"||st.phase==="finale-question");
+  var meAdmin=st.adminName===me;
+  var html='<div class="own-card'+(myTurn?" turn":isJudge?" judge":out?" out":"")+'">'+
+    '<div class="own-name">'+esc(me)+"</div>"+
+    '<div class="own-status">'+esc(phoneStatus(st))+"</div>"+
+    '<div class="own-status">Pot: '+st.pot+" punten"+
+    (st.inFinale?"":" · ketting: "+st.chainAmount)+"</div></div>";
+  if(playerError)html+='<p class="problem" aria-live="polite">'+esc(playerError)+"</p>";
+
+  /* Bank-knop voor wie aan de beurt is. */
+  if(st.phase==="bank-window"&&st.current===me){
+    html+='<button type="button" class="bank-btn" id="bankBtn">BANK '+st.chainAmount+"</button>"+
+      '<button type="button" class="btn ice primary-action" id="skipBankBtn">Waag de vraag</button>';
+  }
+  /* Pas-knop tijdens de eigen vraag. */
+  if((st.phase==="question"||st.phase==="finale-question")&&st.current===me){
+    html+='<button type="button" class="btn danger-ghost primary-action" id="passBtn">Pas</button>';
+  }
+  /* Jurykaart: juiste antwoord + juist/fout. */
+  if(isJudge){
+    var hasAnswer=refereeData&&refereeData.serial===st.serial;
+    var virtualTurn=(st.virtuals||[]).indexOf(st.current)>=0;
+    var waitingVirtual=virtualTurn&&!st.virtualAnswer;
+    if(virtualTurn){
+      html+='<div class="given-box"><span class="lbl">'+esc(st.current)+
+        ' zegt</span><span class="val">'+
+        (st.virtualAnswer?esc(st.virtualAnswer):"denkt na…")+"</span></div>";
+    }
+    html+='<div class="answer-box"><span class="lbl">Juiste antwoord</span>'+
+      '<span class="val">'+(hasAnswer?esc(refereeData.answer):"…")+"</span></div>"+
+      (hasAnswer&&refereeData.alternatieven&&refereeData.alternatieven.length
+        ?'<p class="phone-sub">Ook goed: '+esc(refereeData.alternatieven.join(", "))+"</p>":"")+
+      '<div class="judge-row">'+
+      '<button type="button" class="btn judge-good" data-judge="good"'+
+        (waitingVirtual?" disabled":"")+">Juist</button>"+
+      '<button type="button" class="btn judge-bad" data-judge="bad"'+
+        (waitingVirtual?" disabled":"")+">Fout</button></div>"+
+      (virtualTurn?"":'<button type="button" class="btn ghost primary-action" data-judge="pass">Pas</button>');
+  }
+  /* Geheim stemmen. */
+  if(st.phase==="voting"&&!out&&(st.votedNames||[]).indexOf(me)<0){
+    html+='<div class="vote-list">'+st.alive.filter(function(n){return n!==me;})
+      .map(function(n){
+        return '<button type="button" class="btn" data-vote="'+esc(n)+'">'+
+          esc(n)+" eruit stemmen</button>";
+      }).join("")+"</div>";
+  }
+  /* Gelijkspel: sterkste schakel beslist. */
+  if(st.phase==="tiebreak"&&st.strongest===me){
+    html+='<div class="vote-list">'+(st.tied||[]).map(function(n){
+      return '<button type="button" class="btn danger-ghost" data-tiebreak="'+esc(n)+'">'+
+        esc(n)+" gaat eruit</button>";
+    }).join("")+"</div>";
+  }
+  /* Finale: sterkste kiest wie begint. */
+  if(st.phase==="finale-choice"&&st.strongest===me){
+    html+='<div class="vote-list">'+(st.finalists||[]).map(function(n){
+      return '<button type="button" class="btn ice" data-starter="'+esc(n)+'">'+
+        esc(n)+" begint</button>";
+    }).join("")+"</div>";
+  }
+  /* Beheerderknoppen. */
+  if(meAdmin){
+    if(st.phase==="round-intro")
+      html+='<button type="button" class="btn primary primary-action" data-admin="advance">Start de ronde</button>';
+    else if(st.phase==="eliminated")
+      html+='<button type="button" class="btn primary primary-action" data-admin="advance">Volgende</button>';
+    else if(st.phase==="vote-reveal")
+      html+='<button type="button" class="btn ice primary-action" data-admin="advance">Toon alle stemmen</button>';
+    else if(st.phase==="paused")
+      html+='<button type="button" class="btn primary primary-action" data-admin="resume">Hervat het spel</button>';
+    else if(st.phase==="game-end")
+      html+='<button type="button" class="btn primary primary-action" data-admin="stop">Nieuw spel instellen</button>';
+    else if(st.phase==="lobby")
+      html+='<button type="button" class="btn primary primary-action" disabled>Wachten op de start op het tv-scherm</button>';
+    if(st.phase!=="lobby"&&st.phase!=="paused"&&st.phase!=="game-end")
+      html+='<div class="bottom-row"><button type="button" class="btn ghost" data-admin="pause">Pauzeer</button></div>';
+  }else if(st.phase==="lobby"||st.phase==="game-end"||!st.adminName){
+    html+='<button type="button" class="btn primary-action" id="takeAdminBtn">'+
+      (st.adminName?"Beheer overnemen":"Ik ben beheerder")+"</button>";
+  }
+  html+='<div class="bottom-row">'+
+    (meAdmin&&st.phase==="lobby"
+      ?'<button type="button" class="btn ghost" id="releaseAdminBtn">Beheerderrol loslaten</button>':"")+
+    '<button type="button" class="btn ghost" id="changeNameBtn">Andere naam</button></div>';
+  app.innerHTML=html;
+
+  var bankBtn=$("bankBtn");
+  if(bankBtn)bankBtn.addEventListener("click",function(){playerSend({type:"bank"});});
+  var skipBtn=$("skipBankBtn");
+  if(skipBtn)skipBtn.addEventListener("click",function(){playerSend({type:"skip-bank"});});
+  var passBtn=$("passBtn");
+  if(passBtn)passBtn.addEventListener("click",function(){playerSend({type:"pass"});});
+  app.querySelectorAll("[data-judge]").forEach(function(el){
+    el.addEventListener("click",function(){
+      playerSend({type:"judge",action:el.getAttribute("data-judge")});
+    });
+  });
+  app.querySelectorAll("[data-vote]").forEach(function(el){
+    el.addEventListener("click",function(){
+      playerSend({type:"vote",target:el.getAttribute("data-vote")});
+    });
+  });
+  app.querySelectorAll("[data-tiebreak]").forEach(function(el){
+    el.addEventListener("click",function(){
+      playerSend({type:"tiebreak",target:el.getAttribute("data-tiebreak")});
+    });
+  });
+  app.querySelectorAll("[data-starter]").forEach(function(el){
+    el.addEventListener("click",function(){
+      playerSend({type:"finale-starter",target:el.getAttribute("data-starter")});
+    });
+  });
+  app.querySelectorAll("[data-admin]").forEach(function(el){
+    el.addEventListener("click",function(){
+      playerSend({type:"admin",action:el.getAttribute("data-admin")});
+    });
+  });
+  var takeAdmin=$("takeAdminBtn");
+  if(takeAdmin)takeAdmin.addEventListener("click",function(){playerSend({type:"admin-claim"});});
+  var releaseAdmin=$("releaseAdminBtn");
+  if(releaseAdmin)releaseAdmin.addEventListener("click",function(){playerSend({type:"admin-release"});});
+  $("changeNameBtn").addEventListener("click",function(){
+    playerSend({type:"unclaim"});
+    playerName="";refereeData=null;renderPhone();
+  });
+}
+
+/* ================= opstarten ================= */
+function setMode(join){
+  document.body.classList.toggle("join-mode",join);
+  $("modeHostBtn").classList.toggle("active",!join);
+  $("modeJoinBtn").classList.toggle("active",join);
+  $("modeHostBtn").setAttribute("aria-pressed",String(!join));
+  $("modeJoinBtn").setAttribute("aria-pressed",String(join));
+  if(join)renderPhone();
+}
+function init(){
+  renderNames();refreshPrompt();updateLobbyUI();updateStartBar();renderSoundBtn2();
+  $("modeHostBtn").addEventListener("click",function(){setMode(false);});
+  $("modeJoinBtn").addEventListener("click",function(){setMode(true);});
+  $("countMinus").addEventListener("click",function(){
+    config.players=clamp(config.players-1,MIN_PLAYERS,MAX_PLAYERS);
+    renderNames();onRosterChanged();
+  });
+  $("countPlus").addEventListener("click",function(){
+    config.players=clamp(config.players+1,MIN_PLAYERS,MAX_PLAYERS);
+    renderNames();onRosterChanged();
+  });
+  $("ageMin").addEventListener("input",function(){
+    config.ageMin=clamp(parseInt(this.value,10)||12,4,99);refreshPrompt();
+  });
+  $("ageMax").addEventListener("input",function(){
+    config.ageMax=clamp(parseInt(this.value,10)||45,4,99);refreshPrompt();
+  });
+  $("copyPromptBtn").addEventListener("click",function(){
+    var el=$("promptText"),btn=this;
+    function done(){btn.textContent="Prompt gekopieerd ✓";
+      setTimeout(function(){btn.textContent="Prompt kopiëren";},2200);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(el.value).then(done).catch(function(){
+        el.select();try{document.execCommand("copy");}catch(e){}done();
+      });
+    }else{
+      el.select();try{document.execCommand("copy");}catch(e){}done();
+    }
+  });
+  $("exampleBtn").addEventListener("click",loadExample);
+  $("testVoiceBtn").addEventListener("click",function(){
+    beep(880,.16,"square");
+    speakPresenter("Welkom bij De Zwakste Schakel. Bank op tijd, of de ketting breekt.");
+  });
+  $("soundBtn2").addEventListener("click",function(){
+    soundOn=!soundOn;if(!soundOn)cancelSpeech();renderSoundBtn2();
+  });
+  $("quizFile").addEventListener("change",function(){
+    var file=this.files&&this.files[0];if(!file)return;
+    file.text().then(function(text){processQuizText(text,file.name);});
+    this.value="";
+  });
+  var dz=$("dropzone");
+  ["dragenter","dragover"].forEach(function(ev){
+    dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add("drag");});
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove("drag");});
+  });
+  dz.addEventListener("drop",function(e){
+    var file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+    if(file)file.text().then(function(text){processQuizText(text,file.name);});
+  });
+  $("pasteToggle").addEventListener("click",function(){
+    var w=$("pasteWrap");
+    w.style.display=w.style.display==="none"?"block":"none";
+  });
+  $("pasteLoadBtn").addEventListener("click",function(){
+    processQuizText($("pasteText").value,"Geplakte vragen");
+  });
+  $("roomBtn").addEventListener("click",function(){
+    if(hostPeer||hostCreating)closeRoom();else createRoom();
+  });
+  $("startBtn").addEventListener("click",function(){
+    var real=playerNames().filter(function(n,i){return !isVirtualIndex(i);});
+    var missing=real.filter(function(n){return !hostClaims[n];});
+    if(hostRoomOpen&&(missing.length||!hostAdminName)&&!startWarned){
+      startWarned=true;updateStartBar();return;
+    }
+    startWarned=false;
+    startGame();
+  });
+  if("speechSynthesis" in window){
+    speechSynthesis.getVoices();
+    speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices();};
+  }
+  /* QR-code met spelcode: meteen naar het telefoonscherm en verbinden. */
+  var params=new URLSearchParams(window.location.search);
+  var code=params.get("code");
+  if(code){
+    setMode(true);
+    joinRoom(code);
+  }else{
+    renderPhone();
+  }
+}
+document.addEventListener("DOMContentLoaded",init);
+</script>
+</body>
+</html>

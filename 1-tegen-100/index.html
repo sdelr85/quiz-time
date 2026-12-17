@@ -1,0 +1,2811 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>1 tegen 100</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#12063a; --panel:#1d0b52; --panel2:#28146b;
+    --line:#4c2f9e; --ink:#f6f2ff; --muted:#c9bdf2; --faint:#9d8bd8;
+    --gold:#ffb020; --gold-ink:#3a2100; --orange:#ff6a1a; --teal:#22d3ee;
+    --green:#4ade80; --red:#fb4d6d; --red-deep:#e11d48;
+    --wall:#1c4fd6; --wall2:#123a9e;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Outfit",system-ui,sans-serif; font-size:17px; line-height:1.5;
+    /* Felle tv-studio zoals in het programma: diep paars-blauwe achterwand
+       met oranje en roze lichtgloed, en onderaan een rij studiolampen. */
+    background:
+      radial-gradient(900px 420px at 12% -120px, rgba(255,106,26,.34) 0%, rgba(255,106,26,0) 62%),
+      radial-gradient(1000px 480px at 88% -140px, rgba(34,211,238,.30) 0%, rgba(34,211,238,0) 62%),
+      radial-gradient(1200px 520px at 50% 115%, rgba(225,29,72,.26) 0%, rgba(225,29,72,0) 65%),
+      linear-gradient(180deg,#1a0750 0%, #12063a 48%, #0a0330 100%);
+    min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  /* Lichtstrips van de studio: dunne verticale lijnen als de wandpanelen. */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:repeating-linear-gradient(90deg, rgba(160,130,255,.07) 0 2px, transparent 2px 92px);
+    -webkit-mask-image:linear-gradient(180deg,#000 0%, transparent 78%);
+    mask-image:linear-gradient(180deg,#000 0%, transparent 78%);
+  }
+  .wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:18px 18px 90px}
+  .wrap.wide{max-width:none;padding:0}
+  .hidden{display:none !important}
+  .home-row{display:flex;justify-content:flex-start;margin-bottom:6px}
+  .home-link{
+    display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;
+    padding:9px 16px;border:1px solid var(--line);border-radius:999px;
+    background:rgba(18,6,58,.72);color:var(--muted);
+    font-size:1rem;line-height:1.35;font-weight:700;text-align:left;text-decoration:none
+  }
+  .home-link svg{width:18px;height:18px;flex:0 0 auto}
+  .home-link strong{color:var(--gold)}
+  .home-link:hover,.home-link:focus-visible{border-color:var(--teal);color:var(--ink)}
+  .intro{text-align:center;padding:14px 0 8px}
+  .intro h1{font-size:clamp(2.6rem,9vw,4.6rem);line-height:1;margin:0 0 12px;font-weight:800;
+    font-family:"Bricolage Grotesque","Outfit",sans-serif;
+    letter-spacing:.01em;text-transform:uppercase;color:#fff;
+    text-shadow:0 0 26px rgba(255,106,26,.55),0 4px 0 rgba(10,3,48,.9)}
+  .intro h1 .accent{color:var(--gold)}
+  .intro h1 .vs{color:var(--teal);font-size:.55em;vertical-align:.3em;text-shadow:0 0 18px rgba(34,211,238,.9)}
+  .intro h1::after{
+    content:"";display:block;width:min(430px,82%);height:11px;margin:18px auto 2px;border-radius:3px;
+    background:linear-gradient(90deg,
+      #ff6a1a 0 18%, transparent 18% 20%, #ffb020 20% 38%, transparent 38% 40%,
+      #22d3ee 40% 58%, transparent 58% 60%, #4ade80 60% 78%, transparent 78% 80%,
+      #fb4d6d 80% 100%);
+  }
+  .intro p{color:var(--muted);max-width:720px;margin:10px auto 0}
+  .mode-switch{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 6px}
+  .mode-btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:10px 20px;
+    border-radius:999px;border:1px solid var(--line);background:rgba(29,11,82,.8);
+    color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
+  .mode-btn svg{width:20px;height:20px}
+  .mode-btn.active{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+  .card{background:linear-gradient(180deg,rgba(40,20,107,.92),rgba(29,11,82,.92));
+    border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin:20px 0;
+    box-shadow:0 18px 44px rgba(4,0,24,.45)}
+  .card h2{font-family:"Bricolage Grotesque","Outfit",sans-serif;font-size:1.55rem;margin:0 0 8px}
+  .card h3{margin:22px 0 8px}
+  .sub{color:var(--muted);margin:0 0 14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:680px){.grid2{grid-template-columns:1fr}}
+  label.field{display:block;font-weight:700;margin:0 0 6px}
+  label.field .hint{display:block;font-weight:400;color:var(--faint);font-size:.92rem;margin-top:2px}
+  input[type=text],input[type=number],select,textarea{
+    width:100%;min-height:46px;padding:10px 12px;border-radius:12px;
+    border:1px solid var(--line);background:#140745;color:var(--ink);font:inherit}
+  textarea{line-height:1.45}
+  textarea.masked{-webkit-text-security:disc;text-security:disc}
+  .stepper{display:inline-flex;align-items:center;gap:14px}
+  .stepper button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);font-size:1.4rem;cursor:pointer}
+  .stepper .count{font-size:1.6rem;font-weight:800;min-width:86px;text-align:center}
+  .stepper .count small{display:block;font-size:.8rem;color:var(--faint);font-weight:600}
+  .player-mix{color:var(--muted);margin:10px 0}
+  .player-mix .warn{color:#fecdd3;font-weight:700}
+  .ages{display:flex;gap:12px}.ages label{flex:1;font-weight:600;color:var(--muted)}
+  .rules-note{background:rgba(20,7,69,.75);border:1px dashed var(--line);border-radius:14px;
+    padding:14px 16px;color:var(--muted);margin-top:16px}
+  ol.names{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+  ol.names li{display:grid;grid-template-columns:34px 16px 1fr 1fr 118px 190px;gap:10px;align-items:center}
+  ol.names li.virtual{opacity:.92}
+  ol.names .pos{font-weight:800;color:var(--faint);text-align:right}
+  ol.names .dot{width:14px;height:14px;border-radius:50%}
+  @media (max-width:820px){
+    ol.names li{grid-template-columns:30px 14px 1fr 1fr}
+    ol.names li select{grid-column:span 2}
+  }
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;
+    padding:10px 18px;border-radius:999px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;
+    text-decoration:none}
+  .btn:hover:not(:disabled),.btn:focus-visible{border-color:var(--teal)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.teal{background:#0e7490;border-color:#0e7490;color:#ecfeff}
+  .btn.primary{background:linear-gradient(180deg,#ffc94d,#ff9a1f);border-color:#ffb020;color:var(--gold-ink)}
+  .btn.big{font-size:1.25rem;padding:16px 34px;min-height:60px}
+  .btn.ghost{background:rgba(18,6,58,.6)}
+  .iconbtn{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);
+    background:rgba(18,6,58,.6);color:var(--ink);cursor:pointer;display:inline-flex;
+    align-items:center;justify-content:center}
+  .iconbtn svg{width:21px;height:21px}
+  .dropzone{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--muted)}
+  .dropzone.over{border-color:var(--teal);color:var(--ink)}
+  .feedback{display:none;border-radius:14px;padding:14px 16px;margin-top:14px}
+  .feedback.show{display:block}
+  .feedback.ok{background:rgba(6,60,38,.55);border:1px solid #166534}
+  .feedback.err{background:rgba(80,10,30,.55);border:1px solid #9f1239}
+  .feedback ul{margin:8px 0 0;padding-left:20px}
+  .feedback .warn{color:#fde68a}
+  .switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:var(--muted);font-weight:600}
+  .switch input{width:22px;height:22px;accent-color:var(--gold)}
+  .room-flex{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+  .room-main{flex:1 1 340px}
+  .room-code{font-size:2.4rem;font-weight:800;letter-spacing:.14em;line-height:1.1}
+  .room-code small{display:block;font-size:.85rem;letter-spacing:.08em;color:var(--faint);text-transform:uppercase}
+  .status-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#64748b;margin-right:8px}
+  .status-dot.on{background:var(--green);box-shadow:0 0 10px var(--green)}
+  .qr-frame{background:#fff;border-radius:16px;padding:12px;width:216px;height:216px;
+    display:flex;align-items:center;justify-content:center}
+  .qr-frame canvas{width:192px;height:192px}
+  .qr-url{color:var(--teal);font-weight:700;word-break:break-all}
+  .lobby-roster{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .lobby-chip{border:1px solid var(--line);border-radius:999px;padding:7px 13px;color:var(--muted);
+    background:rgba(20,7,69,.7);font-weight:600}
+  .lobby-chip.claimed{color:var(--ink);border-color:#166534}
+  .lobby-chip .tick{color:var(--green);margin-right:5px}
+  .startbar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+    background:rgba(14,4,52,.94);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;margin-top:22px;
+    padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .startbar p{flex:1 1 300px;margin:0;color:var(--muted)}
+  .cast-status{color:#fde68a;min-height:1.4em}
+  /* ---------- telefoon ---------- */
+  .phone-wrap{max-width:560px}
+  .phone-card{background:linear-gradient(180deg,rgba(40,20,107,.95),rgba(29,11,82,.95));
+    border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:18px 0;
+    box-shadow:0 18px 44px rgba(4,0,24,.45)}
+  .phone-card h2{font-family:"Bricolage Grotesque","Outfit",sans-serif;margin:0 0 8px;font-size:1.5rem}
+  .name-grid{display:grid;gap:10px;margin:14px 0}
+  .name-btn{min-height:56px;border-radius:14px;border:1px solid var(--line);background:#140745;
+    color:var(--ink);font:inherit;font-weight:700;font-size:1.1rem;cursor:pointer;padding:10px 14px;text-align:left}
+  .name-btn:disabled{opacity:.45;cursor:not-allowed}
+  .name-btn small{display:block;color:var(--faint);font-weight:600;font-size:.88rem}
+  .opt-btn{display:flex;gap:12px;align-items:center;width:100%;min-height:64px;text-align:left;
+    border-radius:14px;border:2px solid var(--line);background:#140745;color:var(--ink);
+    font:inherit;font-weight:700;font-size:1.12rem;cursor:pointer;padding:12px 16px;margin:10px 0}
+  .opt-btn .letter{flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:var(--orange);
+    color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .opt-btn.picked{border-color:var(--teal);background:rgba(14,116,144,.4)}
+  .opt-btn.correct{border-color:var(--green);background:rgba(6,60,38,.6)}
+  .opt-btn.wrong{border-color:var(--red);background:rgba(80,10,30,.6)}
+  .opt-btn:disabled{cursor:default;opacity:.92}
+  .phone-note{color:var(--muted)}
+  .phone-actions{display:grid;gap:10px;margin-top:16px}
+  .phone-actions .btn{min-height:56px;font-size:1.08rem}
+  .code-input{text-transform:uppercase;letter-spacing:.3em;font-size:1.5rem;text-align:center;font-weight:800}
+  /* ---------- tv-scherm ---------- */
+  #game{position:relative;z-index:1;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+  .gamebar{display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap}
+  .gamebar .round-label{font-family:"Bricolage Grotesque","Outfit",sans-serif;font-weight:800;
+    font-size:1.3rem;text-transform:uppercase;letter-spacing:.03em}
+  .badge{border:1px solid var(--line);border-radius:999px;padding:6px 13px;color:var(--muted);
+    font-weight:700;background:rgba(18,6,58,.65)}
+  .badge.theme{color:var(--gold);border-color:#92600a}
+  .gamebar .spacer{flex:1}
+  .stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+    gap:18px;padding:4px 18px 18px}
+  @media (max-width:860px){
+    #game{height:auto;min-height:100dvh;overflow:visible}
+    .stage{grid-template-columns:1fr}
+  }
+  .panel{background:linear-gradient(180deg,rgba(40,20,107,.88),rgba(24,8,74,.92));
+    border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-height:0;
+    display:flex;flex-direction:column}
+  .challenger-card{display:flex;align-items:center;gap:16px;background:linear-gradient(90deg,rgba(255,106,26,.28),rgba(255,176,32,.14));
+    border:2px solid var(--orange);border-radius:16px;padding:14px 18px}
+  .challenger-card .who{font-family:"Bricolage Grotesque","Outfit",sans-serif;font-size:clamp(1.5rem,3.4vh,2.2rem);
+    font-weight:800;line-height:1.1}
+  .challenger-card .theme{color:var(--gold);font-weight:700}
+  .challenger-card .score{margin-left:auto;text-align:right;color:var(--muted);font-weight:700}
+  .challenger-card .score b{display:block;font-size:1.7rem;color:#fff;line-height:1}
+  .question{font-family:"Bricolage Grotesque","Outfit",sans-serif;font-weight:700;
+    font-size:clamp(1.45rem,4.2vh,2.5rem);line-height:1.22;margin:18px 0 6px}
+  .q-meta{color:var(--faint);font-weight:700}
+  .options{display:grid;gap:12px;margin-top:14px}
+  .option{display:flex;gap:14px;align-items:center;border:2px solid var(--line);border-radius:16px;
+    background:rgba(20,7,69,.85);padding:14px 18px;font-size:clamp(1.1rem,2.8vh,1.55rem);font-weight:700;
+    min-height:60px;text-align:left;color:var(--ink);font-family:inherit;width:100%}
+  button.option{cursor:pointer}
+  button.option:hover:not(:disabled){border-color:var(--teal)}
+  .option .letter{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:var(--orange);
+    color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem}
+  .option.correct{border-color:var(--green);background:rgba(6,60,38,.65)}
+  .option.correct .letter{background:#16a34a}
+  .option.wrongpick{border-color:var(--red);background:rgba(80,10,30,.55)}
+  .option.wrongpick .letter{background:var(--red-deep)}
+  .option.dim{opacity:.55}
+  .timerbar{height:12px;border-radius:99px;background:rgba(20,7,69,.9);border:1px solid var(--line);
+    overflow:hidden;margin-top:16px}
+  .timerbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold),var(--orange));
+    transition:width .25s linear}
+  .stage-note{color:var(--muted);font-size:1.08rem;margin:14px 0 0}
+  .stage-note strong{color:var(--ink)}
+  .stage-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:auto;padding-top:16px}
+  .stage-actions .btn{min-height:56px;font-size:1.1rem;padding:12px 26px}
+  /* De muur: raster van tegenstanders zoals in de studio. */
+  .wall-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+  .wall-head h2{font-family:"Bricolage Grotesque","Outfit",sans-serif;margin:0;font-size:1.4rem;
+    text-transform:uppercase}
+  .wall-head .count{color:var(--gold);font-weight:800;font-size:1.25rem}
+  .wall{flex:1;min-height:0;display:grid;gap:10px;align-content:start;
+    grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+  .tile{border-radius:12px;border:2px solid rgba(125,180,255,.65);min-height:64px;
+    background:linear-gradient(180deg,#2b63e8,var(--wall2));
+    box-shadow:inset 0 0 18px rgba(125,180,255,.35),0 4px 14px rgba(2,0,20,.4);
+    padding:9px 10px;display:flex;flex-direction:column;justify-content:center;gap:1px;
+    color:#fff;font-family:inherit;text-align:left;width:100%}
+  button.tile{cursor:pointer}
+  .tile .tname{font-weight:800;font-size:1.02rem;line-height:1.15;word-break:break-word}
+  .tile .ttheme{font-size:.82rem;color:#bfd6ff;font-weight:600;line-height:1.15}
+  .tile .tstate{font-size:.82rem;font-weight:800}
+  .tile.answered{border-color:var(--teal);background:linear-gradient(180deg,#0e7490,#155e75)}
+  .tile.out{background:linear-gradient(180deg,#3f0a1e,#24040f);border-color:rgba(251,77,109,.5);
+    color:#fda4af;box-shadow:none}
+  .tile.out .ttheme{color:#fb7185}
+  .tile.just-out{animation:tileOut .9s ease}
+  @keyframes tileOut{0%{background:#e11d48;transform:scale(1.05)}100%{transform:scale(1)}}
+  .tile.selected{outline:3px solid var(--gold);outline-offset:2px}
+  .tile.draw-flash{border-color:var(--gold);background:linear-gradient(180deg,#b45309,#92400e)}
+  .big-center{text-align:center;margin:auto;max-width:640px}
+  .big-center h2{font-family:"Bricolage Grotesque","Outfit",sans-serif;font-size:clamp(2rem,6vh,3.4rem);
+    margin:0 0 10px;line-height:1.1}
+  .big-center p{color:var(--muted);font-size:1.15rem}
+  .score-table{width:100%;border-collapse:collapse;margin:16px 0;text-align:left}
+  .score-table th,.score-table td{padding:9px 10px;border-bottom:1px solid var(--line)}
+  .score-table th{color:var(--faint);font-size:.9rem;text-transform:uppercase;letter-spacing:.05em}
+  .pause-overlay{position:absolute;inset:0;z-index:20;background:rgba(8,2,36,.94);
+    display:flex;align-items:center;justify-content:center;padding:20px}
+  .pause-box{text-align:center;max-width:560px}
+  .pause-box h2{font-family:"Bricolage Grotesque","Outfit",sans-serif;font-size:2.4rem;margin:0 0 8px}
+  .pause-box .qr-frame{margin:16px auto}
+  .rejoin-status{color:var(--muted);font-weight:700}
+  .rejoin-status.ok{color:var(--green)}
+  @media (prefers-reduced-motion:reduce){
+    .tile.just-out{animation:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="setupWrap">
+  <header class="intro">
+    <div class="home-row">
+      <a class="home-link" href="https://sdelr85.github.io/quiz-time/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Terug naar <strong>Quiz Time</strong> · alle spellen
+      </a>
+    </div>
+    <h1>1 <span class="vs">tegen</span> <span class="accent">100</span></h1>
+    <p>Eén hoofdspeler speelt in zijn eigen gekozen thema tegen de hele groep aan de muur.
+       Meerkeuzevragen met drie opties: de groep antwoordt geheim op de telefoon, de hoofdspeler
+       antwoordt hardop. Wie van de groep fout zit, valt af. Zit de hoofdspeler fout, dan is hij
+       zelf af en wordt de volgende uitdager geloot. Wie de hele groep uitschakelt, wint.
+       Projecteer dit scherm op de tv en laat iedereen meespelen met zijn eigen telefoon.</p>
+    <div class="mode-switch" role="group" aria-label="Kies je rol">
+      <button type="button" class="mode-btn active" id="modeHostBtn" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+        Ik organiseer (tv-scherm)
+      </button>
+      <button type="button" class="mode-btn" id="modeJoinBtn" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+        Ik speel mee (telefoon)
+      </button>
+    </div>
+  </header>
+
+  <section class="card" aria-labelledby="h-spelers">
+    <h2 id="h-spelers">1 · Spelers &amp; thema's</h2>
+    <p class="sub">Elke speler kiest een thema waarin hij sterk is. Als hoofdspeler speelt hij
+       in dat eigen thema tegen de rest; aan de muur moet hij in de thema's van de anderen
+       overeind blijven. Speelbaar vanaf ongeveer vijf spelers, maar ook met minder.</p>
+    <div class="grid2">
+      <div>
+        <label class="field">Aantal spelers
+          <span class="stepper">
+            <button type="button" id="minusBtn" aria-label="Minder spelers">−</button>
+            <span class="count"><span id="playerCount">6</span><small>spelers</small></span>
+            <button type="button" id="plusBtn" aria-label="Meer spelers">+</button>
+          </span>
+        </label>
+        <p class="player-mix" id="playerMix" aria-live="polite"></p>
+        <button type="button" class="btn" id="fillVirtualBtn">Vul aan tot 6 met virtuele spelers</button>
+      </div>
+      <div>
+        <label class="field">Seconden voor de groep om te antwoorden
+          <select id="groupSeconds">
+            <option value="15">15 seconden</option>
+            <option value="20">20 seconden</option>
+            <option value="30" selected>30 seconden</option>
+            <option value="45">45 seconden</option>
+            <option value="60">60 seconden</option>
+          </select>
+        </label>
+        <label class="field">Vragen per thema
+          <span class="hint">Een hoofdspeler die het ver schopt en later opnieuw mag, heeft er veel nodig.</span>
+          <select id="qPerTheme">
+            <option value="12">12 vragen</option>
+            <option value="16">16 vragen</option>
+            <option value="20" selected>20 vragen</option>
+            <option value="24">24 vragen</option>
+            <option value="30">30 vragen</option>
+          </select>
+        </label>
+        <div class="ages">
+          <label>Leeftijd van
+            <input type="number" id="ageFrom" value="12" min="4" max="99" inputmode="numeric" />
+          </label>
+          <label>tot
+            <input type="number" id="ageTo" value="70" min="4" max="99" inputmode="numeric" />
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="rules-note" id="rulesNote"></div>
+    <label class="field" style="margin-top:22px">Naam en eigen thema per speler</label>
+    <ol class="names" id="nameList"></ol>
+  </section>
+
+  <section class="card" aria-labelledby="h-vragen">
+    <h2 id="h-vragen">2 · Vragen genereren</h2>
+    <p class="sub">Kopieer de prompt naar een AI-model. Het levert alleen een JSON-bestand met de
+       neutrale naam <strong>quiz.json</strong> terug, zodat niemand vooraf vragen of antwoorden ziet.
+       Laad dat bestand hieronder op, of plak de JSON.</p>
+    <label class="field">Prompt voor het AI-model
+      <textarea id="promptText" rows="9" readonly></textarea>
+    </label>
+    <p>
+      <button type="button" class="btn teal" id="copyPromptBtn">Kopieer prompt</button>
+      <span id="copyFeedback" aria-live="polite"></span>
+    </p>
+    <h3>JSON opladen</h3>
+    <div class="dropzone" id="dropzone">
+      <p>Sleep het JSON-bestand hierheen, of</p>
+      <label class="btn" for="fileInput">Kies bestand</label>
+      <input type="file" id="fileInput" accept=".json,application/json,text/plain" class="hidden" />
+    </div>
+    <label class="field" style="margin-top:14px">JSON plakken
+      <textarea id="pasteJson" rows="4" class="masked" placeholder="Plak hier de volledige JSON. De tekst blijft verborgen zodat niemand de vragen ziet."></textarea>
+    </label>
+    <label class="switch"><input type="checkbox" id="showPaste" /> Toon geplakte tekst</label>
+    <p><button type="button" class="btn" id="processPasteBtn">Verwerk geplakte JSON</button></p>
+    <div class="feedback" id="quizFeedback" aria-live="polite"></div>
+    <h3>Of meteen testen</h3>
+    <p>
+      <button type="button" class="btn ghost" id="demoBtn">Laad voorbeeldquiz</button>
+    </p>
+    <p class="sub" id="demoNote">Het voorbeeld zet 6 spelers klaar (4 echt, 2 virtueel) met eigen thema's
+       en meerkeuzevragen, zodat je verbinden, geheim antwoorden en beoordelen meteen kan testen.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-telefoons">
+    <h2 id="h-telefoons">3 · Telefoons verbinden</h2>
+    <div class="room-flex">
+      <div class="room-main">
+        <div class="room-code"><small>Spelcode</small><span id="roomCode">······</span></div>
+        <p><span class="status-dot" id="roomDot"></span><span id="roomStatus">Nog geen spelkamer. Maak er een zodra de spelersnamen hierboven kloppen.</span></p>
+        <p id="lobbyCount"></p>
+        <p><button type="button" class="btn teal" id="roomBtn">Maak spelkamer</button></p>
+        <p class="sub">Eén echte speler tikt op zijn telefoon “Ik ben beheerder”. De beheerder speelt
+           gewoon mee en is jury: hij noteert het hardop gegeven antwoord van de hoofdspeler en
+           klikt door naar de volgende vraag. Is de beheerder zelf hoofdspeler, dan neemt een
+           afgevallen speler het beoordelen over, of anders een andere echte speler.
+           Laat dit tv-tabblad open staan tijdens het spel.</p>
+      </div>
+      <div>
+        <div class="qr-frame" id="joinQr" aria-label="QR-code om mee te spelen"></div>
+        <p id="joinQrText">Scan om de spelpagina te openen; zodra de spelkamer open is, zit de spelcode in de QR-code<br /><span class="qr-url">sdelr85.github.io/quiz-time/1-tegen-100</span></p>
+      </div>
+    </div>
+    <div class="lobby-roster" id="lobbyRoster" aria-live="polite"></div>
+    <h3>Pauzeren en later verder spelen</h3>
+    <p class="sub">Pauzeren kan tijdens het spel; het pauzescherm toont de QR-code en spelcode om
+       opnieuw in te loggen. Met een bewaarbestand kan je zelfs dit tabblad sluiten en later
+       verder spelen.</p>
+    <p>
+      <label class="btn" for="saveFileInput">Laad bewaarbestand</label>
+      <input type="file" id="saveFileInput" accept=".json,application/json,text/plain" class="hidden" />
+    </p>
+    <div class="feedback" id="saveFeedback" aria-live="polite"></div>
+    <h3>Geluid</h3>
+    <p class="sub">De Vlaamse presentatorstem leest de vragen voor en kondigt afvallers en de
+       hoofdspeler aan, als paginageluid zodat ze meegaat bij casten naar de tv.</p>
+    <p><button type="button" class="btn" id="testSoundBtn">Test stem + piep</button></p>
+    <p class="cast-status" id="castStatus" aria-live="polite"></p>
+  </section>
+
+  <div class="startbar">
+    <p id="startSummary"><strong>Nog geen vragen geladen.</strong><br />Genereer ze met de prompt hierboven, of start met het voorbeeld.</p>
+    <button type="button" class="btn primary big" id="startBtn" disabled>▶<span> Start het spel</span></button>
+  </div>
+</div>
+
+<div class="wrap phone-wrap hidden" id="joinWrap">
+  <header class="intro">
+    <div class="home-row">
+      <a class="home-link" href="https://sdelr85.github.io/quiz-time/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Terug naar <strong>Quiz Time</strong> · alle spellen
+      </a>
+    </div>
+    <h1>1 <span class="vs">tegen</span> <span class="accent">100</span></h1>
+  </header>
+  <div class="phone-card" id="phoneApp" aria-live="polite"></div>
+  <p style="text-align:center">
+    <button type="button" class="btn ghost" id="backToHostBtn">Terug naar organiseren</button>
+  </p>
+</div>
+
+<div class="wrap wide hidden" id="game">
+  <div class="gamebar">
+    <a class="home-link" href="https://sdelr85.github.io/quiz-time/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      Terug naar <strong>Quiz Time</strong> · alle spellen
+    </a>
+    <span class="round-label" id="roundLabel">1 tegen 100</span>
+    <span class="badge theme hidden" id="themeBadge"></span>
+    <span class="badge hidden" id="questionBadge"></span>
+    <span class="spacer"></span>
+    <button type="button" class="btn ghost" id="fullscreenBtn" aria-label="Volledig scherm aan of uit">
+      <span id="fullscreenLabel">Volledig scherm</span>
+    </button>
+    <button type="button" class="iconbtn" id="pauseBtn" aria-label="Pauzeer het spel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg>
+    </button>
+    <button type="button" class="iconbtn" id="soundBtn" aria-label="Geluid aan of uit"></button>
+    <button type="button" class="btn ghost" id="quitBtn">Stop spel</button>
+  </div>
+  <main class="stage" id="stage"></main>
+</div>
+
+<script>
+"use strict";
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function plural(n, one, many){ return n===1 ? one : many; }
+function normalize(s){
+  return String(s==null?"":s).toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/['’`]/g,"").replace(/[^a-z0-9]+/g," ").trim()
+    .replace(/^(de|het|een|t)\s+/,"");
+}
+var LETTERS=["A","B","C"];
+
+/* ================= config ================= */
+/* Minstens 3 spelers: één hoofdspeler tegen minstens twee aan de muur.
+   Virtuele spelers vullen een kleine groep aan tot maximaal 6 in totaal;
+   er blijven altijd minstens 2 echte spelers, zodat er in elke beurt een
+   echte beheerder/jury is — ook als een virtuele speler hoofdspeler is of
+   de beheerder zelf hoofdspeler is. */
+var MIN_PLAYERS=3, MAX_PLAYERS=20;
+var MAX_WITH_VIRTUAL=6, MIN_REAL=2;
+var SKILL_PROFILE={
+  zwak:{accuracy:0.45,reactMin:4200,reactMax:7800,label:"zwak (±45% juist, traag)"},
+  gemiddeld:{accuracy:0.65,reactMin:2600,reactMax:5200,label:"gemiddeld (±65% juist)"},
+  sterk:{accuracy:0.85,reactMin:1500,reactMax:3400,label:"sterk (±85% juist, snel)"}
+};
+function cleanSkill(v){ return SKILL_PROFILE[v]?v:"gemiddeld"; }
+var config={players:6,names:[],themes:[],types:[],skills:[],
+  groupSeconds:30,qPerTheme:20,ageFrom:12,ageTo:70};
+for(var ci=0;ci<MAX_PLAYERS;ci++){
+  config.names.push(""); config.themes.push("");
+  config.types.push("echt"); config.skills.push("gemiddeld");
+}
+function isVirtualIndex(i){ return config.types[i]==="virtueel"; }
+function realCount(){
+  var n=0; for(var i=0;i<config.players;i++) if(!isVirtualIndex(i)) n++;
+  return n;
+}
+function virtualCount(){ return config.players-realCount(); }
+function configProblems(){
+  var problems=[];
+  if(realCount()<MIN_REAL)
+    problems.push("Er moeten minstens 2 echte spelers zijn, zodat er altijd een echte "+
+      "beheerder/jury is — ook als een virtuele speler hoofdspeler is.");
+  if(virtualCount()>0&&config.players>MAX_WITH_VIRTUAL)
+    problems.push("Virtuele spelers vullen alleen aan tot maximaal 6 spelers in totaal. "+
+      "Verminder het aantal spelers tot 6 of zet de virtuele spelers terug op “Echt”.");
+  return problems;
+}
+var PLAYER_COLORS=["#ff6a1a","#22d3ee","#4ade80","#ffb020","#a78bfa","#fb4d6d",
+  "#38bdf8","#a3e635","#f472b6","#2dd4bf","#facc15","#818cf8","#34d399",
+  "#fb923c","#e879f9","#60a5fa","#f87171","#4ade80","#fbbf24","#93c5fd"];
+function playerColor(i){ return PLAYER_COLORS[i%PLAYER_COLORS.length]; }
+function playerNames(){
+  var out=[],seen={},virtualSeen=0;
+  for(var i=0;i<config.players;i++){
+    if(isVirtualIndex(i)) virtualSeen++;
+    var n=(config.names[i]||"").trim()||
+      (isVirtualIndex(i)?("Virtuele speler "+virtualSeen):("Speler "+(i+1)));
+    var base=n,k=2;
+    while(seen[normalize(n)]){ n=base+" "+k; k++; }
+    seen[normalize(n)]=true; out.push(n);
+  }
+  return out;
+}
+function playerThemes(){
+  var out=[];
+  for(var i=0;i<config.players;i++) out.push((config.themes[i]||"").trim());
+  return out;
+}
+function themeProblems(){
+  var themes=playerThemes(),problems=[],seen={};
+  themes.forEach(function(t,i){
+    if(!t) problems.push("Speler "+(i+1)+" heeft nog geen thema.");
+    else if(seen[normalize(t)]) problems.push("Thema “"+t+"” komt twee keer voor — elk thema mag maar één keer.");
+    else seen[normalize(t)]=true;
+  });
+  return problems;
+}
+function renderPlayerMix(){
+  var el=$("playerMix"); if(!el) return;
+  var problems=configProblems();
+  el.innerHTML="<strong>"+realCount()+" echte</strong> en <strong>"+virtualCount()+
+    " virtuele</strong> "+plural(config.players,"speler","spelers")+" · "+config.players+" in totaal."+
+    (virtualCount()
+      ? " Virtuele spelers antwoorden zelf aan de muur en zeggen als hoofdspeler hun antwoord hardop."
+      : " Zet spelers op “Virtueel” om aan te vullen tot maximaal 6 in totaal.")+
+    (problems.length?' <span class="warn">'+esc(problems[0])+"</span>":"");
+  var fill=$("fillVirtualBtn");
+  if(fill) fill.disabled=config.players>=MAX_WITH_VIRTUAL||realCount()<MIN_REAL;
+}
+function renderNames(){
+  $("playerCount").textContent=config.players;
+  var names=playerNames();
+  $("nameList").innerHTML=names.map(function(n,i){
+    var virtual=isVirtualIndex(i);
+    return '<li class="'+(virtual?"virtual":"")+'"><span class="pos">'+(i+1)+'</span>'+
+      '<span class="dot" style="background:'+playerColor(i)+'" aria-hidden="true"></span>'+
+      '<input type="text" class="name-input" data-name="'+i+'" value="'+esc(config.names[i]||"")+
+      '" placeholder="'+esc(n)+'" aria-label="Naam speler '+(i+1)+'" autocomplete="off" />'+
+      '<input type="text" class="theme-input" data-theme="'+i+'" value="'+esc(config.themes[i]||"")+
+      '" placeholder="eigen thema, bv. wielrennen" aria-label="Thema speler '+(i+1)+'" autocomplete="off" />'+
+      '<select class="type-select" data-type="'+i+'" aria-label="Echt of virtueel, speler '+(i+1)+'">'+
+        '<option value="echt"'+(!virtual?" selected":"")+'>Echt</option>'+
+        '<option value="virtueel"'+(virtual?" selected":"")+'>Virtueel</option></select>'+
+      '<select class="skill-select" data-skill="'+i+'" aria-label="Niveau virtuele speler '+(i+1)+'"'+
+        (virtual?"":" disabled")+'>'+
+        ["zwak","gemiddeld","sterk"].map(function(sk){
+          return '<option value="'+sk+'"'+(cleanSkill(config.skills[i])===sk?" selected":"")+">"+
+            SKILL_PROFILE[sk].label+"</option>";
+        }).join("")+"</select></li>";
+  }).join("");
+  Array.prototype.forEach.call($("nameList").querySelectorAll("[data-name]"),function(inp){
+    inp.addEventListener("input",function(){
+      config.names[parseInt(inp.getAttribute("data-name"),10)]=inp.value;
+      scheduleRosterChanged(); refreshPrompt(); revalidate();
+    });
+  });
+  Array.prototype.forEach.call($("nameList").querySelectorAll("[data-theme]"),function(inp){
+    inp.addEventListener("input",function(){
+      config.themes[parseInt(inp.getAttribute("data-theme"),10)]=inp.value;
+      refreshPrompt(); revalidate(); renderRulesNote();
+    });
+  });
+  Array.prototype.forEach.call($("nameList").querySelectorAll("[data-type]"),function(sel){
+    sel.addEventListener("change",function(){
+      var i=parseInt(sel.getAttribute("data-type"),10);
+      config.types[i]=sel.value==="virtueel"?"virtueel":"echt";
+      renderNames(); refreshPrompt(); revalidate(); onRosterChanged();
+    });
+  });
+  Array.prototype.forEach.call($("nameList").querySelectorAll("[data-skill]"),function(sel){
+    sel.addEventListener("change",function(){
+      config.skills[parseInt(sel.getAttribute("data-skill"),10)]=cleanSkill(sel.value);
+      refreshPrompt(); onRosterChanged();
+    });
+  });
+  renderPlayerMix();
+  renderRulesNote();
+}
+function renderRulesNote(){
+  var el=$("rulesNote"); if(!el) return;
+  var problems=configProblems().concat(themeProblems());
+  el.innerHTML="<b>Zo werkt het:</b> de loting kiest de hoofdspeler. Die speelt in zijn eigen thema "+
+    "tegen de hele groep aan de muur (1 tegen "+(config.players-1)+"). Per vraag antwoordt de groep "+
+    "eerst geheim op de telefoon, binnen "+config.groupSeconds+" seconden; daarna antwoordt de "+
+    "hoofdspeler hardop. Wie van de groep fout zit of te laat is, valt af. Zit de hoofdspeler fout, "+
+    "dan is zijn beurt voorbij en wordt de volgende uitdager geloot. Wie de hele groep uitschakelt, "+
+    "wint meteen. Wie faalt, mag in een volgende ronde opnieuw proberen in hetzelfde thema, met "+
+    "andere vragen."+
+    (virtualCount()
+      ? " Virtuele spelers ("+virtualCount()+") antwoorden aan de muur vanzelf en zeggen als "+
+        "hoofdspeler hun antwoord hardop; de jury klikt dan door. Er blijven minstens 2 echte spelers."
+      : "")+
+    (problems.length?'<br /><strong style="color:#fecdd3">'+esc(problems[0])+"</strong>":"");
+}
+
+/* ================= prompt ================= */
+function ageCalibration(){
+  var from=config.ageFrom,to=config.ageTo;
+  if(from>=18){
+    return "De deelnemers zijn volwassenen van "+from+" tot "+to+" jaar. Mik op stevige pubquiz-moeilijkheid, "+
+      "zoals in een tv-quiz voor volwassenen: geen kinder- of schoolquizvragen, geen trivialiteiten die iedereen "+
+      "weet (hoofdstad van Frankrijk, kleur van een banaan). De makkelijkste vragen mogen toegankelijk zijn, maar "+
+      "ook die vragen enige kennis; het moeilijkste derde moet ook sterke quizzers uitdagen. Vermijd vragen die "+
+      "alleen met gokken of met specialistische vakkennis te beantwoorden zijn: het antwoord moet met goede "+
+      "algemene kennis of echte interesse in het thema te vinden zijn.";
+  }
+  if(to<=17){
+    return "De deelnemers zijn kinderen/jongeren van "+from+" tot "+to+" jaar. Pas de moeilijkheid aan op die "+
+      "leeftijd: herkenbaar en leuk, met een duidelijke opbouw van eenvoudig naar moeilijker, maar nooit "+
+      "ontmoedigend moeilijk.";
+  }
+  return "De deelnemers zijn "+from+" tot "+to+" jaar, dus kinderen en volwassenen samen. Spreid de "+
+    "moeilijkheid over de leeftijden: de eerste vragen kan een kind van "+from+" beantwoorden, de laatste "+
+    "dagen ook volwassenen uit. Zo blijft het voor iedereen spannend.";
+}
+function buildPrompt(){
+  var names=playerNames(),themes=playerThemes();
+  var themeList=themes.map(function(t,i){
+    return (i+1)+". "+(t||"(nog geen thema ingevuld)")+"  (speler: "+names[i]+
+      (isVirtualIndex(i)?", virtuele speler, niveau "+cleanSkill(config.skills[i]):"")+")";
+  }).join("\n");
+  var q=config.qPerTheme;
+  var easy=Math.round(q/3),mid=Math.round(q/3),hard=q-easy-mid;
+  return [
+"Maak de vragen voor een spelletje 1 tegen 100 en lever ze als één JSON-bestand met als bestandsnaam exact: quiz.json",
+"Zet in je antwoord alleen dat bestand (of alleen de JSON-inhoud als een bestand niet kan), geen uitleg erbij en geen vragen of antwoorden in de tekst van je antwoord. De bestandsnaam is neutraal en mag niets verraden; gebruik exact de structuur hieronder.",
+"",
+"HET SPEL",
+"Eén hoofdspeler speelt in zijn eigen gekozen thema tegen de hele groep. Elke vraag is meerkeuze met exact 3 opties. De groep antwoordt geheim op de telefoon, de hoofdspeler antwoordt hardop. Wie van de groep fout zit, valt af; zit de hoofdspeler fout, dan is zijn beurt voorbij en komt er een nieuwe uitdager. Wie faalt, mag later opnieuw proberen in hetzelfde thema met andere vragen — daarom heeft elk thema ruim vragen nodig, en mag geen enkele vraag terugkomen.",
+"",
+"DE THEMA'S (exact deze, letterlijk overnemen in het veld \"thema\")",
+themeList,
+"",
+"OPDRACHT PER THEMA",
+"- Maak voor elk thema exact "+q+" vragen, allemaal over dat thema en over niets anders. Het thema is exact wat de speler gekozen heeft: wie \"wielrennen\" koos, krijgt vragen over wielrennen, geen algemene sportvragen.",
+"- Elke vraag heeft exact 3 opties in \"opties\". Het juiste antwoord staat ook in \"antwoord\" en is letterlijk één van de drie opties. De twee foute opties zijn geloofwaardig en van dezelfde soort als het juiste antwoord (zelfde categorie, vergelijkbare lengte), maar duidelijk fout voor wie het weet. Varieer de plaats van het juiste antwoord over de vragen.",
+"- Bouw binnen elk thema op van eenvoudig naar moeilijk: eerst "+easy+" eenvoudige vragen, dan "+mid+" middelmatige, dan "+hard+" moeilijke. De volgorde in de JSON is de speelvolgorde, dus zet ze echt in die opbouw.",
+"- "+ageCalibration(),
+"- De hoofdspeler speelt in zijn eigen thema en kent het dus goed; de groep aan de muur kent het minder. Maak de vragen daarom pittig genoeg dat de groep regelmatig iemand verliest, maar nooit zo obscuur dat ook de themakenner moet gokken.",
+"- Vraagteksten zijn kort en duidelijk, zodat ze hardop voorgelezen kunnen worden. Opties zijn kort (een woord of korte naam).",
+"- Geen enkele vraag of antwoord mag twee keer voorkomen, ook niet verdeeld over thema's. Controleer dat zelf voor je het bestand maakt.",
+"- De vraagtekst mag het antwoord nooit verraden of bevatten, en de foute opties mogen niet belachelijk of onmogelijk zijn.",
+"",
+"STRUCTUUR (exact zo, geldige JSON)",
+"{",
+"  \"titel\": \"1 tegen 100\",",
+"  \"themas\": [",
+"    { \"thema\": \"<exact thema van speler 1>\", \"vragen\": [",
+"      { \"vraag\": \"Welke renner won de Ronde van Frankrijk het vaakst?\", \"opties\": [\"Eddy Merckx\", \"Bernard Hinault\", \"Miguel Indurain\"], \"antwoord\": \"Eddy Merckx\" }",
+"    ] },",
+"    { \"thema\": \"<exact thema van speler 2>\", \"vragen\": [",
+"      { \"vraag\": \"Welk dier is het grootste landdier ter wereld?\", \"opties\": [\"Nijlpaard\", \"Afrikaanse olifant\", \"Giraf\"], \"antwoord\": \"Afrikaanse olifant\" }",
+"    ] }",
+"  ]",
+"}",
+"",
+"ZELFCONTROLE VOOR JE HET BESTAND MAAKT",
+"- Staan alle "+themes.length+" thema's erin, letterlijk zoals hierboven, elk met exact "+q+" vragen?",
+"- Heeft elke vraag exact 3 opties, en staat het antwoord letterlijk tussen die opties?",
+"- Varieert de plaats van het juiste antwoord, en zijn de foute opties geloofwaardig maar duidelijk fout?",
+"- Bouwt elk thema echt op van eenvoudig naar moeilijk, passend bij de leeftijd?",
+"- Komt geen vraag of antwoord twee keer voor en verraadt geen vraagtekst het antwoord?",
+"Klopt iets niet, pas het aan tot het wel klopt. Lever daarna alleen het bestand quiz.json."
+  ].join("\n");
+}
+function refreshPrompt(){ var el=$("promptText"); if(el) el.value=buildPrompt(); }
+
+/* ================= quiz laden & valideren ================= */
+var loadedQuiz=null, rawQuiz=null, quizSource="", quizQuietCounts=false;
+function cleanQuestion(v,label,errors,warnings){
+  if(!v||typeof v!=="object") return null;
+  var vraag=String(v.vraag||v.question||"").trim();
+  var antwoord=String(v.antwoord||v.answer||"").trim();
+  var opties=Array.isArray(v.opties)?v.opties:(Array.isArray(v.options)?v.options:[]);
+  opties=opties.map(function(o){ return String(o==null?"":o).trim(); }).filter(Boolean);
+  if(!vraag){ warnings.push(label+": vraag zonder vraagtekst overgeslagen."); return null; }
+  if(opties.length<3){ warnings.push(label+": minder dan 3 opties, vraag overgeslagen (“"+vraag+"”)."); return null; }
+  if(opties.length>3){
+    /* Meer dan 3 opties: houd het juiste antwoord en de eerste twee andere. */
+    var idx=opties.map(normalize).indexOf(normalize(antwoord));
+    if(idx<0){ warnings.push(label+": antwoord staat niet tussen de opties, vraag overgeslagen."); return null; }
+    var rest=opties.filter(function(o,i){ return i!==idx; }).slice(0,2);
+    opties=shuffle([opties[idx]].concat(rest));
+    warnings.push(label+": vraag had meer dan 3 opties; teruggebracht tot 3.");
+  }
+  var juist=opties.map(normalize).indexOf(normalize(antwoord));
+  if(juist<0){
+    if(antwoord){ warnings.push(label+": antwoord “"+antwoord+"” staat niet tussen de opties, vraag overgeslagen."); return null; }
+    juist=0;
+  }
+  var seenOpt={},dup=false;
+  opties.forEach(function(o){ if(seenOpt[normalize(o)]) dup=true; seenOpt[normalize(o)]=true; });
+  if(dup){ warnings.push(label+": dubbele optie, vraag overgeslagen (“"+vraag+"”)."); return null; }
+  return {vraag:vraag,opties:opties,juist:juist,antwoord:opties[juist]};
+}
+function validateQuiz(data){
+  var errors=[],warnings=[];
+  if(!data||typeof data!=="object") return {errors:["Dit is geen geldige JSON met vragen."],warnings:[],quiz:null};
+  var rawThemes=data.themas||data.thema||data.categorieen||data.categories||null;
+  if(!Array.isArray(rawThemes)||!rawThemes.length)
+    return {errors:["Geen \"themas\" gevonden in de JSON. Genereer opnieuw met de prompt hierboven."],warnings:[],quiz:null};
+  var names=playerNames(),themes=playerThemes();
+  var byTheme={};
+  rawThemes.forEach(function(t){ if(t&&t.thema) byTheme[normalize(t.thema)]=t; });
+  var quiz={titel:String(data.titel||"1 tegen 100"),themas:[]};
+  themes.forEach(function(theme,i){
+    var label="Thema “"+(theme||"?")+"” ("+names[i]+")";
+    if(!theme){ errors.push("Speler "+(i+1)+" ("+names[i]+") heeft nog geen thema ingevuld."); return; }
+    var t=byTheme[normalize(theme)];
+    if(!t){ errors.push(label+" ontbreekt in de JSON. De thema's in het bestand moeten exact overeenkomen met de thema's hierboven."); return; }
+    var rawQ=Array.isArray(t.vragen)?t.vragen:(Array.isArray(t.questions)?t.questions:[]);
+    var vragen=[],seen={};
+    rawQ.forEach(function(v,qi){
+      var q=cleanQuestion(v,label+" vraag "+(qi+1),errors,warnings);
+      if(!q) return;
+      var key=normalize(q.vraag);
+      if(seen[key]){ warnings.push(label+": dubbele vraag overgeslagen (“"+q.vraag+"”)."); return; }
+      seen[key]=true; vragen.push(q);
+    });
+    if(vragen.length<6) errors.push(label+" heeft maar "+vragen.length+" bruikbare vragen; een beurt als hoofdspeler heeft er minstens 6 nodig. Genereer opnieuw met de prompt.");
+    else if(vragen.length<config.qPerTheme&&!quizQuietCounts)
+      warnings.push(label+" heeft "+vragen.length+" vragen in plaats van "+config.qPerTheme+". Dat kan volstaan, maar wie later opnieuw mag in dit thema, heeft andere vragen nodig.");
+    quiz.themas.push({thema:theme,speler:names[i],vragen:vragen});
+  });
+  var extra=rawThemes.filter(function(t){
+    return t&&t.thema&&themes.map(normalize).indexOf(normalize(t.thema))<0;
+  });
+  if(extra.length) warnings.push("Extra thema's in het bestand die niet meespelen: "+extra.map(function(t){return t.thema;}).join(", ")+".");
+  if(errors.length) return {errors:errors,warnings:warnings,quiz:null};
+  return {errors:[],warnings:warnings,quiz:quiz};
+}
+function showFeedback(result,sourceLabel){
+  var box=$("quizFeedback");
+  if(result.errors.length){
+    box.className="feedback show err";
+    box.innerHTML="<strong>Vragen niet geladen:</strong><ul>"+
+      result.errors.map(function(e){return "<li>"+esc(e)+"</li>";}).join("")+"</ul>"+
+      (result.warnings.length?'<ul>'+result.warnings.map(function(w){return '<li class="warn">'+esc(w)+"</li>";}).join("")+"</ul>":"");
+  }else{
+    var total=0;
+    result.quiz.themas.forEach(function(t){ total+=t.vragen.length; });
+    box.className="feedback show ok";
+    box.innerHTML="<strong>Vragen geladen"+(sourceLabel?" ("+esc(sourceLabel)+")":"")+":</strong> "+
+      result.quiz.themas.length+" thema's, "+total+" meerkeuzevragen met 3 opties."+
+      (result.warnings.length?'<ul>'+result.warnings.map(function(w){return '<li class="warn">'+esc(w)+"</li>";}).join("")+"</ul>":"");
+  }
+  updateStartBar();
+}
+function processQuizData(data,sourceLabel,quietCounts){
+  rawQuiz=data; quizSource=sourceLabel||""; quizQuietCounts=!!quietCounts;
+  var result=validateQuiz(data);
+  loadedQuiz=result.quiz;
+  showFeedback(result,sourceLabel);
+  broadcastState();
+}
+function processQuizText(text,sourceLabel){
+  var data=null;
+  try{ data=JSON.parse(String(text||"").replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"")); }
+  catch(e){
+    loadedQuiz=null; rawQuiz=null;
+    showFeedback({errors:["De JSON kon niet gelezen worden. Controleer of je het volledige bestand oplaadt, of genereer opnieuw met de prompt."],warnings:[],quiz:null},sourceLabel);
+    broadcastState(); return;
+  }
+  processQuizData(data,sourceLabel,false);
+}
+function revalidate(){
+  if(!rawQuiz){ updateStartBar(); return; }
+  var result=validateQuiz(rawQuiz);
+  loadedQuiz=result.quiz;
+  showFeedback(result,quizSource);
+}
+function updateStartBar(){
+  var btn=$("startBtn"),sum=$("startSummary");
+  if(!btn||!sum) return;
+  if(resumePending&&G){
+    btn.disabled=false; btn.querySelector("span").textContent=" Hervat het spel";
+    sum.innerHTML="<strong>Bewaard spel klaar om te hervatten.</strong><br />Maak een spelkamer, laat iedereen opnieuw verbinden en klik op Hervat.";
+    return;
+  }
+  btn.querySelector("span").textContent=" Start het spel";
+  var problems=configProblems().concat(themeProblems());
+  if(problems.length){
+    btn.disabled=true;
+    sum.innerHTML="<strong>Nog niet klaar:</strong> "+esc(problems[0]);
+    return;
+  }
+  if(!loadedQuiz){
+    btn.disabled=true;
+    sum.innerHTML="<strong>Nog geen vragen geladen.</strong><br />Genereer ze met de prompt hierboven, of start met het voorbeeld.";
+    return;
+  }
+  btn.disabled=false;
+  var namesNow=playerNames();
+  var claimed=namesNow.filter(function(n,i){return !isVirtualIndex(i)&&hostClaims[n];}).length;
+  sum.innerHTML="<strong>Klaar om te spelen:</strong> "+config.players+" spelers ("+
+    realCount()+" echt"+(virtualCount()?", "+virtualCount()+" virtueel":"")+"), "+
+    loadedQuiz.themas.length+" thema's, 1 tegen "+(config.players-1)+"."+
+    (hostRoomOpen?"<br />"+claimed+" van "+realCount()+" echte spelers verbonden"+(hostAdminName?", beheerder: "+esc(hostAdminName):", nog geen beheerder")+"."
+      :"<br />Zonder spelkamer antwoordt de groep om beurten op dit scherm; met telefoons antwoordt iedereen geheim op zijn eigen telefoon.");
+}
+
+/* ================= voorbeeldquiz ================= */
+function demoSetup(){
+  config.players=6;
+  config.names=["","","","","",""];
+  config.themes=["Voetbal","Dieren","Geografie","Muziek","Eten en drinken","Film"];
+  config.types=["echt","echt","echt","echt","virtueel","virtueel"];
+  config.skills=["gemiddeld","gemiddeld","gemiddeld","gemiddeld","gemiddeld","sterk"];
+  renderNames(); refreshPrompt(); onRosterChanged();
+}
+function demoQuiz(){
+  function q(vraag,opties,antwoord){ return {vraag:vraag,opties:opties,antwoord:antwoord}; }
+  return {titel:"1 tegen 100",themas:[
+    {thema:"Voetbal",vragen:[
+      q("Hoeveel spelers van één ploeg staan er tegelijk op het veld?",["10","11","12"],"11"),
+      q("In welk land werd het WK voetbal van 2022 gespeeld?",["Qatar","Rusland","Brazilië"],"Qatar"),
+      q("Welke club speelt in het stadion Santiago Bernabéu?",["FC Barcelona","Atlético Madrid","Real Madrid"],"Real Madrid"),
+      q("Hoe lang duurt een gewone voetbalwedstrijd zonder verlengingen?",["80 minuten","90 minuten","100 minuten"],"90 minuten"),
+      q("Welke Belgische club speelt in het Jan Breydelstadion?",["Club Brugge","KRC Genk","RSC Anderlecht"],"Club Brugge"),
+      q("Wie wordt de Rode Duivels genoemd?",["De Belgische nationale ploeg","De supporters van Standard","De jeugdploeg van België"],"De Belgische nationale ploeg"),
+      q("Wat krijgt een speler na twee gele kaarten in één wedstrijd?",["Een waarschuwing","Een rode kaart","Een vrije trap tegen"],"Een rode kaart"),
+      q("In welke competitie speelt Manchester City?",["La Liga","Serie A","Premier League"],"Premier League")
+    ]},
+    {thema:"Dieren",vragen:[
+      q("Welk dier is het grootste landdier ter wereld?",["Nijlpaard","Afrikaanse olifant","Giraf"],"Afrikaanse olifant"),
+      q("Hoeveel poten heeft een spin?",["6","8","10"],"8"),
+      q("Welke vogel kan niet vliegen maar zwemt uitstekend?",["Pinguïn","Uil","Zwaluw"],"Pinguïn"),
+      q("Wat eet een panda vooral?",["Vis","Bamboe","Gras"],"Bamboe"),
+      q("Welk dier wordt de koning van de jungle genoemd?",["Tijger","Leeuw","Olifant"],"Leeuw"),
+      q("Hoe noemt men een jong paard?",["Kalf","Lam","Veulen"],"Veulen"),
+      q("Welk zeedier heeft drie harten?",["Octopus","Haai","Zeepaardje"],"Octopus"),
+      q("Welke kleur heeft de tong van een giraffe ongeveer?",["Roze","Blauwpaars","Geel"],"Blauwpaars")
+    ]},
+    {thema:"Geografie",vragen:[
+      q("Wat is de hoofdstad van Frankrijk?",["Lyon","Parijs","Marseille"],"Parijs"),
+      q("Welke rivier stroomt door Brussel?",["De Zenne","De Schelde","De Maas"],"De Zenne"),
+      q("In welk werelddeel ligt Egypte?",["Azië","Afrika","Europa"],"Afrika"),
+      q("Wat is het grootste oceaan ter wereld?",["Atlantische Oceaan","Indische Oceaan","Grote Oceaan"],"Grote Oceaan"),
+      q("Welke berg is de hoogste ter wereld?",["K2","Mount Everest","Mont Blanc"],"Mount Everest"),
+      q("Wat is de hoofdstad van Japan?",["Seoul","Peking","Tokio"],"Tokio"),
+      q("Door welke stad stroomt de Theems?",["Dublin","Londen","Edinburgh"],"Londen"),
+      q("Welk land heeft de vorm van een laars?",["Spanje","Griekenland","Italië"],"Italië")
+    ]},
+    {thema:"Muziek",vragen:[
+      q("Hoeveel snaren heeft een gewone gitaar?",["4","6","8"],"6"),
+      q("Wie zong het liedje “Imagine”?",["Paul McCartney","John Lennon","Bob Dylan"],"John Lennon"),
+      q("Welk instrument heeft 88 toetsen?",["Orgel","Piano","Accordeon"],"Piano"),
+      q("Uit welk land komt de band ABBA?",["Noorwegen","Denemarken","Zweden"],"Zweden"),
+      q("Hoe noemt men iemand die een orkest leidt?",["Dirigent","Componist","Solist"],"Dirigent"),
+      q("Welke Belgische zanger zong “Alors on danse”?",["Stromae","Damso","Angèle"],"Stromae"),
+      q("Wat is de hoogste vrouwenstem in een koor?",["Alt","Sopraan","Mezzosopraan"],"Sopraan"),
+      q("Hoeveel minuten muziek past er ongeveer op één kant van een vinylsingle?",["Ongeveer 3 minuten","Ongeveer 10 minuten","Ongeveer 20 minuten"],"Ongeveer 3 minuten")
+    ]},
+    {thema:"Eten en drinken",vragen:[
+      q("Uit welk land komt sushi oorspronkelijk?",["China","Japan","Thailand"],"Japan"),
+      q("Wat is het hoofdingrediënt van guacamole?",["Avocado","Tomaat","Paprika"],"Avocado"),
+      q("Welke drank wordt gemaakt van gefermenteerde druiven?",["Bier","Wijn","Cider"],"Wijn"),
+      q("Hoeveel gram is een pond?",["250 gram","500 gram","1000 gram"],"500 gram"),
+      q("Welke Belgische specialiteit wordt gebakken in een wafelijzer?",["Pannenkoek","Wafel","Speculaas"],"Wafel"),
+      q("Wat eet men traditioneel bij mosselen in België?",["Rijst","Frieten","Pasta"],"Frieten"),
+      q("Welke vrucht houdt de dokter weg volgens het spreekwoord?",["Peer","Appel","Banaan"],"Appel"),
+      q("Uit welke boon wordt chocolade gemaakt?",["Koffieboon","Cacaoboon","Vanilleboon"],"Cacaoboon")
+    ]},
+    {thema:"Film",vragen:[
+      q("Wie speelde Jack in de film Titanic?",["Brad Pitt","Leonardo DiCaprio","Tom Cruise"],"Leonardo DiCaprio"),
+      q("Welke filmreeks draait rond een tovenaarsleerling met een litteken?",["Harry Potter","The Lord of the Rings","Narnia"],"Harry Potter"),
+      q("Wat is de naam van de cowboy in Toy Story?",["Buzz","Woody","Rex"],"Woody"),
+      q("Welke studio maakte de animatiefilm “Finding Nemo”?",["DreamWorks","Pixar","Studio Ghibli"],"Pixar"),
+      q("Wie regisseerde de film “Jaws”?",["Steven Spielberg","Martin Scorsese","Ridley Scott"],"Steven Spielberg"),
+      q("In welke film zegt men “May the Force be with you”?",["Star Trek","Star Wars","Avatar"],"Star Wars"),
+      q("Welke Belgische acteur speelde in “The Artist”?",["Jean Dujardin is Frans","Matthias Schoenaerts","Benoît Poelvoorde"],"Matthias Schoenaerts"),
+      q("Hoe heet de prijs voor de beste film op het filmfestival van Cannes?",["Gouden Beer","Gouden Palm","Gouden Leeuw"],"Gouden Palm")
+    ]}
+  ]};
+}
+
+/* ================= geluid & stem ================= */
+var soundOn=true, audioCtx=null;
+function beep(freq,dur,type,delay){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var t=audioCtx.currentTime+(delay||0);
+    var osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+    osc.type=type||"sine"; osc.frequency.value=freq;
+    gain.gain.setValueAtTime(0.16,t);
+    gain.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t+dur);
+  }catch(e){/* geluid is optioneel */}
+}
+function sndGood(){ beep(660,.14,"sine"); beep(990,.22,"sine",.12); }
+function sndBad(){ beep(220,.3,"sawtooth"); }
+function sndLock(){ beep(880,.12,"square"); }
+function sndFanfare(){ [523,659,784,1046].forEach(function(f,i){ beep(f,.28,"triangle",i*.14); }); }
+function renderSoundBtn(){
+  $("soundBtn").innerHTML = soundOn
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
+  $("soundBtn").setAttribute("aria-label", soundOn?"Geluid uitzetten":"Geluid aanzetten");
+}
+function confettiBurst(big){
+  if(typeof confetti!=="function") return;
+  var colors=["#ffb020","#ff6a1a","#22d3ee","#4ade80","#fb4d6d","#f6f2ff"];
+  confetti({particleCount:big?220:110,spread:big?100:70,origin:{y:.65},colors:colors});
+  if(big) setTimeout(function(){
+    confetti({particleCount:140,angle:60,spread:70,origin:{x:0,y:.7},colors:colors});
+    confetti({particleCount:140,angle:120,spread:70,origin:{x:1,y:.7},colors:colors});
+  },280);
+}
+/* Eén Vlaamse volwassen stem (nl-BE) leest elke zin in haar geheel voor.
+   Ze wordt als gewoon paginageluid afgespeeld (mp3 in een <audio>-element),
+   zodat ze meegaat als het tabblad naar de tv gecast wordt; de ingebouwde
+   computerstem van de browser doet dat niet en dient alleen als laatste
+   terugval voor één zin als het mp3-bestand echt niet opgehaald kan worden.
+   Enthousiasme komt alleen uit het tempo, met toonhoogtebehoud, zodat de
+   volwassen stem geen kinderstem wordt. */
+var VOICE_STYLE={
+  question:{rate:1.04,pitch:1.0,synthRate:1.03},
+  presenter:{rate:1.1,pitch:1.02,synthRate:1.08}
+};
+var voiceAudio=null, voiceToken=0, voiceCache={}, voiceFallbackUsed=false;
+function voiceUrl(text){
+  return "https://texttospeech.responsivevoice.org/v1/text:synthesize"+
+    "?text="+encodeURIComponent(text)+
+    "&lang=nl-BE&engine=g1&pitch=0.5&rate=0.5&volume=1";
+}
+function ensureVoiceAudio(){
+  if(!voiceAudio){
+    voiceAudio=new Audio();
+    voiceAudio.setAttribute("playsinline","");
+    voiceAudio.style.display="none";
+    document.body.appendChild(voiceAudio);
+  }
+  return voiceAudio;
+}
+function cancelSpeech(){
+  voiceToken++;
+  if(voiceAudio){
+    try{ voiceAudio.pause(); voiceAudio.removeAttribute("src"); voiceAudio.load(); }catch(e){}
+  }
+  try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+  if(G) G.reading=false;
+}
+function setCastStatus(text){
+  var el=$("castStatus"); if(el) el.textContent=text||"";
+}
+function chunkText(text){
+  var clean=String(text==null?"":text).replace(/[“”«»"]/g,"").trim();
+  var chunks=[];
+  var parts=clean.match(/[^.!?…]+[.!?…]*/g)||[clean];
+  var cur="";
+  function push(t){ if(t.trim()) chunks.push(t.trim()); }
+  parts.forEach(function(part){
+    part=part.trim();
+    while(part.length>180){
+      var cut=part.lastIndexOf(",",180);
+      if(cut<60) cut=part.lastIndexOf(" ",180);
+      if(cut<60) cut=180;
+      if(cur){ push(cur); cur=""; }
+      push(part.slice(0,cut+1));
+      part=part.slice(cut+1).trim();
+    }
+    if((cur+" "+part).trim().length>180){ push(cur); cur=part; }
+    else cur=(cur+" "+part).trim();
+  });
+  push(cur);
+  return chunks.length?chunks:[clean];
+}
+function voiceDelay(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function fetchVoiceOnce(url){
+  return new Promise(function(resolve,reject){
+    var settled=false;
+    var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+    var timer=setTimeout(function(){
+      if(settled) return; settled=true;
+      if(ctrl){ try{ ctrl.abort(); }catch(e){} }
+      reject(new Error("stem-timeout"));
+    },6000);
+    fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.blob();
+    }).then(function(blob){
+      if(settled) return; settled=true; clearTimeout(timer);
+      if(!blob||blob.size<200) reject(new Error("geen stem"));
+      else resolve(url);
+    }).catch(function(e){
+      if(settled) return; settled=true; clearTimeout(timer); reject(e);
+    });
+  });
+}
+function requestVoiceUrl(text,attempt){
+  var url=voiceUrl(text);
+  return fetchVoiceOnce(url).catch(function(){
+    if(attempt>=1) return url;
+    return voiceDelay(700).then(function(){ return requestVoiceUrl(text,attempt+1); });
+  });
+}
+function fetchVoiceUrl(text){
+  if(voiceCache[text]) return voiceCache[text];
+  var promise=requestVoiceUrl(text,0);
+  voiceCache[text]=promise;
+  promise.catch(function(){ delete voiceCache[text]; });
+  return promise;
+}
+function prefetchVoice(text){
+  if(!text||!soundOn) return;
+  chunkText(text).forEach(function(chunk){ fetchVoiceUrl(chunk).catch(function(){}); });
+}
+function synthSpeak(chunks,style,token,done){
+  voiceFallbackUsed=true;
+  setCastStatus("Let op: de stemdienst was even onbereikbaar, dus deze zin valt terug op de "+
+    "computerstem van dit toestel; die gaat niet mee met casten. De volgende zin probeert "+
+    "automatisch opnieuw als paginageluid.");
+  if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){ done(); return; }
+  if(typeof chunks==="string") chunks=[chunks];
+  try{
+    speechSynthesis.cancel();
+    setTimeout(function(){
+      if(token!==voiceToken) return;
+      try{
+        chunks.forEach(function(chunk,idx){
+          var u=new SpeechSynthesisUtterance(chunk);
+          u.lang="nl-BE"; u.rate=style.synthRate; u.pitch=style.pitch;
+          var voices=speechSynthesis.getVoices()||[];
+          var pick=voices.filter(function(v){
+            return (v.lang||"").toLowerCase().replace("_","-")==="nl-be";
+          })[0]||voices.filter(function(v){
+            return (v.lang||"").toLowerCase().indexOf("nl")===0;
+          })[0];
+          if(pick) u.voice=pick;
+          if(idx===chunks.length-1){
+            u.onend=function(){ if(token===voiceToken) done(); };
+            u.onerror=function(){ if(token===voiceToken) done(); };
+          }
+          speechSynthesis.speak(u);
+        });
+        if(!chunks.length) done();
+      }catch(e){ done(); }
+    },60);
+  }catch(e){ done(); }
+}
+function speakText(text,kind,onDone){
+  if(!soundOn){ if(onDone) onDone(); return; }
+  var style=VOICE_STYLE[kind]||VOICE_STYLE.presenter;
+  cancelSpeech();
+  if(G&&kind==="question") G.reading=true;
+  var token=voiceToken, finished=false;
+  function done(){
+    if(finished) return; finished=true;
+    if(G) G.reading=false;
+    if(onDone) onDone();
+  }
+  setTimeout(function(){ if(token===voiceToken) done(); },
+    Math.min(60000,Math.max(25000,text.length*90/style.rate+15000)));
+  var chunks=chunkText(text);
+  ensureVoiceAudio();
+  voiceAudio.volume=1;
+  try{
+    voiceAudio.preservesPitch=true;
+    voiceAudio.webkitPreservesPitch=true;
+    voiceAudio.mozPreservesPitch=true;
+  }catch(e){}
+  chunks.forEach(function(chunk){ fetchVoiceUrl(chunk).catch(function(){}); });
+  (function playChunk(i,attempt){
+    attempt=attempt||0;
+    if(token!==voiceToken) return;
+    if(i>=chunks.length){
+      if(voiceFallbackUsed){ voiceFallbackUsed=false; setCastStatus(""); }
+      done(); return;
+    }
+    var chunkFailed=false;
+    function fail(){
+      if(token!==voiceToken||chunkFailed) return;
+      chunkFailed=true;
+      if(attempt<2){
+        setTimeout(function(){ if(token===voiceToken) playChunk(i,attempt+1); },600*(attempt+1));
+        return;
+      }
+      synthSpeak(chunks.slice(i),style,token,done);
+    }
+    fetchVoiceUrl(chunks[i]).then(function(url){
+      if(token!==voiceToken) return;
+      voiceAudio.onended=function(){ if(token===voiceToken) playChunk(i+1); };
+      voiceAudio.onerror=fail;
+      voiceAudio.src=attempt?url+(url.indexOf("?")<0?"?":"&")+"herkansing="+attempt:url;
+      voiceAudio.playbackRate=style.rate;
+      var p=voiceAudio.play();
+      if(p&&p.catch) p.catch(function(){ if(token===voiceToken) fail(); });
+    }).catch(fail);
+  })(0);
+}
+function speakPresenter(text){
+  if(!soundOn||(G&&G.reading)) return;
+  speakText(text,"presenter");
+}
+
+/* ================= spelstatus =================
+   Fasen: draw (loting) -> question (groep antwoordt geheim) ->
+   challenger (hoofdspeler antwoordt hardop, jury noteert) ->
+   reveal (uitslag) -> volgende vraag of run-end -> draw ... -> winner.
+   Pauzeren is een vlag bovenop de fase, zodat hervatten exact verder gaat.
+   Elke overgang na een antwoord gebeurt pas als de jury op Volgende klikt,
+   zodat presentatorzinnen altijd gehoord worden — ook bij virtuele spelers. */
+var G=null;
+var resumePending=false;
+var groupTimer=null, virtualTimers=[];
+function clearVirtualTimers(){
+  virtualTimers.forEach(function(t){ clearTimeout(t); });
+  virtualTimers=[];
+}
+function playerByName(name){
+  if(!G) return null;
+  for(var i=0;i<G.players.length;i++) if(G.players[i].name===name) return G.players[i];
+  return null;
+}
+function challenger(){ return G?playerByName(G.challenger):null; }
+function wallPlayers(){
+  if(!G) return [];
+  return G.players.filter(function(p){ return p.name!==G.challenger; });
+}
+function wallIn(){
+  return wallPlayers().filter(function(p){ return G.wall[p.name]==="in"; });
+}
+function questionsLeft(playerIdx){
+  if(!G) return 0;
+  return G.quiz.themas[playerIdx].vragen.length-G.used[playerIdx];
+}
+function judgeName(){
+  /* De beheerder is altijd de jury, behalve bij zijn eigen beurt als
+     hoofdspeler: dan neemt een afgevallen echte speler over, of anders
+     een andere echte speler (die aan de muur al geheim geantwoord heeft
+     voor de hoofdspeler hardop antwoordt). Virtuele spelers zijn nooit jury. */
+  if(!G||!hostAdminName) return "";
+  if(hostAdminName!==G.challenger) return hostAdminName;
+  var out=G.players.filter(function(p){
+    return !p.virtual&&p.name!==G.challenger&&G.wall[p.name]==="out";
+  })[0];
+  if(out) return out.name;
+  var other=G.players.filter(function(p){
+    return !p.virtual&&p.name!==G.challenger;
+  })[0];
+  return other?other.name:"";
+}
+function startGame(){
+  if(resumePending&&G){ resumePending=false; enterGame(); return; }
+  if(!loadedQuiz) return;
+  var names=playerNames(),themes=playerThemes();
+  G={
+    quiz:loadedQuiz,
+    players:names.map(function(n,i){
+      return {name:n,theme:themes[i],themeIdx:i,virtual:isVirtualIndex(i),
+        skill:cleanSkill(config.skills[i]),runs:0,best:0,eliminatedTotal:0,won:false};
+    }),
+    used:names.map(function(){ return 0; }),
+    round:1, queue:[], challenger:"", wall:{}, answers:{},
+    phase:"draw", paused:false, reading:false,
+    q:null, qNum:0, serial:0, wallStart:0, challengerAnswer:null,
+    reveal:null, runEnd:null, winner:"", winNote:"", drawFlash:"",
+    deadline:0, selectedTile:""
+  };
+  G.queue=shuffle(G.players.map(function(p){ return p.name; }));
+  enterGame();
+  speakPresenter("Welkom bij 1 tegen "+(G.players.length-1)+"! "+
+    "Eén hoofdspeler, in zijn eigen thema, tegen de hele groep aan de muur. "+
+    "Wie de hele groep uitschakelt, wint.");
+  setTimeout(function(){ if(G&&G.phase==="draw"&&!G.challenger) drawChallenger(); },600);
+}
+function enterGame(){
+  $("setupWrap").classList.add("hidden");
+  $("joinWrap").classList.add("hidden");
+  $("game").classList.remove("hidden");
+  window.scrollTo(0,0);
+  renderGame();
+  broadcastState();
+}
+function stopGame(){
+  cancelSpeech();
+  clearVirtualTimers();
+  if(groupTimer){ clearInterval(groupTimer); groupTimer=null; }
+  G=null; resumePending=false;
+  $("game").classList.add("hidden");
+  $("setupWrap").classList.remove("hidden");
+  updateStartBar(); broadcastState(); updateLobbyUI();
+}
+function drawChallenger(){
+  if(!G) return;
+  clearVirtualTimers();
+  if(!G.queue.length){
+    /* Iedereen heeft een beurt gehad zonder de muur leeg te spelen:
+       nieuwe ronde, wie faalde mag opnieuw in hetzelfde thema met
+       andere vragen (de vragenlijst loopt gewoon door, niets herhaalt).
+       Zijn alle thema's leeg, dan wint de beste score. */
+    var canRetry=G.players.filter(function(p){
+      return !p.won&&questionsLeft(p.themeIdx)>=3;
+    });
+    if(!canRetry.length){ finishByScore(); return; }
+    G.round++;
+    G.queue=shuffle(canRetry.map(function(p){ return p.name; }));
+    speakPresenter("Niemand heeft de muur leeg gespeeld. Ronde "+G.round+
+      ": iedereen mag opnieuw proberen in zijn eigen thema, met andere vragen.");
+  }
+  G.challenger=G.queue.shift();
+  var ch=challenger();
+  ch.runs++;
+  G.wall={}; G.answers={}; G.q=null; G.qNum=0; G.challengerAnswer=null;
+  G.reveal=null; G.runEnd=null; G.selectedTile="";
+  wallPlayers().forEach(function(p){ G.wall[p.name]="in"; });
+  G.wallStart=wallIn().length;
+  G.phase="draw";
+  /* Loting: namen lichten om beurten op aan de muur, dan blijft de
+     hoofdspeler staan. De jury klikt daarna op Volgende. */
+  var names=G.players.map(function(p){ return p.name; });
+  var steps=0, total=14;
+  renderGame(); broadcastState();
+  (function flash(){
+    if(!G||G.phase!=="draw") return;
+    if(steps<total){
+      G.drawFlash=names[Math.floor(Math.random()*names.length)];
+      steps++;
+      renderWallOnly();
+      virtualTimers.push(setTimeout(flash,110+steps*22));
+    }else{
+      G.drawFlash=G.challenger;
+      renderGame(); broadcastState();
+      speakPresenter("De loting heeft beslist. "+G.challenger+" is de hoofdspeler, "+
+        "in het thema "+ch.theme+", tegen "+G.wallStart+" "+
+        plural(G.wallStart,"tegenstander","tegenstanders")+" aan de muur!");
+      setTimeout(function(){ if(G) G.drawFlash=""; },1600);
+    }
+  })();
+}
+function nextQuestion(){
+  if(!G) return;
+  var ch=challenger();
+  var theme=G.quiz.themas[ch.themeIdx];
+  if(G.used[ch.themeIdx]>=theme.vragen.length){
+    endRun(false,"vragen-op");
+    return;
+  }
+  var raw=theme.vragen[G.used[ch.themeIdx]++];
+  /* Opties schudden zodat de plaats van het juiste antwoord nooit
+     voorspelbaar is, ook niet uit de JSON-volgorde. */
+  var order=shuffle([0,1,2]);
+  G.q={vraag:raw.vraag,
+    opties:order.map(function(i){ return raw.opties[i]; }),
+    juist:order.indexOf(raw.juist)};
+  G.qNum++;
+  G.serial++;
+  G.answers={};
+  G.challengerAnswer=null;
+  G.reveal=null;
+  G.selectedTile="";
+  G.phase="question";
+  G.deadline=Date.now()+config.groupSeconds*1000;
+  renderGame(); broadcastState();
+  speakText("Vraag "+G.qNum+". "+G.q.vraag+" A: "+G.q.opties[0]+
+    ". B: "+G.q.opties[1]+". C: "+G.q.opties[2]+".","question");
+  prefetchNextVoice();
+  startGroupTimer();
+  scheduleVirtualWall();
+}
+function prefetchNextVoice(){
+  if(!G) return;
+  var ch=challenger();
+  var theme=G.quiz.themas[ch.themeIdx];
+  var raw=theme.vragen[G.used[ch.themeIdx]];
+  if(raw) prefetchVoice(raw.vraag);
+}
+function startGroupTimer(){
+  if(groupTimer) clearInterval(groupTimer);
+  groupTimer=setInterval(function(){
+    if(!G||G.phase!=="question"||G.paused) return;
+    var left=G.deadline-Date.now();
+    var bar=$("timerFill");
+    if(bar) bar.style.width=Math.max(0,Math.min(100,left/(config.groupSeconds*10)))+"%";
+    var label=$("timerLabel");
+    if(label) label.textContent=Math.max(0,Math.ceil(left/1000))+" seconden";
+    if(left<=0) lockGroupAnswers(true);
+  },200);
+}
+function virtualAccuracy(player,asChallenger){
+  var base=SKILL_PROFILE[cleanSkill(player.skill)].accuracy;
+  /* In het eigen thema is een virtuele hoofdspeler sterker; aan de muur
+     speelt hij in het thema van een ander en is hij wat zwakker. */
+  var acc=asChallenger?base+0.10:base-0.05;
+  return Math.max(0.15,Math.min(0.95,acc));
+}
+function virtualChoice(player,asChallenger){
+  if(Math.random()<virtualAccuracy(player,asChallenger)) return G.q.juist;
+  var wrong=[0,1,2].filter(function(i){ return i!==G.q.juist; });
+  return wrong[Math.floor(Math.random()*wrong.length)];
+}
+function scheduleVirtualWall(){
+  var serial=G.serial;
+  wallIn().filter(function(p){ return p.virtual; }).forEach(function(p){
+    var prof=SKILL_PROFILE[cleanSkill(p.skill)];
+    var delay=prof.reactMin+Math.random()*(prof.reactMax-prof.reactMin);
+    virtualTimers.push(setTimeout(function(){
+      if(!G||G.phase!=="question"||G.serial!==serial||G.paused) return;
+      if(G.wall[p.name]!=="in"||G.answers[p.name]!=null) return;
+      G.answers[p.name]=virtualChoice(p,false);
+      afterWallAnswer();
+    },delay));
+  });
+}
+function afterWallAnswer(){
+  renderGame(); broadcastState();
+  var pending=wallIn().filter(function(p){ return G.answers[p.name]==null; });
+  if(!pending.length) lockGroupAnswers(false);
+}
+function answerFromWall(name,option){
+  if(!G||G.phase!=="question"||G.paused) return false;
+  if(G.wall[name]!=="in"||G.answers[name]!=null) return false;
+  if(option<0||option>2) return false;
+  G.answers[name]=option;
+  sndLock();
+  afterWallAnswer();
+  return true;
+}
+function lockGroupAnswers(timeUp){
+  if(!G||G.phase!=="question") return;
+  if(groupTimer){ clearInterval(groupTimer); groupTimer=null; }
+  clearVirtualTimers();
+  G.phase="challenger";
+  G.challengerAnswer=null;
+  renderGame(); broadcastState();
+  var ch=challenger();
+  if(ch.virtual){
+    speakPresenter((timeUp?"De tijd is om. ":"Iedereen aan de muur heeft geantwoord. ")+
+      ch.name+" denkt na…");
+    scheduleVirtualChallenger();
+  }else{
+    speakPresenter((timeUp?"De tijd is om. ":"Iedereen aan de muur heeft geantwoord. ")+
+      ch.name+", wat is jouw antwoord? Zeg het hardop.");
+  }
+}
+function scheduleVirtualChallenger(){
+  var serial=G.serial;
+  var ch=challenger();
+  var prof=SKILL_PROFILE[cleanSkill(ch.skill)];
+  var delay=1800+Math.random()*2600;
+  virtualTimers.push(setTimeout(function(){
+    if(!G||G.phase!=="challenger"||G.serial!==serial||G.paused) return;
+    if(G.challengerAnswer!=null) return;
+    G.challengerAnswer=virtualChoice(ch,true);
+    renderGame(); broadcastState();
+    /* De virtuele hoofdspeler zegt zijn antwoord hardop via de stem,
+       zonder te verraden of het juist is. De jury klikt op Volgende
+       voor de uitslag, zodat de zin gehoord wordt. */
+    speakPresenter(ch.name+" zegt: "+LETTERS[G.challengerAnswer]+", "+
+      G.q.opties[G.challengerAnswer]+".");
+  },delay));
+}
+function recordChallengerAnswer(option){
+  if(!G||G.phase!=="challenger"||G.paused) return;
+  if(option<0||option>2||G.challengerAnswer!=null) return;
+  G.challengerAnswer=option;
+  sndLock();
+  renderGame(); broadcastState();
+  speakPresenter(challenger().name+" zegt: "+LETTERS[option]+", "+G.q.opties[option]+".");
+}
+function revealAnswer(){
+  if(!G||G.phase!=="challenger"||G.challengerAnswer==null) return;
+  var juist=G.q.juist;
+  var chCorrect=G.challengerAnswer===juist;
+  var fallen=[];
+  wallIn().forEach(function(p){
+    if(G.answers[p.name]!==juist){ fallen.push(p.name); }
+  });
+  fallen.forEach(function(name){ G.wall[name]="out"; });
+  var ch=challenger();
+  var eliminated=G.wallStart-wallIn().length;
+  if(eliminated>ch.best) ch.best=eliminated;
+  ch.eliminatedTotal+=fallen.length;
+  G.reveal={juist:juist,challengerCorrect:chCorrect,fallen:fallen,
+    answers:Object.assign({},G.answers),challengerAnswer:G.challengerAnswer};
+  G.phase="reveal";
+  renderGame(); broadcastState();
+  if(chCorrect){
+    sndGood();
+    if(!wallIn().length){
+      speakPresenter("Juist! En daarmee is de hele muur uitgeschakeld. "+
+        ch.name+" wint!");
+    }else if(fallen.length){
+      speakPresenter("Juist antwoord! "+fallen.length+" "+
+        plural(fallen.length,"tegenstander valt","tegenstanders vallen")+" af: "+
+        fallen.join(", ")+". Nog "+wallIn().length+" aan de muur.");
+    }else{
+      speakPresenter("Juist antwoord, maar iedereen aan de muur had het ook juist. "+
+        "Nog "+wallIn().length+" tegenstanders te gaan.");
+    }
+  }else{
+    sndBad();
+    speakPresenter("Helaas, dat is fout. Het juiste antwoord was "+
+      LETTERS[juist]+", "+G.q.opties[juist]+". "+ch.name+" is af.");
+  }
+}
+function advance(){
+  /* Alleen de jury (of het tv-scherm) klikt door; zo bepaalt de groep
+     zelf het tempo en wordt geen presentatorzin afgebroken. */
+  if(!G||G.paused) return;
+  if(G.phase==="draw"&&G.challenger){ nextQuestion(); }
+  else if(G.phase==="question"){
+    /* Jury mag de groep eerder afsluiten als iedereen binnen is of het
+       te lang duurt; wie nog niet antwoordde, telt als fout. */
+    lockGroupAnswers(false);
+  }
+  else if(G.phase==="challenger"&&G.challengerAnswer!=null){ revealAnswer(); }
+  else if(G.phase==="reveal"){
+    if(!G.reveal.challengerCorrect) endRun(false,"fout");
+    else if(!wallIn().length) endRun(true,"muur-leeg");
+    else nextQuestion();
+  }
+  else if(G.phase==="run-end"){ drawChallenger(); }
+}
+function endRun(won,reason){
+  var ch=challenger();
+  if(won){
+    ch.won=true;
+    G.winner=ch.name;
+    G.winNote=ch.name+" heeft in het thema "+ch.theme+" de hele groep van "+
+      G.wallStart+" uitgeschakeld in "+G.qNum+" "+plural(G.qNum,"vraag","vragen")+".";
+    G.phase="winner";
+    renderGame(); broadcastState();
+    sndFanfare(); confettiBurst(true);
+    speakPresenter("Wat een prestatie! "+G.winNote+" Gefeliciteerd, "+ch.name+"!");
+    return;
+  }
+  G.runEnd={name:ch.name,reason:reason,eliminated:G.wallStart-wallIn().length,
+    wallLeft:wallIn().length,questions:G.qNum};
+  G.phase="run-end";
+  renderGame(); broadcastState();
+  if(reason==="vragen-op"){
+    speakPresenter("De vragen in het thema "+ch.theme+" zijn op. "+
+      ch.name+" schakelde "+G.runEnd.eliminated+" tegenstanders uit. "+
+      "De volgende uitdager wordt geloot.");
+  }else{
+    speakPresenter(ch.name+" schakelde "+G.runEnd.eliminated+" van de "+G.wallStart+
+      " tegenstanders uit. Wie faalt, mag in een volgende ronde opnieuw proberen "+
+      "in hetzelfde thema, met andere vragen. Nu wordt de volgende uitdager geloot.");
+  }
+}
+function finishByScore(){
+  var sorted=G.players.slice().sort(function(a,b){
+    return b.best-a.best||b.eliminatedTotal-a.eliminatedTotal;
+  });
+  G.winner=sorted[0].name;
+  G.winNote="Niemand speelde de muur helemaal leeg en alle vragen zijn op. "+
+    sorted[0].name+" wint met de beste beurt: "+sorted[0].best+" uitgeschakelde tegenstanders.";
+  G.phase="winner";
+  renderGame(); broadcastState();
+  sndFanfare(); confettiBurst(true);
+  speakPresenter(G.winNote+" Gefeliciteerd, "+G.winner+"!");
+}
+function pauseGame(){
+  if(!G||G.paused) return;
+  G.paused=true;
+  if(G.phase==="question") G.pauseLeft=Math.max(0,G.deadline-Date.now());
+  cancelSpeech();
+  renderGame(); broadcastState();
+}
+function resumeGame(){
+  if(!G||!G.paused) return;
+  G.paused=false;
+  if(G.phase==="question"){
+    G.deadline=Date.now()+(G.pauseLeft||config.groupSeconds*1000);
+    startGroupTimer();
+    scheduleVirtualWall();
+  }
+  if(G.phase==="challenger"&&challenger().virtual&&G.challengerAnswer==null)
+    scheduleVirtualChallenger();
+  renderGame(); broadcastState();
+}
+/* Bewaarbestand: volledige spelstand als JSON, zodat het tv-tabblad
+   gesloten kan worden en later hervat. Pauzeren/hervatten met QR werkt
+   zonder bestand zolang het tabblad open blijft. */
+function downloadSave(){
+  if(!G) return;
+  var data={kind:"1-tegen-100-save",version:1,config:config,quiz:rawQuiz,
+    game:{players:G.players,used:G.used,round:G.round,queue:G.queue,
+      challenger:G.challenger,wall:G.wall,answers:G.answers,phase:G.phase,
+      q:G.q,qNum:G.qNum,serial:G.serial,wallStart:G.wallStart,
+      challengerAnswer:G.challengerAnswer,reveal:G.reveal,runEnd:G.runEnd,
+      winner:G.winner,winNote:G.winNote}};
+  var blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="quiz-bewaard.json";
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },400);
+}
+function loadSaveData(data){
+  var box=$("saveFeedback");
+  function fail(msg){
+    box.className="feedback show err";
+    box.innerHTML="<strong>Bewaarbestand niet geladen:</strong> "+esc(msg);
+  }
+  if(!data||data.kind!=="1-tegen-100-save"||!data.game||!data.config)
+    return fail("dit is geen bewaarbestand van 1 tegen 100.");
+  config=data.config;
+  $("groupSeconds").value=String(config.groupSeconds);
+  $("qPerTheme").value=String(config.qPerTheme);
+  $("ageFrom").value=config.ageFrom; $("ageTo").value=config.ageTo;
+  renderNames(); refreshPrompt();
+  var result=validateQuiz(data.quiz);
+  if(!result.quiz) return fail("de vragen in het bewaarbestand kloppen niet meer met de spelers.");
+  rawQuiz=data.quiz; loadedQuiz=result.quiz;
+  showFeedback(result,"bewaarbestand");
+  var g=data.game;
+  G={quiz:loadedQuiz,players:g.players,used:g.used,round:g.round,queue:g.queue,
+    challenger:g.challenger,wall:g.wall,answers:g.answers||{},
+    phase:g.phase==="question"||g.phase==="challenger"?"draw":g.phase,
+    paused:false,reading:false,q:g.q,qNum:g.qNum,serial:g.serial,
+    wallStart:g.wallStart,challengerAnswer:g.challengerAnswer,
+    reveal:g.reveal,runEnd:g.runEnd,winner:g.winner,winNote:g.winNote,
+    drawFlash:"",deadline:0,selectedTile:""};
+  /* Midden in een vraag bewaard: die vraag opnieuw stellen kan niet
+     eerlijk (antwoorden waren al binnen), dus de beurt gaat verder
+     vanaf de loting van dezelfde hoofdspeler met een verse muur. */
+  if(g.phase==="question"||g.phase==="challenger"){
+    G.queue.unshift(G.challenger);
+    var ch=playerByName(G.challenger);
+    if(ch&&ch.runs>0) ch.runs--;
+    G.challenger="";
+  }
+  resumePending=true;
+  box.className="feedback show ok";
+  box.innerHTML="<strong>Bewaard spel geladen.</strong> Maak een spelkamer, laat iedereen "+
+    "opnieuw verbinden en klik onderaan op Hervat het spel.";
+  onRosterChanged(); updateStartBar(); broadcastState();
+}
+
+/* ================= QR & opnieuw inloggen =================
+   Alle spellen staan in één repo, Quiz Time; de QR wijst naar
+   sdelr85.github.io/quiz-time/1-tegen-100 met de spelcode in de link,
+   zodat de telefoon meteen met de juiste kamer verbindt. Op het
+   pauzescherm staat dezelfde QR: scan, tik je naam aan en je zit weer
+   in het spel, zonder bewaarbestand. */
+var JOIN_URL="https://sdelr85.github.io/quiz-time/1-tegen-100/";
+var lastJoinQrText="";
+function joinUrlWithCode(){
+  return hostCode?JOIN_URL+"?code="+encodeURIComponent(hostCode):JOIN_URL;
+}
+function drawQrInto(el,text){
+  if(!el) return;
+  if(typeof qrcode!=="function"){
+    el.innerHTML='<div style="color:#1d0b52;font-weight:700;padding:14px;line-height:1.4;word-break:break-all;max-width:190px">sdelr85.github.io/quiz-time/1-tegen-100</div>';
+    return;
+  }
+  try{
+    var qr=qrcode(0,"M");
+    qr.addData(text); qr.make();
+    var n=qr.getModuleCount(),size=320,cell=size/n;
+    var canvas=document.createElement("canvas");
+    canvas.width=size; canvas.height=size;
+    canvas.setAttribute("role","img");
+    canvas.setAttribute("aria-label","QR-code naar sdelr85.github.io/quiz-time/1-tegen-100");
+    var ctx=canvas.getContext("2d");
+    ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,size,size);
+    ctx.fillStyle="#1d0b52";
+    for(var r=0;r<n;r++) for(var c=0;c<n;c++)
+      if(qr.isDark(r,c)) ctx.fillRect(Math.floor(c*cell),Math.floor(r*cell),
+        Math.ceil(cell),Math.ceil(cell));
+    el.innerHTML=""; el.appendChild(canvas);
+  }catch(e){
+    el.innerHTML='<div style="color:#1d0b52;font-weight:700;padding:14px;line-height:1.4;word-break:break-all;max-width:190px">sdelr85.github.io/quiz-time/1-tegen-100</div>';
+  }
+}
+function updateJoinQr(){
+  var text=joinUrlWithCode();
+  if(text===lastJoinQrText) return;
+  lastJoinQrText=text;
+  drawQrInto($("joinQr"),text);
+  var label=$("joinQrText");
+  if(label) label.innerHTML=hostCode
+    ? 'Scan om mee te spelen — spelcode <strong>'+esc(hostCode)+'</strong> zit al in de link<br /><span class="qr-url">sdelr85.github.io/quiz-time/1-tegen-100</span>'
+    : 'Scan om de spelpagina te openen; zodra de spelkamer open is, zit de spelcode in de QR-code<br /><span class="qr-url">sdelr85.github.io/quiz-time/1-tegen-100</span>';
+}
+function rejoinStatus(){
+  if(!G) return {ok:true,text:""};
+  var needed=G.players.filter(function(p){ return !p.virtual; })
+    .map(function(p){ return p.name; });
+  var missing=needed.filter(function(n){ return !hostClaims[n]; });
+  if(hostRoomOpen&&!hostConnected)
+    return {ok:false,text:"Verbinding van dit scherm wordt hersteld… even geduld, de spelcode blijft dezelfde."};
+  if(!missing.length)
+    return {ok:true,text:"Iedereen is verbonden — klaar om te spelen."};
+  return {ok:false,text:"Nog niet verbonden: "+missing.join(", ")+
+    " ("+(needed.length-missing.length)+" van "+needed.length+" binnen)."};
+}
+
+/* ================= tv-scherm ================= */
+function wallHTML(){
+  var ch=challenger();
+  var tiles=G.players.map(function(p){
+    if(p.name===G.challenger){
+      var flash=G.drawFlash===p.name;
+      return '<div class="tile'+(flash?" draw-flash":"")+'" style="border-color:var(--orange);background:linear-gradient(180deg,#b45309,#7c2d12)">'+
+        '<span class="tname">'+esc(p.name)+'</span>'+
+        '<span class="ttheme">'+esc(p.theme)+'</span>'+
+        '<span class="tstate">★ hoofdspeler</span></div>';
+    }
+    var state=G.wall[p.name];
+    var answered=G.answers[p.name]!=null;
+    var justOut=G.phase==="reveal"&&G.reveal&&G.reveal.fallen.indexOf(p.name)>=0;
+    var cls="tile"+(state==="out"?" out":answered&&G.phase==="question"?" answered":"")+
+      (justOut?" just-out":"")+(G.drawFlash===p.name?" draw-flash":"")+
+      (G.selectedTile===p.name?" selected":"");
+    var stateText="";
+    if(state==="out") stateText="✕ afgevallen";
+    else if(G.phase==="question") stateText=answered?"✓ geantwoord":"… denkt na";
+    else if(G.phase==="reveal"&&G.reveal)
+      stateText="antwoordde "+(G.reveal.answers[p.name]!=null?LETTERS[G.reveal.answers[p.name]]:"—");
+    var inner='<span class="tname">'+esc(p.name)+(p.virtual?' <span style="color:#a5f3fc">virtueel</span>':"")+'</span>'+
+      '<span class="ttheme">'+esc(p.theme)+'</span>'+
+      (stateText?'<span class="tstate">'+esc(stateText)+'</span>':"");
+    /* Zonder telefoons antwoordt de groep op dit scherm: tik een vak aan
+       en daarna een optie. De keuze blijft geheim (alleen een vinkje). */
+    if(G.phase==="question"&&state==="in"&&!p.virtual&&!answered&&!G.paused)
+      return '<button type="button" class="'+cls+'" data-tile="'+esc(p.name)+'" aria-label="Antwoord invoeren voor '+esc(p.name)+'">'+inner+'</button>';
+    return '<div class="'+cls+'">'+inner+'</div>';
+  }).join("");
+  var left=wallIn().length;
+  return '<section class="panel" aria-label="De muur">'+
+    '<div class="wall-head"><h2>De muur</h2>'+
+    '<span class="count">'+left+' van '+G.wallStart+' nog in het spel</span></div>'+
+    '<div class="wall" id="wallGrid">'+tiles+'</div>'+
+    scoreMiniHTML()+
+    '</section>';
+}
+function scoreMiniHTML(){
+  var rows=G.players.slice().sort(function(a,b){ return b.best-a.best; })
+    .map(function(p){
+      return '<tr><td>'+esc(p.name)+(p.virtual?' <span style="color:var(--teal)">virtueel</span>':"")+'</td>'+
+        '<td>'+esc(p.theme)+'</td><td>'+p.best+'</td><td>'+p.runs+'</td></tr>';
+    }).join("");
+  return '<table class="score-table" aria-label="Stand"><thead><tr>'+
+    '<th>Speler</th><th>Thema</th><th>Beste beurt</th><th>Beurten</th></tr></thead>'+
+    '<tbody>'+rows+'</tbody></table>';
+}
+function challengerCardHTML(){
+  var ch=challenger();
+  if(!ch) return "";
+  var eliminated=G.wallStart-wallIn().length;
+  return '<div class="challenger-card">'+
+    '<div><div class="who">'+esc(ch.name)+(ch.virtual?' <span style="color:#a5f3fc;font-size:.6em">virtueel · '+esc(ch.skill)+'</span>':"")+'</div>'+
+    '<div class="theme">hoofdspeler · thema: '+esc(ch.theme)+'</div></div>'+
+    '<div class="score"><b>1 tegen '+wallIn().length+'</b>'+
+    eliminated+' uitgeschakeld</div></div>';
+}
+function optionsHTML(mode){
+  /* mode: "group" (groep antwoordt, opties alleen tonen of voor gekozen
+     vak op dit scherm), "jury" (jury noteert hardop antwoord),
+     "reveal" (uitslag kleuren). */
+  return '<div class="options">'+G.q.opties.map(function(opt,i){
+    var cls="option",extra="";
+    if(mode==="reveal"&&G.reveal){
+      if(i===G.reveal.juist) cls+=" correct";
+      else if(i===G.reveal.challengerAnswer) cls+=" wrongpick";
+      else cls+=" dim";
+      if(i===G.reveal.challengerAnswer)
+        extra=' <span style="color:var(--muted);font-size:.85em">← '+esc(G.challenger)+'</span>';
+    }
+    var inner='<span class="letter">'+LETTERS[i]+'</span><span>'+esc(opt)+extra+'</span>';
+    if(mode==="jury"&&G.challengerAnswer==null&&!G.paused)
+      return '<button type="button" class="'+cls+'" data-jury-option="'+i+'" aria-label="Hoofdspeler zei '+LETTERS[i]+': '+esc(opt)+'">'+inner+'</button>';
+    if(mode==="group"&&G.selectedTile&&!G.paused)
+      return '<button type="button" class="'+cls+'" data-group-option="'+i+'" aria-label="Geheim antwoord '+LETTERS[i]+' voor '+esc(G.selectedTile)+'">'+inner+'</button>';
+    if(mode==="challenger-said"&&i===G.challengerAnswer) cls+=" wrongpick";
+    return '<div class="'+cls+'">'+inner+'</div>';
+  }).join("")+'</div>';
+}
+function judgeHintHTML(){
+  var judge=judgeName();
+  if(judge) return ' Jury: <strong>'+esc(judge)+'</strong>'+(judge===hostAdminName?" (beheerder)":" (neemt over van de beheerder)")+'.';
+  return ' Er is geen beheerder verbonden: bedien het spel op dit scherm.';
+}
+function renderGame(){
+  if(!G) return;
+  var stage=$("stage");
+  $("roundLabel").textContent="1 tegen 100 · ronde "+G.round;
+  var ch=challenger();
+  var themeBadge=$("themeBadge"),qBadge=$("questionBadge");
+  if(ch&&(G.phase==="question"||G.phase==="challenger"||G.phase==="reveal")){
+    themeBadge.textContent="Thema: "+ch.theme;
+    themeBadge.classList.remove("hidden");
+    qBadge.textContent="Vraag "+G.qNum+" · nog "+wallIn().length+" aan de muur";
+    qBadge.classList.remove("hidden");
+  }else{
+    themeBadge.classList.add("hidden");
+    qBadge.classList.add("hidden");
+  }
+  var left="";
+  if(G.phase==="draw"){
+    left='<section class="panel"><div class="big-center">'+
+      '<h2>'+(G.challenger?esc(G.challenger)+" is de hoofdspeler":"De loting…")+'</h2>'+
+      (ch?'<p>In het eigen thema <strong style="color:var(--gold)">'+esc(ch.theme)+'</strong> tegen '+
+        G.wallStart+' '+plural(G.wallStart,"tegenstander","tegenstanders")+' aan de muur. '+
+        'De groep antwoordt geheim op de telefoon, '+esc(ch.name)+' hardop.'+judgeHintHTML()+'</p>'
+        :'<p>Wie wordt de hoofdspeler?</p>')+
+      (G.challenger?'<div class="stage-actions" style="justify-content:center">'+
+        '<button type="button" class="btn primary big" data-advance>Start de eerste vraag ▶</button></div>':"")+
+      '</div></section>';
+  }
+  else if(G.phase==="question"){
+    var pending=wallIn().filter(function(p){ return G.answers[p.name]==null; });
+    var pendingReal=pending.filter(function(p){ return !p.virtual; });
+    left='<section class="panel">'+challengerCardHTML()+
+      '<p class="q-meta">Vraag '+G.qNum+' · thema '+esc(ch.theme)+' · de groep antwoordt geheim</p>'+
+      '<h2 class="question">'+esc(G.q.vraag)+'</h2>'+
+      optionsHTML("group")+
+      '<div class="timerbar" aria-hidden="true"><i id="timerFill" style="width:100%"></i></div>'+
+      '<p class="stage-note"><span id="timerLabel">'+config.groupSeconds+' seconden</span> · '+
+      (pending.length
+        ? 'nog wachten op: <strong>'+pending.map(function(p){return esc(p.name);}).join(", ")+'</strong>'
+        : 'iedereen heeft geantwoord')+
+      (pendingReal.length&&!hostRoomOpen
+        ? '<br />Zonder telefoons: tik aan de muur een naam aan en daarna geheim een optie.'
+        : G.selectedTile
+          ? '<br />Kies nu geheim een optie voor <strong>'+esc(G.selectedTile)+'</strong>.'
+          : "")+
+      '</p>'+
+      '<div class="stage-actions">'+
+      '<button type="button" class="btn" data-advance>Sluit de groep af ▶</button>'+
+      '</div></section>';
+  }
+  else if(G.phase==="challenger"){
+    var said=G.challengerAnswer!=null;
+    left='<section class="panel">'+challengerCardHTML()+
+      '<p class="q-meta">Vraag '+G.qNum+' · de groep heeft geantwoord</p>'+
+      '<h2 class="question">'+esc(G.q.vraag)+'</h2>'+
+      (said?optionsHTML("challenger-said"):optionsHTML("jury"))+
+      '<p class="stage-note">'+
+      (said
+        ? '<strong>'+esc(ch.name)+'</strong> zei <strong>'+LETTERS[G.challengerAnswer]+', '+
+          esc(G.q.opties[G.challengerAnswer])+'</strong>.'+judgeHintHTML()
+        : ch.virtual
+          ? '<strong>'+esc(ch.name)+'</strong> denkt na en zegt zo zijn antwoord hardop.'+judgeHintHTML()
+          : '<strong>'+esc(ch.name)+'</strong>, zeg je antwoord hardop. De jury tikt hier of op de telefoon aan wat je zei.'+judgeHintHTML())+
+      '</p>'+
+      '<div class="stage-actions">'+
+      (said?'<button type="button" class="btn primary big" data-advance>Toon de uitslag ▶</button>':"")+
+      '</div></section>';
+  }
+  else if(G.phase==="reveal"){
+    var r=G.reveal;
+    left='<section class="panel">'+challengerCardHTML()+
+      '<p class="q-meta">Vraag '+G.qNum+' · uitslag</p>'+
+      '<h2 class="question">'+esc(G.q.vraag)+'</h2>'+
+      optionsHTML("reveal")+
+      '<p class="stage-note">'+
+      (r.challengerCorrect
+        ? '<strong>'+esc(ch.name)+' had het juist.</strong> '+
+          (r.fallen.length
+            ? r.fallen.length+' '+plural(r.fallen.length,"tegenstander valt","tegenstanders vallen")+
+              ' af: <strong>'+r.fallen.map(esc).join(", ")+'</strong>.'
+            : 'Niemand aan de muur valt af.')+
+          (wallIn().length?' Nog '+wallIn().length+' te gaan.':' De muur is leeg!')
+        : '<strong>'+esc(ch.name)+' had het fout</strong> en is af. '+
+          (r.fallen.length?r.fallen.length+' aan de muur '+plural(r.fallen.length,"zat","zaten")+' ook fout.':""))+
+      judgeHintHTML()+'</p>'+
+      '<div class="stage-actions">'+
+      '<button type="button" class="btn primary big" data-advance>'+
+      (!r.challengerCorrect?"Volgende uitdager loten ▶"
+        : !wallIn().length?"Naar de winnaar ▶":"Volgende vraag ▶")+
+      '</button></div></section>';
+  }
+  else if(G.phase==="run-end"){
+    var e=G.runEnd;
+    left='<section class="panel"><div class="big-center">'+
+      '<h2>'+esc(e.name)+' is af</h2>'+
+      '<p>'+e.eliminated+' van de '+G.wallStart+' tegenstanders uitgeschakeld in '+
+      e.questions+' '+plural(e.questions,"vraag","vragen")+'. '+
+      (e.reason==="vragen-op"
+        ? 'De vragen in dit thema zijn op.'
+        : 'In een volgende ronde mag '+esc(e.name)+' opnieuw proberen in hetzelfde thema, met andere vragen.')+
+      judgeHintHTML()+'</p>'+
+      '<div class="stage-actions" style="justify-content:center">'+
+      '<button type="button" class="btn primary big" data-advance>Loot de volgende uitdager ▶</button>'+
+      '<button type="button" class="btn" data-save>Bewaar spel</button>'+
+      '</div></div></section>';
+  }
+  else if(G.phase==="winner"){
+    left='<section class="panel"><div class="big-center">'+
+      '<h2>🏆 '+esc(G.winner)+' wint!</h2>'+
+      '<p>'+esc(G.winNote)+'</p>'+
+      '<div class="stage-actions" style="justify-content:center">'+
+      '<button type="button" class="btn primary big" data-restart>Nieuw spel</button>'+
+      '</div></div></section>';
+  }
+  stage.innerHTML=left+wallHTML()+(G.paused?pauseHTML():"");
+  bindStageButtons();
+  if(G.paused){
+    drawQrInto($("pauseQr"),joinUrlWithCode());
+  }
+}
+function renderWallOnly(){
+  var grid=$("wallGrid");
+  if(!grid||!G){ renderGame(); return; }
+  var tmp=document.createElement("div");
+  tmp.innerHTML=wallHTML();
+  var newGrid=tmp.querySelector("#wallGrid");
+  if(newGrid) grid.innerHTML=newGrid.innerHTML;
+}
+function pauseHTML(){
+  var st=rejoinStatus();
+  return '<div class="pause-overlay" role="dialog" aria-label="Pauze"><div class="pause-box">'+
+    '<h2>Pauze</h2>'+
+    '<p class="phone-note">Het spel staat stil. Opnieuw inloggen? Scan de QR-code: spelcode '+
+    '<strong>'+esc(hostCode||"—")+'</strong> zit al in de link, tik je eigen naam aan en je zit '+
+    'weer in dezelfde spelkamer.<br /><span class="qr-url">sdelr85.github.io/quiz-time/1-tegen-100</span></p>'+
+    '<div class="qr-frame" id="pauseQr" aria-label="QR-code om opnieuw in te loggen"></div>'+
+    '<p class="rejoin-status'+(st.ok?" ok":"")+'" id="rejoinStatus" aria-live="polite">'+esc(st.text)+'</p>'+
+    '<div class="stage-actions" style="justify-content:center">'+
+    '<button type="button" class="btn primary big" data-resume>Hervat het spel ▶</button>'+
+    '<button type="button" class="btn" data-save>Bewaar spel als bestand</button>'+
+    '</div></div></div>';
+}
+function bindStageButtons(){
+  Array.prototype.forEach.call($("stage").querySelectorAll("[data-advance]"),function(btn){
+    btn.addEventListener("click",advance);
+  });
+  Array.prototype.forEach.call($("stage").querySelectorAll("[data-jury-option]"),function(btn){
+    btn.addEventListener("click",function(){
+      recordChallengerAnswer(parseInt(btn.getAttribute("data-jury-option"),10));
+    });
+  });
+  Array.prototype.forEach.call($("stage").querySelectorAll("[data-tile]"),function(btn){
+    btn.addEventListener("click",function(){
+      G.selectedTile=btn.getAttribute("data-tile");
+      renderGame();
+    });
+  });
+  Array.prototype.forEach.call($("stage").querySelectorAll("[data-group-option]"),function(btn){
+    btn.addEventListener("click",function(){
+      var name=G.selectedTile;
+      G.selectedTile="";
+      answerFromWall(name,parseInt(btn.getAttribute("data-group-option"),10));
+    });
+  });
+  Array.prototype.forEach.call($("stage").querySelectorAll("[data-resume]"),function(btn){
+    btn.addEventListener("click",resumeGame);
+  });
+  Array.prototype.forEach.call($("stage").querySelectorAll("[data-save]"),function(btn){
+    btn.addEventListener("click",downloadSave);
+  });
+  Array.prototype.forEach.call($("stage").querySelectorAll("[data-restart]"),function(btn){
+    btn.addEventListener("click",stopGame);
+  });
+}
+
+/* ================= multiplayer (MQTT) =================
+   De host-browser (tv-scherm) is de spelserver: hij houdt de spelstand bij.
+   Host en telefoons praten via een gratis publieke MQTT-broker over
+   beveiligde websockets (wss); dat werkt ook als de telefoon niet op
+   hetzelfde wifi-netwerk zit. De host publiceert de spelstand als
+   "retained" bericht, zodat een telefoon met de code meteen ziet of de
+   kamer open staat; valt het host-tabblad weg, dan wist de broker dat
+   bericht (last will). Alles wordt versleuteld met de spelcode als sleutel
+   (AES-GCM; sleutel en topic met PBKDF2, 100.000 iteraties, uit de code
+   afgeleid), dus op de broker staan alleen een onherkenbaar topic en
+   versleutelde berichten. Het juiste antwoord gaat nooit naar telefoons
+   vóór de uitslag: de groep antwoordt geheim en de jury noteert alleen
+   wat de hoofdspeler hardop zei. */
+var MQTT_URL="wss://broker.emqx.io:8084/mqtt";
+var hostPeer=null, hostCode="", hostRoomOpen=false, hostConns={}, hostClaims={};
+var hostAdminName="", hostStartingWarned=false, rosterTimer=null;
+var hostConnected=false, hostEverConnected=false, hostSweepTimer=null, hostSweepTick=0;
+var hostCrypto=null, hostCreating=false, hostRoomToken=0;
+var playerPeer=null, playerCode="", playerName="", playerState=null;
+var playerConnOpen=false, playerConnecting=false, playerDisconnected=false;
+var playerError="", playerClaimError="", playerPendingClaim="";
+var playerIntentionalClose=false, playerCid="", playerPingTimer=null;
+var playerGotState=false, playerCrypto=null, playerToken=0;
+var playerPicked=null, playerPickedSerial=-1;
+
+function mpAvailable(){
+  return typeof mqtt!=="undefined"&&typeof crypto!=="undefined"&&
+    !!crypto.subtle&&typeof TextEncoder!=="undefined";
+}
+function bytesToB64(bytes){
+  var s="";
+  for(var i=0;i<bytes.length;i+=8192)
+    s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+  return btoa(s);
+}
+function b64ToBytes(str){
+  var bin=atob(str),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  return bytes;
+}
+function deriveRoomCrypto(code){
+  var enc=new TextEncoder();
+  return crypto.subtle.importKey("raw",enc.encode(code),"PBKDF2",false,["deriveBits"])
+    .then(function(base){
+      return crypto.subtle.deriveBits(
+        {name:"PBKDF2",salt:enc.encode("1-tegen-100-v1"),iterations:100000,hash:"SHA-256"},
+        base,384);
+    })
+    .then(function(bits){
+      var bytes=new Uint8Array(bits),topicId="";
+      for(var i=32;i<48;i++) topicId+=("0"+bytes[i].toString(16)).slice(-2);
+      return crypto.subtle.importKey("raw",bytes.slice(0,32),
+        {name:"AES-GCM"},false,["encrypt","decrypt"])
+        .then(function(key){
+          return {key:key,
+            hostTopic:"eentegen100/"+topicId+"/host",
+            playerTopic:"eentegen100/"+topicId+"/player"};
+        });
+    });
+}
+function encryptPayload(rc,obj){
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},rc.key,
+      new TextEncoder().encode(JSON.stringify(obj)))
+    .then(function(ct){
+      var out=new Uint8Array(12+ct.byteLength);
+      out.set(iv,0); out.set(new Uint8Array(ct),12);
+      return bytesToB64(out);
+    });
+}
+function decryptPayload(rc,text){
+  var bytes;
+  try{ bytes=b64ToBytes(text); }catch(e){ return Promise.resolve(null); }
+  if(bytes.length<13) return Promise.resolve(null);
+  return crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12)},rc.key,bytes.slice(12))
+    .then(function(pt){
+      try{ return JSON.parse(new TextDecoder().decode(pt)); }
+      catch(e){ return null; }
+    })
+    .catch(function(){ return null; });
+}
+function publishEncrypted(client,topic,rc,obj,opts){
+  if(!client||!rc) return Promise.resolve();
+  client.__sendQ=(client.__sendQ||Promise.resolve())
+    .then(function(){ return encryptPayload(rc,obj); })
+    .then(function(payload){
+      if(client.connected) client.publish(topic,payload,opts||{qos:1});
+    })
+    .catch(function(){/* verbinding weg */});
+  return client.__sendQ;
+}
+function mqttClient(will){
+  return mqtt.connect(MQTT_URL,{
+    connectTimeout:10000,reconnectPeriod:2000,keepalive:20,clean:true,
+    clientId:"eentegen100-"+Math.random().toString(36).slice(2,10)+Date.now().toString(36),
+    will:will
+  });
+}
+function sendTo(conn,msg){
+  if(conn&&conn.__mqtt&&hostPeer&&hostCrypto){
+    publishEncrypted(hostPeer,hostCrypto.hostTopic,hostCrypto,
+      Object.assign({to:conn.__mqtt},msg),{qos:1});
+  }else if(conn&&conn.__player&&playerPeer&&playerCrypto){
+    publishEncrypted(playerPeer,playerCrypto.playerTopic,playerCrypto,
+      Object.assign({from:playerCid},msg),{qos:1});
+  }
+}
+function rosterNames(){ return G?G.players.map(function(p){return p.name;}):playerNames(); }
+function rosterVirtualNames(){
+  if(G) return G.players.filter(function(p){return p.virtual;})
+    .map(function(p){return p.name;});
+  return playerNames().filter(function(n,i){ return isVirtualIndex(i); });
+}
+function rosterSkills(){
+  var out={};
+  if(G) G.players.forEach(function(p){ out[p.name]=p.skill; });
+  else playerNames().forEach(function(n,i){ out[n]=cleanSkill(config.skills[i]); });
+  return out;
+}
+function isRosterVirtual(name){ return rosterVirtualNames().indexOf(name)>=0; }
+function pruneClaims(){
+  var roster=rosterNames();
+  Object.keys(hostClaims).forEach(function(name){
+    if(roster.indexOf(name)<0||isRosterVirtual(name)) delete hostClaims[name];
+  });
+  if(hostAdminName&&(roster.indexOf(hostAdminName)<0||isRosterVirtual(hostAdminName)))
+    hostAdminName="";
+}
+function onRosterChanged(){
+  pruneClaims();
+  hostStartingWarned=false;
+  updateLobbyUI();
+  broadcastState();
+  updateStartBar();
+}
+function scheduleRosterChanged(){
+  if(rosterTimer) clearTimeout(rosterTimer);
+  rosterTimer=setTimeout(onRosterChanged,400);
+}
+function makeRoomCode(){
+  var chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789",code="";
+  for(var i=0;i<6;i++) code+=chars[Math.floor(Math.random()*chars.length)];
+  return code;
+}
+function createRoom(){
+  if(hostPeer||hostCreating) return;
+  if(!mpAvailable()){
+    $("roomStatus").textContent="Verbinden met telefoons lukt niet in deze browser. Controleer je internetverbinding en herlaad de pagina; zonder telefoons kan je op dit scherm spelen.";
+    return;
+  }
+  hostCode=makeRoomCode();
+  hostRoomOpen=false; hostConnected=false; hostEverConnected=false;
+  hostCreating=true;
+  var token=++hostRoomToken;
+  updateLobbyUI();
+  deriveRoomCrypto(hostCode).then(function(rc){
+    if(token!==hostRoomToken) return;
+    hostCreating=false;
+    hostCrypto=rc;
+    var client=mqttClient({topic:rc.hostTopic,payload:"",qos:1,retain:true});
+    hostPeer=client;
+    client.on("connect",function(){
+      if(hostPeer!==client) return;
+      hostConnected=true; hostEverConnected=true;
+      client.subscribe(rc.playerTopic,{qos:1});
+      hostRoomOpen=true;
+      updateLobbyUI(); updateStartBar(); broadcastState();
+      if(G) renderGame();
+    });
+    client.on("message",function(topic,payload){
+      if(hostPeer!==client) return;
+      var text=payload.toString();
+      client.__recvQ=(client.__recvQ||Promise.resolve()).then(function(){
+        return decryptPayload(rc,text);
+      }).then(function(msg){
+        if(hostPeer!==client||!msg||typeof msg!=="object") return;
+        var cid=String(msg.from||"");
+        if(!cid) return;
+        if(msg.type==="bye"){ hostConnGone(cid); return; }
+        if(!hostConns[cid]) hostConns[cid]={conn:{__mqtt:cid},name:"",lastSeen:Date.now()};
+        else hostConns[cid].lastSeen=Date.now();
+        if(msg.type==="ping") return;
+        handleHostData(cid,msg);
+      }).catch(function(){/* onleesbaar bericht negeren */});
+    });
+    client.on("close",function(){
+      if(hostPeer!==client) return;
+      hostConnected=false;
+      updateLobbyUI();
+    });
+    client.on("error",function(){
+      if(hostPeer!==client||hostEverConnected) return;
+      $("roomStatus").textContent="Verbinden met de verbindingsdienst lukt nog niet. Controleer de internetverbinding van dit scherm; we blijven het automatisch proberen. Lukt het niet, sluit de spelkamer en probeer opnieuw.";
+    });
+    if(hostSweepTimer) clearInterval(hostSweepTimer);
+    hostSweepTick=0;
+    hostSweepTimer=setInterval(hostSweep,5000);
+  }).catch(function(){
+    if(token!==hostRoomToken) return;
+    hostCreating=false; hostCode="";
+    updateLobbyUI();
+    $("roomStatus").textContent="Een beveiligde spelkamer maken lukte niet in deze browser. Herlaad de pagina en probeer opnieuw; zonder telefoons kan je op dit scherm spelen.";
+  });
+}
+function hostSweep(){
+  if(!hostPeer) return;
+  var now=Date.now();
+  Object.keys(hostConns).forEach(function(cid){
+    if(now-(hostConns[cid].lastSeen||0)>25000) hostConnGone(cid);
+  });
+  hostSweepTick++;
+  if(hostRoomOpen&&hostConnected&&hostCrypto&&hostSweepTick%2===0)
+    publishEncrypted(hostPeer,hostCrypto.hostTopic,hostCrypto,{type:"host-alive"},{qos:0});
+}
+function closeRoom(){
+  var client=hostPeer,rc=hostCrypto;
+  hostRoomToken++;
+  hostPeer=null; hostCrypto=null; hostCreating=false;
+  hostCode=""; hostRoomOpen=false; hostStartingWarned=false;
+  hostConnected=false; hostEverConnected=false;
+  if(hostSweepTimer){ clearInterval(hostSweepTimer); hostSweepTimer=null; }
+  hostConns={}; hostClaims={}; hostAdminName="";
+  if(client){
+    if(client.connected&&rc){
+      publishEncrypted(client,rc.hostTopic,rc,{type:"room-closed"},{qos:1})
+        .then(function(){
+          client.publish(rc.hostTopic,"",{qos:1,retain:true},function(){
+            try{ client.end(true); }catch(e){}
+          });
+        });
+      setTimeout(function(){ try{ client.end(true); }catch(e){} },1500);
+    }else{
+      try{ client.end(true); }catch(e){}
+    }
+  }
+  updateLobbyUI(); updateStartBar();
+  if(G) renderGame();
+}
+function hostConnGone(peerId){
+  if(!hostConns[peerId]) return;
+  var name=hostConns[peerId].name;
+  delete hostConns[peerId];
+  Object.keys(hostClaims).forEach(function(n){
+    if(hostClaims[n]===peerId) delete hostClaims[n];
+  });
+  /* Beheerder weg: zijn rol blijft leeg tot hij terug is of iemand anders
+     zich beheerder maakt; het spel kan intussen op het tv-scherm door. */
+  if(name&&hostAdminName===name) hostAdminName="";
+  hostStartingWarned=false;
+  updateLobbyUI(); broadcastState(); updateStartBar();
+  if(G) renderGame();
+}
+function claimedNameOf(peerId){
+  var found="";
+  Object.keys(hostClaims).forEach(function(n){ if(hostClaims[n]===peerId) found=n; });
+  return found;
+}
+function publicState(){
+  if(!G){
+    return {phase:"lobby",roster:playerNames(),claims:hostClaims,
+      adminName:hostAdminName,judgeName:"",quizReady:!!loadedQuiz,
+      themes:playerThemes(),virtuals:rosterVirtualNames(),skills:rosterSkills()};
+  }
+  var answered=Object.keys(G.answers).filter(function(n){ return G.answers[n]!=null; });
+  return {
+    phase:G.phase,paused:G.paused,round:G.round,
+    roster:rosterNames(),claims:hostClaims,
+    adminName:hostAdminName,judgeName:judgeName(),
+    challenger:G.challenger,
+    themes:G.players.map(function(p){ return p.theme; }),
+    virtuals:rosterVirtualNames(),skills:rosterSkills(),
+    wall:Object.assign({},G.wall),wallStart:G.wallStart,
+    wallLeft:wallIn().length,
+    q:G.q?{vraag:G.q.vraag,opties:G.q.opties}:null,
+    qNum:G.qNum,serial:G.serial,answered:answered,
+    deadline:G.phase==="question"?G.deadline:0,
+    groupSeconds:config.groupSeconds,
+    challengerAnswer:G.challengerAnswer,
+    reveal:G.phase==="reveal"&&G.reveal?{
+      juist:G.reveal.juist,challengerCorrect:G.reveal.challengerCorrect,
+      fallen:G.reveal.fallen,answers:G.reveal.answers,
+      challengerAnswer:G.reveal.challengerAnswer}:null,
+    runEnd:G.runEnd,winner:G.winner,winNote:G.winNote,
+    best:G.players.map(function(p){ return p.best; }),
+    quizReady:true
+  };
+}
+function broadcastState(){
+  if(hostPeer&&hostRoomOpen&&hostCrypto)
+    publishEncrypted(hostPeer,hostCrypto.hostTopic,hostCrypto,
+      {type:"state",state:publicState()},{qos:1,retain:true});
+  if(!G) updateLobbyUI();
+}
+function updateLobbyUI(){
+  updateJoinQr();
+  var codeEl=$("roomCode"); if(!codeEl) return;
+  codeEl.textContent=hostRoomOpen?hostCode:"······";
+  $("roomDot").className="status-dot"+(hostRoomOpen&&hostConnected?" on":"");
+  $("roomBtn").textContent=(hostPeer||hostCreating)?"Sluit spelkamer":"Maak spelkamer";
+  var roster=rosterNames();
+  var realRoster=roster.filter(function(n){ return !isRosterVirtual(n); });
+  var claimed=realRoster.filter(function(n){ return hostClaims[n]; });
+  if(hostRoomOpen&&hostConnected){
+    $("roomStatus").textContent="Spelkamer open. Spelers scannen de QR-code of surfen naar deze pagina, kiezen “Ik speel mee” en vullen de code in. De telefoon hoeft niet op hetzelfde wifi-netwerk te zitten.";
+    $("lobbyCount").innerHTML="<strong style='color:var(--ink)'>"+claimed.length+" van "+realRoster.length+
+      " echte spelers verbonden</strong>"+(hostAdminName?" · beheerder: <strong style='color:var(--gold)'>"+esc(hostAdminName)+"</strong>"
+      :" · nog geen beheerder: één echte speler tikt op zijn telefoon “Ik ben beheerder”");
+  }else if(hostRoomOpen){
+    $("roomStatus").textContent="Verbinding met de verbindingsdienst onderbroken; opnieuw verbinden… Laat dit tabblad open staan: zodra de verbinding terug is, verbinden de telefoons vanzelf opnieuw met dezelfde code.";
+    $("lobbyCount").innerHTML="<strong style='color:var(--ink)'>"+claimed.length+" van "+realRoster.length+" echte spelers verbonden</strong>";
+  }else if(hostPeer||hostCreating){
+    $("roomStatus").textContent="Spelkamer wordt gemaakt…";
+    $("lobbyCount").textContent="";
+  }else{
+    $("roomStatus").textContent="Nog geen spelkamer. Maak er een zodra de spelersnamen hierboven kloppen.";
+    $("lobbyCount").textContent="";
+  }
+  var themes=G?G.players.map(function(p){return p.theme;}):playerThemes();
+  var skills=rosterSkills();
+  $("lobbyRoster").innerHTML=roster.map(function(name,i){
+    var virtual=isRosterVirtual(name);
+    var isClaimed=!virtual&&!!hostClaims[name];
+    return '<span class="lobby-chip'+(isClaimed?" claimed":"")+'">'+
+      (isClaimed?'<span class="tick">✓</span>':"")+esc(name)+
+      (virtual?' <span style="color:var(--teal)">virtueel · '+esc(skills[name]||"gemiddeld")+"</span>":"")+
+      (themes[i]?' <span>· '+esc(themes[i])+"</span>":"")+
+      (hostAdminName===name?' <span style="color:var(--gold)">beheerder</span>':"")+
+      (hostRoomOpen&&!virtual&&!isClaimed?' <span>wacht…</span>':"")+"</span>";
+  }).join("");
+  var stEl=$("rejoinStatus");
+  if(stEl&&G){
+    var st=rejoinStatus();
+    stEl.textContent=st.text;
+    stEl.classList.toggle("ok",st.ok);
+  }
+}
+function handleHostData(peerId,msg){
+  if(!msg||typeof msg!=="object") return;
+  var conn=hostConns[peerId]?hostConns[peerId].conn:null;
+  var myName=claimedNameOf(peerId);
+  if(msg.type==="hello"){
+    sendTo(conn,{type:"state",state:publicState()});
+  }
+  else if(msg.type==="claim"){
+    var name=String(msg.name||"");
+    if(rosterNames().indexOf(name)>=0&&!isRosterVirtual(name)&&
+       (!hostClaims[name]||hostClaims[name]===peerId)){
+      Object.keys(hostClaims).forEach(function(n){
+        if(hostClaims[n]===peerId) delete hostClaims[n];
+      });
+      hostClaims[name]=peerId;
+      if(hostConns[peerId]) hostConns[peerId].name=name;
+      hostStartingWarned=false;
+      sendTo(conn,{type:"claim-result",ok:true,name:name});
+      updateLobbyUI(); broadcastState(); updateStartBar();
+      if(G) renderGame();
+    }else{
+      sendTo(conn,{type:"claim-result",ok:false,name:name,
+        reason:isRosterVirtual(name)
+          ?"Dat is een virtuele speler; die speelt zelf en heeft geen telefoon. Kies je eigen naam."
+          :"Die naam is nog verbonden op een ander toestel of tabblad. Ben jij dat zelf, sluit dat tabblad dan eerst, wacht een halve minuut en tik je naam opnieuw aan. Kies anders je eigen naam."});
+      sendTo(conn,{type:"state",state:publicState()});
+    }
+  }
+  else if(msg.type==="unclaim"){
+    if(myName){
+      delete hostClaims[myName];
+      if(hostAdminName===myName) hostAdminName="";
+      if(hostConns[peerId]) hostConns[peerId].name="";
+    }
+    updateLobbyUI(); broadcastState(); updateStartBar();
+    if(G) renderGame();
+  }
+  else if(msg.type==="admin-claim"){
+    if(myName){
+      hostAdminName=myName; hostStartingWarned=false;
+      updateLobbyUI(); broadcastState(); updateStartBar();
+      if(G) renderGame();
+    }
+  }
+  else if(msg.type==="admin-release"){
+    if(myName===hostAdminName){
+      hostAdminName="";
+      updateLobbyUI(); broadcastState(); updateStartBar();
+      if(G) renderGame();
+    }
+  }
+  else if(msg.type==="answer"){
+    /* Geheim antwoord van de muur; alleen voor de lopende vraag. */
+    if(G&&myName&&msg.serial===G.serial)
+      answerFromWall(myName,parseInt(msg.option,10));
+    else sendTo(conn,{type:"state",state:publicState()});
+  }
+  else if(msg.type==="jury-choice"){
+    if(G&&myName&&myName===judgeName())
+      recordChallengerAnswer(parseInt(msg.option,10));
+    else sendTo(conn,{type:"state",state:publicState()});
+  }
+  else if(msg.type==="advance"){
+    if(G&&myName&&(myName===judgeName()||myName===hostAdminName)) advance();
+    else sendTo(conn,{type:"state",state:publicState()});
+  }
+  else if(msg.type==="pause"){
+    if(myName&&(myName===hostAdminName||myName===judgeName())) pauseGame();
+  }
+  else if(msg.type==="resume"){
+    if(myName&&(myName===hostAdminName||myName===judgeName())) resumeGame();
+  }
+}
+
+/* ================= telefoon ================= */
+function showJoin(){
+  $("setupWrap").classList.add("hidden");
+  $("game").classList.add("hidden");
+  $("joinWrap").classList.remove("hidden");
+  $("modeHostBtn").classList.remove("active");
+  $("modeJoinBtn").classList.add("active");
+  $("modeHostBtn").setAttribute("aria-pressed","false");
+  $("modeJoinBtn").setAttribute("aria-pressed","true");
+  renderPhone();
+}
+function showHost(){
+  $("joinWrap").classList.add("hidden");
+  if(G) $("game").classList.remove("hidden");
+  else $("setupWrap").classList.remove("hidden");
+  $("modeJoinBtn").classList.remove("active");
+  $("modeHostBtn").classList.add("active");
+  $("modeJoinBtn").setAttribute("aria-pressed","false");
+  $("modeHostBtn").setAttribute("aria-pressed","true");
+}
+function connectAsPlayer(code){
+  code=String(code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(code.length!==6){
+    playerError="Vul de spelcode van 6 tekens in die op het tv-scherm staat.";
+    renderPhone(); return;
+  }
+  if(!mpAvailable()){
+    playerError="Verbinden lukt niet in deze browser. Controleer je internetverbinding en herlaad de pagina.";
+    renderPhone(); return;
+  }
+  disconnectPlayer(true);
+  playerCode=code; playerConnecting=true; playerDisconnected=false;
+  playerError=""; playerClaimError=""; playerGotState=false; playerState=null;
+  playerName=""; playerPendingClaim=""; playerIntentionalClose=false;
+  playerCid="p"+Math.random().toString(36).slice(2,12);
+  var token=++playerToken;
+  renderPhone();
+  deriveRoomCrypto(code).then(function(rc){
+    if(token!==playerToken) return;
+    playerCrypto=rc;
+    var willPayload="";
+    var client=mqttClient(null);
+    playerPeer=client;
+    var brokerTimer=setTimeout(function(){
+      if(token!==playerToken||playerGotState) return;
+      playerConnecting=false;
+      playerError=client.connected
+        ?"Geen spelkamer gevonden met code "+code+". Controleer de code op het tv-scherm: klopt ze, dan is de kamer misschien nog niet gemaakt of al gesloten."
+        :"Verbinden met de verbindingsdienst lukt niet. Controleer de internetverbinding van deze telefoon en probeer opnieuw.";
+      renderPhone();
+    },12000);
+    client.on("connect",function(){
+      if(playerPeer!==client) return;
+      playerConnOpen=true;
+      client.subscribe(rc.hostTopic,{qos:1},function(){
+        sendTo({__player:true},{type:"hello"});
+        if(playerPendingClaim)
+          sendTo({__player:true},{type:"claim",name:playerPendingClaim});
+      });
+      if(playerPingTimer) clearInterval(playerPingTimer);
+      playerPingTimer=setInterval(function(){
+        if(playerPeer===client&&client.connected)
+          sendTo({__player:true},{type:"ping"});
+      },4000);
+      renderPhone();
+    });
+    client.on("message",function(topic,payload){
+      if(playerPeer!==client) return;
+      var text=payload.toString();
+      if(!text) return;
+      client.__recvQ=(client.__recvQ||Promise.resolve()).then(function(){
+        return decryptPayload(rc,text);
+      }).then(function(msg){
+        if(playerPeer!==client||!msg||typeof msg!=="object") return;
+        if(msg.to&&msg.to!==playerCid) return;
+        if(msg.type==="state"){
+          playerGotState=true; playerConnecting=false; playerDisconnected=false;
+          playerState=msg.state;
+          if(playerState&&playerState.serial!==playerPickedSerial){
+            playerPicked=null; playerPickedSerial=playerState.serial;
+          }
+          /* Naam automatisch terugkrijgen na een verbindingsdip. */
+          if(playerName&&playerState.claims&&!playerState.claims[playerName]&&!playerPendingClaim){
+            playerPendingClaim=playerName;
+            sendTo({__player:true},{type:"claim",name:playerName});
+          }
+          renderPhone();
+        }
+        else if(msg.type==="claim-result"){
+          if(msg.ok){ playerName=msg.name; playerPendingClaim=""; playerClaimError=""; }
+          else{
+            playerClaimError=msg.reason||"Die naam kon niet gekozen worden.";
+            if(playerPendingClaim===msg.name) playerPendingClaim="";
+            if(playerName===msg.name) playerName="";
+          }
+          renderPhone();
+        }
+        else if(msg.type==="room-closed"){
+          playerDisconnected=true; playerConnecting=false;
+          playerError="De spelkamer is gesloten op het tv-scherm.";
+          renderPhone();
+        }
+      }).catch(function(){});
+    });
+    client.on("close",function(){
+      if(playerPeer!==client||playerIntentionalClose) return;
+      playerConnOpen=false;
+      if(playerGotState){ playerDisconnected=true; renderPhone(); }
+    });
+    client.on("error",function(){});
+  }).catch(function(){
+    if(token!==playerToken) return;
+    playerConnecting=false;
+    playerError="Een beveiligde verbinding maken lukte niet in deze browser. Herlaad de pagina en probeer opnieuw.";
+    renderPhone();
+  });
+}
+function disconnectPlayer(silent){
+  playerIntentionalClose=true;
+  playerToken++;
+  if(playerPingTimer){ clearInterval(playerPingTimer); playerPingTimer=null; }
+  if(playerPeer){
+    try{
+      if(playerPeer.connected&&playerCrypto)
+        publishEncrypted(playerPeer,playerCrypto.playerTopic,playerCrypto,
+          {from:playerCid,type:"bye"},{qos:1});
+    }catch(e){}
+    var client=playerPeer;
+    setTimeout(function(){ try{ client.end(true); }catch(e){} },300);
+    playerPeer=null;
+  }
+  playerCrypto=null; playerConnOpen=false; playerConnecting=false;
+  if(!silent){
+    playerState=null; playerName=""; playerCode=""; playerGotState=false;
+    playerError=""; playerClaimError=""; playerPendingClaim="";
+    renderPhone();
+  }
+}
+function phoneSend(msg){ sendTo({__player:true},msg); }
+function renderPhone(){
+  var app=$("phoneApp");
+  if(!app) return;
+  var html="";
+  if(!playerCode||(!playerConnecting&&!playerGotState&&!playerState)){
+    html='<h2>Meespelen</h2>'+
+      '<p class="phone-note">Vul de spelcode in die op het tv-scherm staat. '+
+      'Je telefoon hoeft niet op hetzelfde wifi-netwerk te zitten.</p>'+
+      (playerError?'<p class="phone-note" style="color:#fecdd3"><strong>'+esc(playerError)+'</strong></p>':"")+
+      '<label class="field">Spelcode'+
+      '<input type="text" id="joinCode" class="code-input" maxlength="6" autocomplete="off" '+
+      'autocapitalize="characters" placeholder="ABC123" /></label>'+
+      '<div class="phone-actions"><button type="button" class="btn primary" id="joinBtn">Verbinden</button></div>';
+    app.innerHTML=html;
+    $("joinBtn").addEventListener("click",function(){
+      connectAsPlayer($("joinCode").value);
+    });
+    $("joinCode").addEventListener("keydown",function(e){
+      if(e.key==="Enter") connectAsPlayer($("joinCode").value);
+    });
+    return;
+  }
+  if(playerConnecting&&!playerState){
+    app.innerHTML='<h2>Verbinden…</h2><p class="phone-note">Spelkamer '+esc(playerCode)+
+      ' wordt gezocht. Even geduld.</p>';
+    return;
+  }
+  var st=playerState;
+  if(!st){
+    app.innerHTML='<h2>Even geduld</h2><p class="phone-note">'+
+      esc(playerError||"De spelstand wordt opgehaald…")+'</p>'+
+      '<div class="phone-actions"><button type="button" class="btn" id="retryBtn">Opnieuw proberen</button></div>';
+    $("retryBtn").addEventListener("click",function(){ connectAsPlayer(playerCode); });
+    return;
+  }
+  var claims=st.claims||{};
+  var iAmAdmin=playerName&&st.adminName===playerName;
+  var iAmJudge=playerName&&st.judgeName===playerName;
+  if(!playerName||!claims[playerName]){
+    html='<h2>Wie ben jij?</h2>'+
+      '<p class="phone-note">Tik je eigen naam aan. Virtuele spelers spelen zelf en hebben geen telefoon.</p>'+
+      (playerClaimError?'<p class="phone-note" style="color:#fecdd3"><strong>'+esc(playerClaimError)+'</strong></p>':"")+
+      (playerDisconnected?'<p class="phone-note" style="color:#fde68a">Verbinding even weg; we verbinden automatisch opnieuw…</p>':"")+
+      '<div class="name-grid">'+
+      st.roster.map(function(name,i){
+        var virtual=(st.virtuals||[]).indexOf(name)>=0;
+        var taken=!!claims[name];
+        return '<button type="button" class="name-btn" data-claim="'+esc(name)+'"'+
+          (virtual||taken?" disabled":"")+'>'+esc(name)+
+          '<small>'+(virtual?"virtuele speler · "+esc((st.skills||{})[name]||"gemiddeld")
+            :taken?"al verbonden op een ander toestel"
+            :"thema: "+esc((st.themes||[])[i]||""))+'</small></button>';
+      }).join("")+'</div>'+
+      '<div class="phone-actions"><button type="button" class="btn ghost" id="leaveBtn">Andere spelcode</button></div>';
+    app.innerHTML=html;
+    Array.prototype.forEach.call(app.querySelectorAll("[data-claim]"),function(btn){
+      btn.addEventListener("click",function(){
+        playerPendingClaim=btn.getAttribute("data-claim");
+        playerClaimError="";
+        phoneSend({type:"claim",name:playerPendingClaim});
+        renderPhone();
+      });
+    });
+    $("leaveBtn").addEventListener("click",function(){ disconnectPlayer(false); });
+    return;
+  }
+  /* Ingelogd als playerName. */
+  var head='<h2>'+esc(playerName)+'</h2>'+
+    '<p class="phone-note">'+
+    (iAmAdmin?"Jij bent de beheerder en speelt gewoon mee. ":"")+
+    (st.phase==="lobby"?"Wachten tot het spel start op het tv-scherm."
+      :"Ronde "+st.round+" · hoofdspeler: <strong>"+esc(st.challenger||"—")+"</strong>")+
+    (playerDisconnected?' <span style="color:#fde68a">Verbinding even weg; automatisch opnieuw verbinden…</span>':"")+
+    '</p>';
+  var body="";
+  var isChallenger=st.challenger===playerName;
+  var myWallState=(st.wall||{})[playerName];
+  if(st.paused){
+    body='<p class="phone-note"><strong>Pauze.</strong> Het spel staat stil op het tv-scherm.</p>';
+    if(iAmAdmin||iAmJudge)
+      body+='<div class="phone-actions"><button type="button" class="btn primary" data-phone-resume>Hervat het spel ▶</button></div>';
+  }
+  else if(st.phase==="lobby"){
+    body='<p class="phone-note">'+(st.quizReady
+      ?"De vragen zijn geladen. De beheerder start het spel op het tv-scherm."
+      :"Er zijn nog geen vragen geladen op het tv-scherm.")+'</p>';
+  }
+  else if(st.phase==="draw"){
+    body='<p class="phone-note">'+(isChallenger
+      ?"<strong>Jij bent de hoofdspeler!</strong> Je speelt in je eigen thema tegen de hele muur. Antwoord straks hardop."
+      :"De hoofdspeler is <strong>"+esc(st.challenger)+"</strong>. Jij staat aan de muur en antwoordt geheim op deze telefoon.")+'</p>';
+    if(iAmJudge) body+=advanceBtnHTML("Start de eerste vraag ▶");
+  }
+  else if(st.phase==="question"&&st.q){
+    if(isChallenger){
+      body='<p class="phone-note"><strong>De groep antwoordt nu geheim.</strong> '+
+        'Kijk naar het tv-scherm, denk na en antwoord daarna hardop.</p>';
+    }else if(myWallState!=="in"){
+      body='<p class="phone-note">Je bent afgevallen in deze beurt en kijkt mee. '+
+        'Bij de volgende hoofdspeler sta je weer aan de muur.</p>';
+    }else if((st.answered||[]).indexOf(playerName)>=0||playerPicked!=null){
+      body='<p class="phone-note"><strong>Antwoord vastgelegd.</strong> '+
+        'Niemand ziet wat je koos. Wachten op de rest van de muur…</p>';
+    }else{
+      body='<p class="phone-note"><strong>Vraag '+st.qNum+'</strong> · antwoord geheim, '+
+        'niemand ziet je keuze.</p><p style="font-weight:700;font-size:1.12rem">'+esc(st.q.vraag)+'</p>'+
+        st.q.opties.map(function(opt,i){
+          return '<button type="button" class="opt-btn" data-phone-answer="'+i+'">'+
+            '<span class="letter">'+LETTERS[i]+'</span><span>'+esc(opt)+'</span></button>';
+        }).join("");
+    }
+    if(iAmJudge) body+=advanceBtnHTML("Sluit de groep af ▶");
+  }
+  else if(st.phase==="challenger"&&st.q){
+    if(st.challengerAnswer!=null){
+      body='<p class="phone-note"><strong>'+esc(st.challenger)+'</strong> zei '+
+        LETTERS[st.challengerAnswer]+', '+esc(st.q.opties[st.challengerAnswer])+'.</p>';
+      if(iAmJudge) body+=advanceBtnHTML("Toon de uitslag ▶");
+    }else if(isChallenger){
+      body='<p class="phone-note"><strong>Zeg je antwoord hardop.</strong> '+
+        'De jury noteert wat je zegt.</p>';
+    }else if(iAmJudge){
+      body='<p class="phone-note"><strong>Jij bent jury.</strong> Tik aan wat '+
+        esc(st.challenger)+' hardop zei:</p>'+
+        st.q.opties.map(function(opt,i){
+          return '<button type="button" class="opt-btn" data-phone-jury="'+i+'">'+
+            '<span class="letter">'+LETTERS[i]+'</span><span>'+esc(opt)+'</span></button>';
+        }).join("");
+    }else{
+      body='<p class="phone-note">'+esc(st.challenger)+' antwoordt nu hardop. '+
+        'De jury ('+esc(st.judgeName||"beheerder")+') noteert het antwoord.</p>';
+    }
+  }
+  else if(st.phase==="reveal"&&st.q&&st.reveal){
+    var r=st.reveal;
+    var myAnswer=r.answers[playerName];
+    body='<p class="phone-note">'+
+      (isChallenger
+        ?(r.challengerCorrect?"<strong>Juist!</strong> Je blijft hoofdspeler."
+          :"<strong>Fout.</strong> Je beurt is voorbij.")
+        :myWallState==="in"
+          ?"<strong>Je blijft aan de muur!</strong>"
+          :"<strong>Je valt af</strong> in deze beurt.")+
+      ' Het juiste antwoord was '+LETTERS[r.juist]+', '+esc(st.q.opties[r.juist])+'.</p>'+
+      st.q.opties.map(function(opt,i){
+        var cls="opt-btn"+(i===r.juist?" correct":(i===myAnswer?" wrong":""));
+        return '<button type="button" class="'+cls+'" disabled>'+
+          '<span class="letter">'+LETTERS[i]+'</span><span>'+esc(opt)+
+          (i===r.challengerAnswer?' <small>← '+esc(st.challenger)+'</small>':"")+
+          (i===myAnswer&&!isChallenger?' <small>← jij</small>':"")+
+          '</span></button>';
+      }).join("");
+    if(iAmJudge)
+      body+=advanceBtnHTML(!r.challengerCorrect?"Volgende uitdager loten ▶"
+        :st.wallLeft===0?"Naar de winnaar ▶":"Volgende vraag ▶");
+  }
+  else if(st.phase==="run-end"&&st.runEnd){
+    body='<p class="phone-note"><strong>'+esc(st.runEnd.name)+' is af</strong> met '+
+      st.runEnd.eliminated+' uitgeschakelde tegenstanders.</p>';
+    if(iAmJudge) body+=advanceBtnHTML("Loot de volgende uitdager ▶");
+  }
+  else if(st.phase==="winner"){
+    body='<p class="phone-note" style="font-size:1.2rem">🏆 <strong>'+esc(st.winner)+
+      ' wint!</strong></p><p class="phone-note">'+esc(st.winNote||"")+'</p>';
+  }
+  var actions='<div class="phone-actions">';
+  if(!iAmAdmin&&!st.adminName)
+    actions+='<button type="button" class="btn teal" data-phone-admin>Ik ben beheerder</button>';
+  if(iAmAdmin)
+    actions+='<button type="button" class="btn ghost" data-phone-admin-release>Beheerderrol loslaten</button>';
+  if((iAmAdmin||iAmJudge)&&st.phase!=="lobby"&&!st.paused)
+    actions+='<button type="button" class="btn ghost" data-phone-pause>Pauzeer het spel</button>';
+  actions+='<button type="button" class="btn ghost" data-phone-leave>Verlaat spelkamer</button>';
+  actions+='</div>';
+  app.innerHTML=head+body+actions;
+  Array.prototype.forEach.call(app.querySelectorAll("[data-phone-answer]"),function(btn){
+    btn.addEventListener("click",function(){
+      playerPicked=parseInt(btn.getAttribute("data-phone-answer"),10);
+      playerPickedSerial=st.serial;
+      phoneSend({type:"answer",option:playerPicked,serial:st.serial});
+      renderPhone();
+    });
+  });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-phone-jury]"),function(btn){
+    btn.addEventListener("click",function(){
+      phoneSend({type:"jury-choice",option:parseInt(btn.getAttribute("data-phone-jury"),10)});
+    });
+  });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-phone-advance]"),function(btn){
+    btn.addEventListener("click",function(){ phoneSend({type:"advance"}); });
+  });
+  var adminBtn=app.querySelector("[data-phone-admin]");
+  if(adminBtn) adminBtn.addEventListener("click",function(){ phoneSend({type:"admin-claim"}); });
+  var relBtn=app.querySelector("[data-phone-admin-release]");
+  if(relBtn) relBtn.addEventListener("click",function(){ phoneSend({type:"admin-release"}); });
+  var pauseBtn=app.querySelector("[data-phone-pause]");
+  if(pauseBtn) pauseBtn.addEventListener("click",function(){ phoneSend({type:"pause"}); });
+  var resumeBtn=app.querySelector("[data-phone-resume]");
+  if(resumeBtn) resumeBtn.addEventListener("click",function(){ phoneSend({type:"resume"}); });
+  var leaveBtn=app.querySelector("[data-phone-leave]");
+  if(leaveBtn) leaveBtn.addEventListener("click",function(){
+    phoneSend({type:"unclaim"});
+    setTimeout(function(){ disconnectPlayer(false); },250);
+  });
+}
+function advanceBtnHTML(label){
+  return '<div class="phone-actions"><button type="button" class="btn primary" data-phone-advance>'+
+    esc(label)+'</button></div>';
+}
+
+/* ================= setup-bediening ================= */
+$("modeHostBtn").addEventListener("click",showHost);
+$("modeJoinBtn").addEventListener("click",showJoin);
+$("backToHostBtn").addEventListener("click",showHost);
+$("minusBtn").addEventListener("click",function(){
+  if(config.players>MIN_PLAYERS){ config.players--; renderNames(); refreshPrompt(); revalidate(); onRosterChanged(); }
+});
+$("plusBtn").addEventListener("click",function(){
+  if(config.players<MAX_PLAYERS){ config.players++; renderNames(); refreshPrompt(); revalidate(); onRosterChanged(); }
+});
+$("fillVirtualBtn").addEventListener("click",function(){
+  while(config.players<MAX_WITH_VIRTUAL&&realCount()>=MIN_REAL){
+    config.types[config.players]="virtueel";
+    config.players++;
+  }
+  renderNames(); refreshPrompt(); revalidate(); onRosterChanged();
+});
+$("groupSeconds").addEventListener("change",function(){
+  config.groupSeconds=parseInt(this.value,10)||30;
+  renderRulesNote();
+});
+$("qPerTheme").addEventListener("change",function(){
+  config.qPerTheme=parseInt(this.value,10)||20;
+  refreshPrompt(); revalidate();
+});
+$("ageFrom").addEventListener("input",function(){
+  config.ageFrom=Math.max(4,Math.min(99,parseInt(this.value,10)||12));
+  refreshPrompt();
+});
+$("ageTo").addEventListener("input",function(){
+  config.ageTo=Math.max(4,Math.min(99,parseInt(this.value,10)||70));
+  refreshPrompt();
+});
+$("copyPromptBtn").addEventListener("click",function(){
+  var text=$("promptText").value;
+  function done(ok){
+    $("copyFeedback").textContent=ok?"Prompt gekopieerd. Plak hem in je AI-model en laad daarna quiz.json hier op."
+      :"Kopiëren lukte niet; selecteer de prompttekst en kopieer handmatig.";
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ done(true); },function(){ done(false); });
+  }else{
+    $("promptText").select();
+    try{ done(document.execCommand("copy")); }catch(e){ done(false); }
+  }
+});
+$("fileInput").addEventListener("change",function(){
+  var file=this.files&&this.files[0];
+  if(!file) return;
+  file.text().then(function(text){ processQuizText(text,file.name); });
+  this.value="";
+});
+var dropzone=$("dropzone");
+["dragenter","dragover"].forEach(function(ev){
+  dropzone.addEventListener(ev,function(e){ e.preventDefault(); dropzone.classList.add("over"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  dropzone.addEventListener(ev,function(e){ e.preventDefault(); dropzone.classList.remove("over"); });
+});
+dropzone.addEventListener("drop",function(e){
+  var file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(file) file.text().then(function(text){ processQuizText(text,file.name); });
+});
+$("showPaste").addEventListener("change",function(){
+  $("pasteJson").classList.toggle("masked",!this.checked);
+});
+$("processPasteBtn").addEventListener("click",function(){
+  processQuizText($("pasteJson").value,"geplakte JSON");
+});
+$("demoBtn").addEventListener("click",function(){
+  demoSetup();
+  processQuizData(demoQuiz(),"voorbeeld",true);
+});
+$("roomBtn").addEventListener("click",function(){
+  if(hostPeer||hostCreating) closeRoom();
+  else createRoom();
+});
+$("saveFileInput").addEventListener("change",function(){
+  var file=this.files&&this.files[0];
+  if(!file) return;
+  file.text().then(function(text){
+    try{ loadSaveData(JSON.parse(text)); }
+    catch(e){
+      var box=$("saveFeedback");
+      box.className="feedback show err";
+      box.innerHTML="<strong>Bewaarbestand niet geladen:</strong> de JSON kon niet gelezen worden.";
+    }
+  });
+  this.value="";
+});
+$("testSoundBtn").addEventListener("click",function(){
+  soundOn=true; renderSoundBtn();
+  beep(880,.14,"square");
+  speakText("Welkom bij 1 tegen 100. De hoofdspeler speelt in zijn eigen thema tegen de hele groep aan de muur.","presenter");
+});
+$("startBtn").addEventListener("click",function(){
+  if(resumePending&&G){
+    resumePending=false;
+    enterGame();
+    if(G.phase==="draw"&&!G.challenger) drawChallenger();
+    else if(G.phase==="draw") renderGame();
+    speakPresenter("We gaan verder met 1 tegen "+(G.players.length-1)+".");
+    return;
+  }
+  if(hostRoomOpen&&realCount()>0){
+    var namesNow=playerNames();
+    var claimed=namesNow.filter(function(n,i){ return !isVirtualIndex(i)&&hostClaims[n]; }).length;
+    if(!hostStartingWarned&&(claimed<realCount()||!hostAdminName)){
+      hostStartingWarned=true;
+      $("startSummary").innerHTML="<strong>Nog niet iedereen is verbonden</strong> ("+claimed+" van "+
+        realCount()+" echte spelers"+(hostAdminName?", beheerder: "+esc(hostAdminName):", nog geen beheerder")+
+        "). Klik nogmaals op Start om toch te beginnen; wie later verbindt, kan via de QR-code inloggen en meespelen vanaf de volgende vraag.";
+      return;
+    }
+  }
+  startGame();
+});
+$("pauseBtn").addEventListener("click",pauseGame);
+$("fullscreenBtn").addEventListener("click",function(){
+  if(document.fullscreenElement){
+    if(document.exitFullscreen) document.exitFullscreen();
+  }else if(document.documentElement.requestFullscreen){
+    var req=document.documentElement.requestFullscreen();
+    if(req&&req.catch) req.catch(function(){});
+  }
+});
+document.addEventListener("fullscreenchange",function(){
+  $("fullscreenLabel").textContent=document.fullscreenElement?"Verlaat volledig scherm":"Volledig scherm";
+});
+$("quitBtn").addEventListener("click",stopGame);
+$("soundBtn").addEventListener("click",function(){
+  soundOn=!soundOn; renderSoundBtn();
+  if(!soundOn) cancelSpeech();
+});
+document.addEventListener("keydown",function(e){
+  if(!G) return;
+  if(e.target&&(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.target.tagName==="SELECT")) return;
+  if(e.key===" "||e.key==="Enter"){ e.preventDefault(); advance(); }
+  else if(G.phase==="challenger"&&G.challengerAnswer==null){
+    var idx=["1","2","3"].indexOf(e.key);
+    if(idx>=0) recordChallengerAnswer(idx);
+    var li=["a","b","c"].indexOf(e.key.toLowerCase());
+    if(li>=0) recordChallengerAnswer(li);
+  }
+});
+
+/* ================= init ================= */
+renderNames(); refreshPrompt(); renderSoundBtn(); updateStartBar(); updateLobbyUI(); renderPhone();
+try{
+  if("speechSynthesis" in window){
+    speechSynthesis.getVoices();
+    speechSynthesis.onvoiceschanged=function(){ speechSynthesis.getVoices(); };
+  }
+}catch(e){}
+["pointerdown","keydown"].forEach(function(ev){
+  document.addEventListener(ev,function(){
+    try{ if(audioCtx&&audioCtx.state==="suspended") audioCtx.resume(); }catch(e){}
+  },{passive:true});
+});
+try{
+  var joinParams=new URLSearchParams(location.search);
+  var joinCode=(joinParams.get("code")||joinParams.get("meespelen")||"")
+    .toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(joinCode.length===6){ showJoin(); connectAsPlayer(joinCode); }
+  else if(joinParams.has("meespelen")) showJoin();
+}catch(e){}
+</script>
+</body>
+</html>
