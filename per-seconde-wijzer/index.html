@@ -149,6 +149,28 @@
   .feedback:empty{display:none}
   .feedback .ok{color:var(--green);font-weight:700}
   .feedback .err{color:#ffb4ae;font-weight:700}
+  .dropzone.loaded{border-color:var(--green);background:rgba(92,201,138,.07)}
+  /* Groot, onmiskenbaar signaal zodra een JSON (niet) is ingeladen,
+     zoals bij De Slimste Mens. */
+  .load-banner{border:2px solid;border-radius:16px;padding:20px 22px;margin-top:6px}
+  .load-banner.ok-banner{border-color:var(--green);background:rgba(92,201,138,.15);
+    box-shadow:0 0 0 4px rgba(92,201,138,.12),0 14px 34px rgba(0,0,0,.35)}
+  .load-banner.err-banner{border-color:var(--red);background:rgba(224,101,95,.14);
+    box-shadow:0 0 0 4px rgba(224,101,95,.12),0 14px 34px rgba(0,0,0,.35)}
+  .load-title{display:flex;align-items:center;gap:12px;font-size:clamp(1.5rem,4.5vw,2rem);
+    font-weight:800;line-height:1.15;color:#8fe8b2}
+  .err-banner .load-title{color:#ffb4ae}
+  .load-check{flex:0 0 auto;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;
+    background:var(--green);color:#06280f;font-size:1.5rem;font-weight:800}
+  .err-banner .load-check{background:var(--red);color:#330b09}
+  .load-banner p{margin:10px 0 0;color:var(--ink)}
+  .load-banner .load-meta{color:var(--muted)}
+  .load-banner .load-meta strong{color:var(--ink)}
+  .load-counts{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .load-counts span{padding:5px 12px;border:1px solid rgba(92,201,138,.55);border-radius:999px;
+    color:var(--ink);font-weight:600;font-size:.95rem;background:rgba(8,22,49,.55)}
+  .load-banner .load-warn{color:#ffd9a8;font-weight:600}
+  .err-banner .load-warn{color:#ffb4ae}
   .room-box{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center}
   @media(max-width:820px){.room-box{grid-template-columns:1fr;text-align:center;justify-items:center}}
   .room-code{text-align:center}
@@ -614,7 +636,8 @@ var PLUS=5, MINUS=5;
 var config={ players:11, names:[], virtual:[], qPerRound:8,
   startSeconds:60, finaleTarget:10, ageFrom:12, ageTo:70 };
 for(var ci=0;ci<MAX_PLAYERS;ci++){ config.names.push(""); config.virtual.push(""); }
-var loadedQuiz=null, quizSource="";
+var loadedQuiz=null, quizSource="", quizLoadedAt=null,
+    quizLoadInfo={dropped:0, mediaDropped:0, mediaKinds:{}};
 
 function virtualCountUpTo(n){ var c=0;
   for(var i=0;i<Math.min(n,config.virtual.length);i++) if(config.virtual[i]) c++;
@@ -808,6 +831,7 @@ function buildPrompt(){
     difficultyLine,
     "- Elke vraag heeft exact 4 opties en \"juist\" is de index (0, 1, 2 of 3) van het juiste antwoord in de optielijst. Verdeel de juiste antwoorden gelijkmatig over de vier posities, zonder patroon. Gebruik nooit opties als \"alle bovenstaande\" of \"geen van deze\". Opties zijn kort (1 tot 5 woorden of een getal) en onderling duidelijk verschillend; geen twee opties die allebei juist kunnen zijn.",
     "- De vragen worden op de telefoon in eigen tempo gespeeld en moeten dus kort en eenduidig zijn: één zin, geen lange inleiding. Juist levert seconden op en fout kost seconden, dus elke vraag moet ondubbelzinnig juist of fout te beoordelen zijn.",
+    "- Alleen tekstvragen: geen foto's, filmpjes, geluidsfragmenten, links of URL's in de JSON, en geen vragen die naar een foto, filmpje of geluid verwijzen (zoals 'wat zie je op de foto?' of 'welk lied hoor je?'). Het spel toont en speelt geen media, dus elke vraag moet volledig in tekst te beantwoorden zijn. Voeg ook geen extra velden toe naast \"vraag\", \"opties\" en \"juist\".",
     wensen ? "- Thema-suggesties: "+wensen+". Dit zijn alleen richtingaanwijzers, geen thema's: gebruik geen enkele "+
       "suggestie letterlijk als themawoord van een ronde, ook niet in enkelvoud of meervoud of als voor de hand liggend "+
       "synoniem. Wie de suggesties invulde (de beheerder) speelt zelf mee en mag de thema's dus niet kunnen voorspellen. "+
@@ -858,30 +882,80 @@ function normalizeQuestion(q){
   }
   return {vraag:vraag, opties:opties, juist:juist};
 }
+/* Per Seconde Wijzer speelt alleen tekstvragen: foto's, filmpjes en
+   geluidsfragmenten worden nergens getoond of afgespeeld. Controleer
+   daarom bij het inladen of de JSON toch media meebrengt (een extra
+   veld, een link of een vraag die naar media verwijst): zulke vragen
+   zijn zonder die media niet te beantwoorden en worden overgeslagen,
+   met een duidelijke melding in het ingeladen-signaal. */
+var MEDIA_FIELDS={
+  foto:"foto", fotos:"foto", afbeelding:"foto", afbeeldingen:"foto",
+  image:"foto", images:"foto", img:"foto", picture:"foto", thumbnail:"foto",
+  video:"filmpje", videos:"filmpje", filmpje:"filmpje", filmpjes:"filmpje",
+  film:"filmpje", clip:"filmpje", youtube:"filmpje",
+  audio:"geluidsfragment", geluid:"geluidsfragment",
+  geluidsfragment:"geluidsfragment", geluidsfragmenten:"geluidsfragment",
+  fragment:"geluidsfragment", mp3:"geluidsfragment", sound:"geluidsfragment",
+  media:"media", url:"media", link:"media", bron:"media"
+};
+function questionMediaKind(q){
+  if(!q || typeof q!=="object") return "";
+  for(var key in q){
+    if(!Object.prototype.hasOwnProperty.call(q,key)) continue;
+    var kind=MEDIA_FIELDS[String(key).toLowerCase().replace(/[^a-z]/g,"")];
+    if(!kind) continue;
+    var v=q[key];
+    if(v==null) continue;
+    if(typeof v==="string" && !v.trim()) continue;
+    if(Array.isArray(v) && !v.length) continue;
+    return kind;
+  }
+  var vraag=String(q.vraag||q.question||"");
+  var teksten=[vraag].concat(Array.isArray(q.opties||q.options||q.antwoorden)
+    ? (q.opties||q.options||q.antwoorden) : []);
+  for(var i=0;i<teksten.length;i++){
+    var t=String(teksten[i]==null?"":teksten[i]);
+    if(/(https?:\/\/|www\.)\S+/i.test(t)) return "media";
+    if(/\.(jpe?g|png|gif|webp|svg|mp3|wav|ogg|m4a|mp4|webm|mov)\b/i.test(t))
+      return "media";
+  }
+  if(/\b(op|in)\s+(de|het|deze|dit)\s+(foto|afbeelding|filmpje|video|geluidsfragment)\b/i.test(vraag) ||
+     /\bwat hoor je\b/i.test(vraag) ||
+     /\bwelk(e)?\s+(lied|geluid|fragment)\s+hoor je\b/i.test(vraag) ||
+     /\bbeluister\b/i.test(vraag) ||
+     /\bzie je op (de|het|deze|dit)\b/i.test(vraag))
+    return "media";
+  return "";
+}
 function validateQuiz(data){
   if(!data || typeof data!=="object") return {error:"Dit is geen geldige quiz-JSON."};
   var rondesIn=data.rondes||data.rounds;
   if(!Array.isArray(rondesIn) || !rondesIn.length)
     return {error:"Geen rondes gevonden in de JSON. Gebruik de prompt hierboven om vragen te genereren."};
-  var rondes=[], dropped=0;
+  var rondes=[], dropped=0, mediaDropped=0, mediaKinds={};
+  function take(q,list){
+    var kind=questionMediaKind(q);
+    if(kind){ mediaDropped++; mediaKinds[kind]=(mediaKinds[kind]||0)+1; return; }
+    var nq=normalizeQuestion(q);
+    if(nq) list.push(nq); else dropped++;
+  }
   rondesIn.forEach(function(r,idx){
     var vragen=[];
-    (Array.isArray(r.vragen)?r.vragen:[]).forEach(function(q){
-      var nq=normalizeQuestion(q);
-      if(nq) vragen.push(nq); else dropped++;
-    });
+    (Array.isArray(r.vragen)?r.vragen:[]).forEach(function(q){ take(q,vragen); });
     if(vragen.length)
       rondes.push({thema:String(r.thema||("Ronde "+(idx+1))).trim().toUpperCase(), vragen:vragen});
   });
-  if(!rondes.length)
-    return {error:"Geen bruikbare meerkeuzevragen gevonden. Elke vraag heeft een vraagtekst, 4 opties en een \"juist\"-index nodig."};
   var finale=[];
-  (Array.isArray(data.finale)?data.finale:[]).forEach(function(q){
-    var nq=normalizeQuestion(q);
-    if(nq) finale.push(nq); else dropped++;
-  });
+  (Array.isArray(data.finale)?data.finale:[]).forEach(function(q){ take(q,finale); });
+  if(!rondes.length)
+    return {error: mediaDropped
+      ? "Geen bruikbare tekstvragen gevonden: "+mediaDropped+" "+
+        plural(mediaDropped,"vraag verwees","vragen verwezen")+
+        " naar een foto, filmpje of geluidsfragment, en dit spel speelt alleen tekstvragen. "+
+        "Genereer de vragen opnieuw met de prompt hierboven."
+      : "Geen bruikbare meerkeuzevragen gevonden. Elke vraag heeft een vraagtekst, 4 opties en een \"juist\"-index nodig."};
   return {quiz:{titel:String(data.titel||"Per Seconde Wijzer"), rondes:rondes, finale:finale},
-    dropped:dropped};
+    dropped:dropped, mediaDropped:mediaDropped, mediaKinds:mediaKinds};
 }
 function quizWarnings(quiz){
   var warns=[];
@@ -896,17 +970,83 @@ function quizWarnings(quiz){
     warns.push("Weinig finalevragen ("+quiz.finale.length+"): de finale vult zo nodig aan met vragen uit de rondes die nog niet gesteld zijn.");
   return warns;
 }
-function setLoadedQuiz(quiz,source,dropped){
+function loadTimeText(d){
+  if(!d) return "";
+  function pad(n){ return (n<10?"0":"")+n; }
+  return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+}
+function scrollToFeedback(el){
+  if(!el || !el.scrollIntoView) return;
+  var rustig=false;
+  try{ rustig=window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+  try{ el.scrollIntoView({behavior:rustig?"auto":"smooth", block:"center"}); }catch(e){}
+}
+/* Groot groen signaal zodra de JSON echt is ingeladen (zoals bij De
+   Slimste Mens): bron, tijdstip en aantallen per ronde — zonder de
+   thema's te verklappen. */
+function setLoadedQuiz(quiz,source,dropped,mediaDropped,mediaKinds){
+  var isNew = quiz!==loadedQuiz;
   loadedQuiz=quiz; quizSource=source;
+  if(isNew){
+    quizLoadedAt=new Date();
+    quizLoadInfo={dropped:dropped||0, mediaDropped:mediaDropped||0,
+      mediaKinds:mediaKinds||{}};
+  }
+  var info=quizLoadInfo;
   var totalQ=quiz.rondes.reduce(function(s,r){ return s+r.vragen.length; },0);
-  var html="<span class='ok'>Vragen geladen</span> ("+esc(source)+"): "+quiz.rondes.length+" "+
-    plural(quiz.rondes.length,"thema","thema's")+", "+totalQ+" ronde vragen en "+
-    quiz.finale.length+" finalevragen. De thema's blijven verborgen tot het spel start.";
-  if(dropped) html+="<br />"+dropped+" onbruikbare "+plural(dropped,"vraag werd","vragen werden")+
-    " overgeslagen (geen 4 opties of geen geldig juist antwoord).";
-  quizWarnings(quiz).forEach(function(w){ html+="<br />Let op: "+esc(w); });
+  var counts=quiz.rondes.map(function(r,i){
+    return "<span>Ronde "+(i+1)+": "+r.vragen.length+" "+
+      plural(r.vragen.length,"vraag","vragen")+"</span>";
+  }).join("")+"<span>Finale: "+quiz.finale.length+" "+
+    plural(quiz.finale.length,"vraag","vragen")+"</span>";
+  var html="<div class='load-banner ok-banner' role='status'>"+
+    "<div class='load-title'><span class='load-check' aria-hidden='true'>✓</span>"+
+    "Vragen ingeladen!</div>"+
+    "<p class='load-meta'>Bron: <strong>"+esc(source)+"</strong> · ingeladen om "+
+    "<strong>"+loadTimeText(quizLoadedAt)+"</strong> · "+quiz.rondes.length+" "+
+    plural(quiz.rondes.length,"thema","thema's")+" (verborgen tot de ronde start) · "+
+    totalQ+" rondevragen · "+quiz.finale.length+" finalevragen. "+
+    "Alleen tekstvragen, zoals dit spel speelt: geen foto's, filmpjes of geluidsfragmenten nodig.</p>"+
+    "<div class='load-counts' aria-label='Aantal vragen per ronde'>"+counts+"</div>";
+  if(info.mediaDropped){
+    var kinds=Object.keys(info.mediaKinds).map(function(k){
+      return info.mediaKinds[k]+"× "+k; }).join(", ");
+    html+="<p class='load-warn'>Let op — media gecontroleerd: "+info.mediaDropped+" "+
+      plural(info.mediaDropped,"vraag verwees","vragen verwezen")+
+      " naar een foto, filmpje of geluidsfragment ("+esc(kinds)+") en "+
+      plural(info.mediaDropped,"is","zijn")+" overgeslagen, want dit spel toont of speelt "+
+      "geen media. De aantallen hierboven zijn wat er echt meespeelt; genereer zo nodig "+
+      "extra tekstvragen met de prompt hierboven.</p>";
+  }
+  if(info.dropped) html+="<p class='load-warn'>Let op: "+info.dropped+" onbruikbare "+
+    plural(info.dropped,"vraag werd","vragen werden")+
+    " overgeslagen (geen 4 opties of geen geldig juist antwoord).</p>";
+  quizWarnings(quiz).forEach(function(w){
+    html+="<p class='load-warn'>Let op: "+esc(w)+"</p>"; });
+  html+="</div>";
   $("quizFeedback").innerHTML=html;
+  var dz=$("dropzone"); if(dz) dz.classList.add("loaded");
+  if(isNew) scrollToFeedback($("quizFeedback"));
   updateStartBar(); broadcastState();
+}
+/* Even onmiskenbaar rood als het inladen mislukt, inclusief of de
+   eerder ingeladen vragen nog actief blijven. */
+function showQuizLoadError(message){
+  var html="<div class='load-banner err-banner' role='alert'>"+
+    "<div class='load-title'><span class='load-check' aria-hidden='true'>✕</span>"+
+    "Vragen niet ingeladen</div>"+
+    "<p>"+esc(message)+"</p>";
+  if(loadedQuiz)
+    html+="<p class='load-warn'>De eerder ingeladen vragen ("+esc(quizSource)+
+      (quizLoadedAt?", ingeladen om "+loadTimeText(quizLoadedAt):"")+
+      ") blijven actief. Laad een geldig JSON-bestand om ze te vervangen.</p>";
+  else
+    html+="<p class='load-warn'>Er zijn nog geen vragen geladen: het spel kan zo nog niet starten.</p>";
+  html+="</div>";
+  $("quizFeedback").innerHTML=html;
+  var dz=$("dropzone");
+  if(dz && !loadedQuiz) dz.classList.remove("loaded");
+  scrollToFeedback($("quizFeedback"));
 }
 function loadQuizText(text,source){
   var cleaned=String(text||"").trim()
@@ -914,16 +1054,16 @@ function loadQuizText(text,source){
   var data;
   try{ data=JSON.parse(cleaned); }
   catch(e){
-    $("quizFeedback").innerHTML="<span class='err'>Deze JSON kon niet gelezen worden.</span> "+
-      "Laad het bestand dat het AI-model maakte, of plak de volledige JSON zonder extra tekst eromheen.";
+    showQuizLoadError("Deze JSON kon niet gelezen worden. "+
+      "Laad het bestand dat het AI-model maakte, of plak de volledige JSON zonder extra tekst eromheen.");
     return;
   }
   var res=validateQuiz(data);
   if(res.error){
-    $("quizFeedback").innerHTML="<span class='err'>"+esc(res.error)+"</span>";
+    showQuizLoadError(res.error);
     return;
   }
-  setLoadedQuiz(res.quiz,source,res.dropped);
+  setLoadedQuiz(res.quiz,source,res.dropped,res.mediaDropped,res.mediaKinds);
 }
 function updateStartBar(){
   var btn=$("startBtn"); if(!btn) return;
@@ -952,6 +1092,10 @@ function updateStartBar(){
   $("startSummary").innerHTML="<strong>Klaar om te starten:</strong> "+config.players+" spelers, "+
     Math.min(roundsCount(),loadedQuiz.rondes.length)+" "+plural(Math.min(roundsCount(),loadedQuiz.rondes.length),"ronde","rondes")+
     ", iedereen start met "+config.startSeconds+" seconden."+
+    "<br /><strong style='color:var(--green)'>✓ Vragen ingeladen</strong> ("+esc(quizSource)+
+    (quizLoadedAt?", om "+loadTimeText(quizLoadedAt):"")+") — "+
+    loadedQuiz.rondes.reduce(function(s,r){ return s+r.vragen.length; },0)+
+    " rondevragen en "+loadedQuiz.finale.length+" finalevragen."+
     (hostRoomOpen
       ? (missing.length ? "<br />Nog niet verbonden: "+esc(missing.join(", "))+
           " — zij kunnen ook op dit scherm meespelen."
@@ -1878,15 +2022,22 @@ function saveGame(){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
 }
-function loadSaveText(text){
+function showSaveLoadError(message){
+  $("saveFeedback").innerHTML="<div class='load-banner err-banner' role='alert'>"+
+    "<div class='load-title'><span class='load-check' aria-hidden='true'>✕</span>"+
+    "Bewaard spel niet ingeladen</div><p>"+esc(message)+"</p></div>";
+  scrollToFeedback($("saveFeedback"));
+}
+function loadSaveText(text,filename){
   var data;
   try{ data=JSON.parse(String(text||"").trim()); }
   catch(e){
-    $("saveFeedback").innerHTML="<span class='err'>Dit bewaarbestand kon niet gelezen worden.</span>";
+    showSaveLoadError("Dit bewaarbestand kon niet gelezen worden.");
     return;
   }
-  if(!data || data.spel!=="per-seconde-wijzer" || !data.G || !data.G.quiz){
-    $("saveFeedback").innerHTML="<span class='err'>Dit is geen bewaarbestand van Per Seconde Wijzer.</span>";
+  if(!data || data.spel!=="per-seconde-wijzer" || !data.G || !data.G.quiz ||
+     !Array.isArray(data.G.quiz.rondes)){
+    showSaveLoadError("Dit is geen bewaarbestand van Per Seconde Wijzer.");
     return;
   }
   if(data.config){
@@ -1922,11 +2073,25 @@ function loadSaveText(text){
   }
   if((G.prevPhase==="finale"||G.prevPhase==="finale-result") && !G.finale)
     G.prevPhase="finale-intro";
-  loadedQuiz=g.quiz; quizSource="bewaarbestand";
+  loadedQuiz=g.quiz;
+  quizSource="bewaarbestand"+(filename?' "'+filename+'"':"");
+  quizLoadedAt=new Date();
+  quizLoadInfo={dropped:0, mediaDropped:0, mediaKinds:{}};
   resumePending=true;
   renderNames(); renderRules(); refreshPrompt();
-  $("saveFeedback").innerHTML="<span class='ok'>Bewaard spel geladen.</span> "+
-    "Maak een nieuwe spelkamer, laat iedereen opnieuw verbinden en klik daarna op “Hervat het bewaarde spel”.";
+  var saveTotalQ=g.quiz.rondes.reduce(function(sum,r){
+    return sum+((r.vragen||[]).length); },0);
+  $("saveFeedback").innerHTML="<div class='load-banner ok-banner' role='status'>"+
+    "<div class='load-title'><span class='load-check' aria-hidden='true'>✓</span>"+
+    "Bewaard spel ingeladen!</div>"+
+    "<p class='load-meta'>Bron: <strong>"+esc(quizSource)+"</strong> · ingeladen om "+
+    "<strong>"+loadTimeText(quizLoadedAt)+"</strong> · "+
+    (Array.isArray(g.names)?g.names.length:config.players)+" spelers · "+
+    g.quiz.rondes.length+" "+plural(g.quiz.rondes.length,"thema","thema's")+" · "+
+    saveTotalQ+" rondevragen · "+((g.quiz.finale||[]).length)+" finalevragen.</p>"+
+    "<p>Maak een nieuwe spelkamer, laat iedereen opnieuw verbinden en klik daarna op "+
+    "“Hervat het bewaarde spel”.</p></div>";
+  scrollToFeedback($("saveFeedback"));
   updateStartBar(); updateLobbyUI(); broadcastState();
 }
 function resumeSavedGame(){
@@ -2814,7 +2979,7 @@ $("copyPromptBtn").addEventListener("click",function(){
 });
 $("fileInput").addEventListener("change",function(){
   var file=this.files&&this.files[0]; if(!file) return;
-  file.text().then(function(text){ loadQuizText(text,"bestand"); });
+  file.text().then(function(text){ loadQuizText(text,'bestand "'+file.name+'"'); });
   this.value="";
 });
 var dropzone=$("dropzone");
@@ -2826,7 +2991,7 @@ var dropzone=$("dropzone");
 });
 dropzone.addEventListener("drop",function(e){
   var file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
-  if(file) file.text().then(function(text){ loadQuizText(text,"bestand"); });
+  if(file) file.text().then(function(text){ loadQuizText(text,'bestand "'+file.name+'"'); });
 });
 $("showPaste").addEventListener("change",function(){
   $("pasteJson").classList.toggle("masked",!this.checked);
@@ -2842,7 +3007,7 @@ $("roomBtn").addEventListener("click",function(){
 });
 $("saveFileInput").addEventListener("change",function(){
   var file=this.files&&this.files[0]; if(!file) return;
-  file.text().then(loadSaveText);
+  file.text().then(function(text){ loadSaveText(text,file.name); });
   this.value="";
 });
 $("testSoundBtn").addEventListener("click",function(){

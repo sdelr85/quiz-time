@@ -218,6 +218,32 @@
   .feedback.ok{background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.45)}
   .feedback.err{background:rgba(251,113,133,.09);border:1px solid rgba(251,113,133,.5)}
   .feedback ul{margin:8px 0 0;padding-left:20px}
+
+  /* Groot, onmiskenbaar signaal zodra de JSON ingeladen is (zoals in
+     De Slimste Mens): groene banner met vink, pulserend bij het inladen,
+     plus een groene dropzone met de bestandsnaam. */
+  .loaded-banner{display:flex;gap:16px;align-items:flex-start;text-align:left;
+    border:2px solid #4ade80;border-radius:16px;padding:18px 20px;
+    background:linear-gradient(180deg,rgba(74,222,128,.22),rgba(74,222,128,.08));
+    box-shadow:0 0 0 4px rgba(74,222,128,.15),0 14px 34px rgba(0,0,0,.35)}
+  .loaded-banner .check{flex:0 0 auto;width:52px;height:52px;border-radius:50%;
+    display:grid;place-items:center;background:#4ade80;color:#052e16;
+    font-size:1.9rem;font-weight:900;line-height:1}
+  .loaded-banner h3{margin:0 0 4px;font-size:1.45rem;color:#dcfce7}
+  .loaded-banner p{margin:0;color:#f0fdf4}
+  .loaded-banner ul{margin:10px 0 0;padding-left:20px;color:#fde68a}
+  .error-banner{border:2px solid #fb7185;border-radius:16px;padding:18px 20px;
+    background:rgba(251,113,133,.14);color:#ffe4e6;text-align:left}
+  .error-banner h3{margin:0 0 4px;font-size:1.3rem;color:#fecdd3}
+  .error-banner p{margin:0}
+  .error-banner ul{margin:8px 0 0;padding-left:20px}
+  .dropzone.loaded{border-style:solid;border-color:#4ade80;
+    background:rgba(74,222,128,.10)}
+  .dropzone .dz-ok{color:#4ade80;font-weight:900;font-size:1.1rem;margin-bottom:10px}
+  @keyframes loadedPulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.55)}
+    100%{box-shadow:0 0 0 22px rgba(74,222,128,0)}}
+  .loaded-banner.pulse{animation:loadedPulse 1s ease-out 3}
+  @media (prefers-reduced-motion: reduce){.loaded-banner.pulse{animation:none}}
   .feedback .warn{color:#ffe1a1}
   .startbar{
     margin-top:26px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
@@ -1728,24 +1754,81 @@ function validateQuiz(data){
   if(errors.length) return {errors:errors,warnings:warnings,quiz:null};
   return {errors:[],warnings:warnings,quiz:quiz};
 }
-function showFeedback(result,sourceLabel){
+/* Duidelijk inlaadsignaal, zoals in De Slimste Mens: grote groene
+   banner met bestandsnaam en tijdstip, groene dropzone, en bij een
+   verse inlaadbeurt scrollt de banner in beeld en pulseert hij. */
+var quizLoadedAt="";
+function loadedBannerHTML(source,detail,warnings,fresh){
+  return '<div class="loaded-banner'+(fresh?" pulse":"")+'">'+
+    '<div class="check" aria-hidden="true">✓</div><div>'+
+    "<h3>Vragen ingeladen!</h3>"+
+    "<p><strong>"+esc(source||"JSON")+"</strong> is ingelezen"+
+    (quizLoadedAt?" om "+esc(quizLoadedAt):"")+". "+detail+"</p>"+
+    (warnings&&warnings.length
+      ? '<ul>'+warnings.map(function(w){return "<li>"+esc(w)+"</li>";}).join("")+"</ul>"
+      : "")+
+    "</div></div>";
+}
+function errorBannerHTML(detailHTML){
+  return '<div class="error-banner"><h3>✗ Niet ingeladen</h3>'+detailHTML+"</div>";
+}
+function markQuizLoaded(source,fresh){
+  var dz=$("dropzone");
+  if(dz){
+    dz.classList.add("loaded");
+    var ok=dz.querySelector(".dz-ok");
+    if(!ok){
+      ok=document.createElement("div"); ok.className="dz-ok";
+      dz.insertBefore(ok,dz.firstChild);
+    }
+    ok.textContent="✓ Ingeladen: "+(source||"JSON")+
+      " — sleep een ander JSON-bestand hierheen om te vervangen";
+  }
+  if(fresh) scrollToQuizFeedback();
+}
+function markQuizFailed(keepLoaded,fresh){
+  if(!keepLoaded){
+    var dz=$("dropzone");
+    if(dz){
+      dz.classList.remove("loaded");
+      var ok=dz.querySelector(".dz-ok");
+      if(ok) ok.remove();
+    }
+  }
+  if(fresh) scrollToQuizFeedback();
+}
+function scrollToQuizFeedback(){
+  var fb=$("quizFeedback");
+  if(fb && fb.scrollIntoView){
+    var reduced=window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    fb.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+  }
+}
+function stampQuizLoaded(){
+  quizLoadedAt=new Date().toLocaleTimeString("nl-BE",
+    {hour:"2-digit",minute:"2-digit"});
+}
+function showFeedback(result,sourceLabel,fresh){
   var box=$("quizFeedback");
+  box.className="feedback show";
   if(result.errors.length){
-    box.className="feedback show err";
-    box.innerHTML="<strong>Vragen niet geladen:</strong><ul>"+
+    box.innerHTML=errorBannerHTML("<ul>"+
       result.errors.map(function(e){return "<li>"+esc(e)+"</li>";}).join("")+"</ul>"+
-      (result.warnings.length?'<ul>'+result.warnings.map(function(w){return '<li class="warn">'+esc(w)+"</li>";}).join("")+"</ul>":"");
+      (result.warnings.length?"<ul>"+result.warnings.map(function(w){return "<li>"+esc(w)+"</li>";}).join("")+"</ul>":""));
+    markQuizFailed(false,fresh);
   }else{
     var total=0,soorten={};
     result.quiz.themas.forEach(function(t){ total+=t.vragen.length; soorten[t.soort]=(soorten[t.soort]||0)+1; });
     var soortText=Object.keys(soorten).map(function(s){
       return soorten[s]+"× "+soortLabel(s);
     }).join(", ");
-    box.className="feedback show ok";
-    box.innerHTML="<strong>Vragen geladen"+(sourceLabel?" ("+esc(sourceLabel)+")":"")+":</strong> "+
+    box.innerHTML=loadedBannerHTML(sourceLabel,
       result.quiz.themas.length+" thema's, "+total+" vragen ("+esc(soortText)+")."+
       mediaSummaryText(result.quiz)+
-      (result.warnings.length?'<ul>'+result.warnings.map(function(w){return '<li class="warn">'+esc(w)+"</li>";}).join("")+"</ul>":"");
+      " De vragen zelf blijven verborgen tot ze in het spel verschijnen.",
+      result.warnings,fresh);
+    markQuizLoaded(sourceLabel,fresh);
   }
   updateMediaFeedback();
   updateStartBar();
@@ -1754,7 +1837,8 @@ function processQuizData(data,sourceLabel,quietCounts){
   rawQuiz=data; quizSource=sourceLabel||""; quizQuietCounts=!!quietCounts;
   var result=validateQuiz(data);
   loadedQuiz=result.quiz;
-  showFeedback(result,sourceLabel);
+  if(loadedQuiz) stampQuizLoaded();
+  showFeedback(result,sourceLabel,true);
   if(loadedQuiz) resolveQuizMedia(loadedQuiz);
   broadcastState();
 }
@@ -1763,7 +1847,7 @@ function processQuizText(text,sourceLabel){
   try{ data=JSON.parse(String(text||"").replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"")); }
   catch(e){
     loadedQuiz=null; rawQuiz=null;
-    showFeedback({errors:["De JSON kon niet gelezen worden. Controleer of je het volledige bestand oplaadt, of genereer opnieuw met de prompt."],warnings:[],quiz:null},sourceLabel);
+    showFeedback({errors:["De JSON kon niet gelezen worden. Controleer of je het volledige bestand oplaadt, of genereer opnieuw met de prompt."],warnings:[],quiz:null},sourceLabel,true);
     broadcastState(); return;
   }
   processQuizData(data,sourceLabel,false);
@@ -1833,10 +1917,20 @@ function allQuestions(quiz){
   return out;
 }
 function mediaCounts(quiz){
-  var c={foto:0,geluid:0,unresolved:0,failed:0};
+  var c={foto:0,geluid:0,fotoOk:0,geluidOk:0,unresolved:0,failed:0};
   allQuestions(quiz).forEach(function(q){
-    if(hasFoto(q)){ c.foto++; if(!q.foto){ c.unresolved++; if(q.fotoError) c.failed++; } }
-    if(hasAudio(q)){ c.geluid++; if(!q.geluid){ c.unresolved++; if(q.fragmentError) c.failed++; } }
+    if(hasFoto(q)){
+      c.foto++;
+      if(q.foto && q.fotoVerified) c.fotoOk++;
+      else if(!q.foto){ c.unresolved++; if(q.fotoError) c.failed++; }
+      else c.unresolved++;
+    }
+    if(hasAudio(q)){
+      c.geluid++;
+      if(q.geluid && q.geluidVerified) c.geluidOk++;
+      else if(!q.geluid){ c.unresolved++; if(q.fragmentError) c.failed++; }
+      else c.unresolved++;
+    }
   });
   return c;
 }
@@ -2180,6 +2274,25 @@ function itunesFragment(term,country){
     return (best && bestScore>0) ? best.previewUrl : "";
   }).catch(function(){ return ""; });
 }
+/* Alleen een fragment dat echt afspeelbaar is telt als gevonden:
+   metadata laden, net zoals een foto echt moet laden. */
+function verifyAudio(url){
+  return new Promise(function(resolve){
+    if(!url){ resolve(false); return; }
+    var audio=new Audio(), done=false;
+    var timer=setTimeout(function(){ finish(false); },8000);
+    function finish(ok){
+      if(done) return; done=true; clearTimeout(timer);
+      try{ audio.pause(); audio.removeAttribute("src"); audio.load(); }catch(e){}
+      resolve(ok);
+    }
+    audio.preload="metadata";
+    audio.onloadedmetadata=function(){ finish(true); };
+    audio.oncanplay=function(){ finish(true); };
+    audio.onerror=function(){ finish(false); };
+    audio.src=url;
+  });
+}
 function resolveLiedje(q){
   if(q.geluid && q.geluidVerified) return Promise.resolve(true);
   return mediaPromise(q,"liedje",function(){
@@ -2195,7 +2308,13 @@ function resolveLiedje(q){
     if(q.liedje) steps.push(function(){ return itunesFragment(q.liedje,"US"); });
     var chain=Promise.resolve("");
     steps.forEach(function(step){
-      chain=chain.then(function(found){ return found || step(); });
+      chain=chain.then(function(found){
+        if(found) return found;
+        return step().then(function(url){
+          if(!url) return "";
+          return verifyAudio(url).then(function(ok){ return ok?url:""; });
+        });
+      });
     });
     return chain.then(function(url){
       if(url){
@@ -2217,7 +2336,7 @@ function resolveQuizMedia(quiz){
     if(hasAudio(q) && !q.geluidVerified) jobs.push(resolveLiedje(q));
   });
   if(!jobs.length){ updateMediaFeedback(); return; }
-  updateMediaFeedback("Foto's en liedjesfragmenten worden opgezocht via de zoekterm of url uit de JSON…");
+  updateMediaFeedback("Foto's en liedjesfragmenten worden opgezocht en getest (foto moet echt laden, fragment moet echt spelen)…");
   Promise.all(jobs).then(function(){
     if(token!==mediaResolveToken) return;
     updateMediaFeedback(); updateStartBar();
@@ -5134,20 +5253,24 @@ function updateMediaFeedback(busyText){
   if(!busyText&&!c.foto&&!c.geluid){ box.className="feedback"; box.innerHTML=""; return; }
   var parts=[];
   if(busyText) parts.push(busyText);
-  if(c.foto||c.geluid)
-    parts.push("Foto- en geluidsvragen in dit spel: "+c.foto+" "+
-      plural(c.foto,"fotovraag","fotovragen")+" en "+c.geluid+" "+
-      plural(c.geluid,"geluidsvraag","geluidsvragen")+".");
+  if(c.foto||c.geluid){
+    var checked=[];
+    if(c.foto) checked.push(c.fotoOk+" van "+c.foto+" "+
+      plural(c.foto,"foto laadt","foto's laden")+" echt");
+    if(c.geluid) checked.push(c.geluidOk+" van "+c.geluid+" "+
+      plural(c.geluid,"geluidsfragment speelt","geluidsfragmenten spelen")+" echt");
+    parts.push("Gecontroleerd bij het inladen: "+checked.join(" en ")+".");
+  }
   if(c.failed&&!busyText)
     parts.push(c.failed+" "+plural(c.failed,"foto of fragment kon","foto's of fragmenten konden")+
-      " niet gevonden worden via zoekterm, url of antwoord; controleer de internetverbinding. "+
-      "Bij die vraag probeert de pagina het opnieuw.");
+      " niet gevonden of afgespeeld worden via zoekterm, url of antwoord; "+
+      "controleer de internetverbinding. Bij die vraag probeert de pagina het opnieuw.");
   else if(c.unresolved&&!busyText)
-    parts.push("Nog "+c.unresolved+" op te halen via de zoekterm of url uit de JSON.");
+    parts.push("Nog "+c.unresolved+" te controleren via de zoekterm of url uit de JSON.");
   else if((c.foto||c.geluid)&&!busyText)
     parts.push("Alles staat klaar: foto's verschijnen op de tv en fragmenten spelen vanzelf af in het duel.");
   box.className="feedback show "+(c.failed?"err":"ok");
-  box.innerHTML="<strong>Foto's &amp; geluid:</strong> "+esc(parts.join(" "));
+  box.innerHTML="<strong>Foto's &amp; geluid gecontroleerd:</strong> "+esc(parts.join(" "));
 }
 
 /* ================= setup-events ================= */
@@ -5228,7 +5351,7 @@ function readQuizFile(file){
   var reader=new FileReader();
   reader.onload=function(){ processQuizText(String(reader.result||""),file.name); };
   reader.onerror=function(){
-    showFeedback({errors:["Het bestand kon niet gelezen worden. Probeer het opnieuw of plak de JSON."],warnings:[],quiz:null},"");
+    showFeedback({errors:["Het bestand kon niet gelezen worden. Probeer het opnieuw of plak de JSON."],warnings:[],quiz:null},"",true);
   };
   reader.readAsText(file);
 }

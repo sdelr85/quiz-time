@@ -164,12 +164,48 @@
   .dropzone{border:2px dashed var(--line);border-radius:16px;padding:26px 18px;text-align:center;
     color:var(--muted);transition:border-color .15s ease,background .15s ease}
   .dropzone.drag{border-color:var(--ice);background:rgba(56,189,248,.08)}
+  .dropzone.loaded{border-color:rgba(74,222,128,.65);background:rgba(74,222,128,.07)}
   .dropzone strong{color:var(--ink)}
-  .feedback{margin-top:16px;border-radius:14px;padding:15px 18px;display:none}
+  .dropzone .dz-ok{color:var(--green);font-weight:800;font-size:1.08rem}
+  .feedback{margin-top:16px;display:none}
   .feedback.show{display:block}
-  .feedback.ok{background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.45)}
-  .feedback.err{background:rgba(244,63,94,.09);border:1px solid rgba(244,63,94,.5)}
-  .feedback ul{margin:8px 0 0;padding-left:20px}
+  /* Groot, niet te missen signaal zodra de JSON echt is ingelezen,
+     zoals bij De Slimste Mens. */
+  .loaded-banner,.error-banner{display:flex;gap:16px;align-items:flex-start;text-align:left;
+    border-radius:16px;padding:20px}
+  .loaded-banner{background:linear-gradient(180deg,rgba(20,83,45,.85),rgba(6,40,24,.92));
+    border:2px solid var(--green);box-shadow:0 0 34px rgba(74,222,128,.35)}
+  .error-banner{background:linear-gradient(180deg,rgba(76,5,25,.9),rgba(45,4,18,.95));
+    border:2px solid var(--red);box-shadow:0 0 34px rgba(244,63,94,.3)}
+  .loaded-banner .check,.error-banner .check{flex:0 0 auto;width:52px;height:52px;border-radius:50%;
+    display:grid;place-items:center;font-size:1.7rem;font-weight:800}
+  .loaded-banner .check{background:var(--green);color:#052e16}
+  .error-banner .check{background:var(--red);color:#fff}
+  .loaded-banner h3,.error-banner h3{margin:0 0 4px;font-size:1.5rem;line-height:1.15}
+  .loaded-banner h3{color:#d9ffe6}
+  .error-banner h3{color:#ffe4e6}
+  .loaded-banner p,.error-banner p{margin:0;color:var(--ink)}
+  .loaded-banner .counts{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .loaded-banner .counts span{padding:5px 11px;border:1px solid rgba(74,222,128,.6);
+    border-radius:999px;font-weight:700;font-size:.92rem;background:rgba(4,16,44,.45)}
+  .loaded-banner .counts span.short{border-color:var(--red);color:#ffd9d5}
+  .loaded-banner .media-line,.error-banner .media-line{margin-top:12px;font-weight:700}
+  .loaded-banner .media-line .bad{color:#ffb4ae}
+  .loaded-banner .warnline{margin-top:10px;color:#ffd9d5;font-weight:700}
+  .error-banner ul{margin:8px 0 0;padding-left:20px;color:var(--ink)}
+  @keyframes loadedPulse{
+    0%{box-shadow:0 0 0 0 rgba(74,222,128,.55)}
+    100%{box-shadow:0 0 0 22px rgba(74,222,128,0)}
+  }
+  .loaded-banner.pulse{animation:loadedPulse 1s ease-out 3}
+  @media (prefers-reduced-motion:reduce){.loaded-banner.pulse{animation:none}}
+  .q-media{margin-top:4px}
+  .q-media img,.q-media video{max-width:100%;max-height:34dvh;border-radius:14px;
+    border:1px solid var(--line);display:block}
+  .q-media iframe{width:100%;aspect-ratio:16/9;max-height:34dvh;border:0;border-radius:14px}
+  .q-media audio{width:100%}
+  .q-media .media-broken{border:1px solid var(--red);border-radius:12px;padding:12px 14px;
+    color:#ffd9d5;font-weight:700;background:rgba(244,63,94,.09)}
 
   .room-grid{display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:start}
   @media(max-width:640px){.room-grid{grid-template-columns:1fr}}
@@ -463,8 +499,8 @@
         <button type="button" class="btn ghost" id="soundBtn2">Geluid: aan</button>
       </div>
       <div class="dropzone" id="dropzone" style="margin-top:18px">
-        <strong>Sleep vragen.json hierheen</strong> of
-        <label class="btn" style="margin-left:8px">Kies bestand
+        <span id="dropzoneText"><strong>Sleep vragen.json hierheen</strong> of</span>
+        <label class="btn" style="margin-left:8px"><span id="pickFileLabel">Kies bestand</span>
           <input type="file" id="quizFile" accept=".json,application/json" class="sr-only" />
         </label>
         <div class="hint" style="margin-top:8px">Plakken kan ook:
@@ -621,6 +657,12 @@ function renderNames(){
   var problems=configProblems();
   $("configProblem").textContent=problems.join(" ");
   refreshPrompt();updateStartBar();
+  var chip=$("loadedCountChip");
+  if(chip&&loadedQuiz){
+    var need=neededQuestions(config.players),count=loadedQuiz.vragen.length;
+    chip.textContent=count+" vragen"+(count<need?" (ongeveer "+need+" nodig)":"");
+    chip.className=count<need?"short":"";
+  }
 }
 
 /* ================= vragenprompt ================= */
@@ -651,7 +693,9 @@ function buildPrompt(){
     "sport, muziek, film en tv, wetenschap, natuur en dieren, eten en drinken, taal, België en "+
     "Vlaanderen, en dagelijkse dingen. Geen enkele vraag mag twee keer voorkomen, ook niet in "+
     "andere woorden. Vermijd vragen waarvan het antwoord verandert met de tijd (zoals \u201Cwie is "+
-    "nu de premier?\u201D) en vermijd meerkeuzevragen: de speler antwoordt hardop.\n\n"+
+    "nu de premier?\u201D) en vermijd meerkeuzevragen: de speler antwoordt hardop. "+
+    "Dit spel speelt met tekstvragen tegen de klok: voeg geen foto's, filmpjes of "+
+    "geluidsfragmenten toe en verzin geen links of zoektermen voor media.\n\n"+
     "Bij elke vraag geef je ook:\n"+
     "- \"alternatieven\": andere formuleringen die ook juist zijn (bijvoorbeeld met of zonder "+
     "lidwoord, of een synoniem). Mag leeg zijn.\n"+
@@ -673,7 +717,83 @@ function buildPrompt(){
 function refreshPrompt(){var el=$("promptText");if(el)el.value=buildPrompt();}
 
 /* ================= vragen laden ================= */
-var loadedQuiz=null,quizSource="";
+var loadedQuiz=null,quizSource="",quizLoadedAt="";
+var mediaCheck={token:0,total:0,ok:0,fail:0,pending:0,failed:[],counts:null,zoekterm:0};
+
+/* Media in de JSON (foto/filmpje/geluid) wordt niet stil weggegooid:
+   het wordt bewaard, bij het inladen getest op bereikbaarheid en
+   tijdens het spel op het tv-scherm getoond. De prompt vraagt er
+   bewust niet om (tekstspel tegen de klok), maar een lijst die ze
+   toch bevat, komt zo volledig door. */
+var MEDIA_FIELDS=[
+  {type:"foto",keys:["foto","fotoUrl","afbeelding","afbeeldingUrl","image","imageUrl","plaatje","picture"]},
+  {type:"video",keys:["video","videoUrl","filmpje","film","youtube","youtubeId","youtubeUrl"]},
+  {type:"geluid",keys:["geluid","geluidUrl","audio","audioUrl","fragment","mp3","sound","soundUrl"]}
+];
+var MEDIA_ZOEKTERM_KEYS=["fotoZoekterm","videoZoekterm","filmZoekterm","geluidZoekterm",
+  "audioZoekterm","zoekterm","imageSearch","videoSearch"];
+function youtubeIdFrom(value){
+  var s=String(value||"").trim();
+  if(/^[A-Za-z0-9_-]{11}$/.test(s))return s;
+  var m=s.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m?m[1]:"";
+}
+function mediaTypeFromUrl(url,fallback){
+  var clean=String(url).split(/[?#]/)[0].toLowerCase();
+  if(/\.(png|jpe?g|gif|webp|avif|svg)$/.test(clean))return "foto";
+  if(/\.(mp4|webm|mov|m4v)$/.test(clean))return "video";
+  if(/\.(mp3|wav|ogg|m4a|aac|flac)$/.test(clean))return "geluid";
+  return fallback;
+}
+function cleanMediaUrl(url){
+  var s=String(url||"").trim();
+  if(/^https?:\/\//i.test(s))return s;
+  if(/^data:(image|audio|video)\//i.test(s))return s;
+  return "";
+}
+function extractMedia(v){
+  var found=[];
+  function add(type,raw){
+    if(raw==null)return;
+    if(typeof raw==="object")raw=raw.url||raw.src||raw.link||"";
+    var s=String(raw).trim();
+    if(!s)return;
+    var yt=youtubeIdFrom(s);
+    if(yt&&(type==="video"||/youtube|youtu\.be/.test(s))){
+      found.push({type:"video",url:"https://www.youtube.com/watch?v="+yt,youtubeId:yt});
+      return;
+    }
+    var url=cleanMediaUrl(s);
+    if(url)found.push({type:mediaTypeFromUrl(url,type),url:url});
+    else found.push({type:type,url:"",invalid:s});
+  }
+  MEDIA_FIELDS.forEach(function(group){
+    group.keys.forEach(function(key){add(group.type,v[key]);});
+  });
+  if(v.media!=null){
+    var list=Array.isArray(v.media)?v.media:[v.media];
+    list.forEach(function(m){
+      if(m&&typeof m==="object"){
+        var t=String(m.type||m.soort||"").toLowerCase();
+        add(t.indexOf("video")>=0||t.indexOf("film")>=0?"video":
+            t.indexOf("audio")>=0||t.indexOf("geluid")>=0?"geluid":"foto",m);
+      }else add("foto",m);
+    });
+  }
+  if(v.mediaUrl)add(String(v.mediaType||"foto"),v.mediaUrl);
+  /* Dubbele verwijzingen naar hetzelfde bestand maar één keer tellen. */
+  var seen={},out=[];
+  found.forEach(function(m){
+    var key=m.type+"|"+(m.url||m.invalid);
+    if(!seen[key]){seen[key]=1;out.push(m);}
+  });
+  return out;
+}
+function hasMediaZoekterm(v){
+  return MEDIA_ZOEKTERM_KEYS.some(function(k){
+    return typeof v[k]==="string"&&v[k].trim();
+  });
+}
 function cleanQuestion(v){
   if(!v||typeof v!=="object")return null;
   var vraag=String(v.vraag||v.question||"").trim();
@@ -685,7 +805,9 @@ function cleanQuestion(v){
   }
   return {vraag:vraag,antwoord:antwoord,
     alternatieven:strList(v.alternatieven||v.alternatives),
-    verkeerd:strList(v.verkeerd||v.wrong)};
+    verkeerd:strList(v.verkeerd||v.wrong),
+    media:extractMedia(v),
+    mediaZoekterm:hasMediaZoekterm(v)};
 }
 function validateQuiz(data){
   var errors=[],warnings=[];
@@ -712,28 +834,167 @@ function validateQuiz(data){
   if(noWrong&&virtualCount()>0)
     warnings.push(noWrong+" vragen hebben geen foute antwoorden voor virtuele spelers; "+
       "die zeggen dan \u201Cpas\u201D als ze het niet weten.");
+  var zoektermOnly=vragen.filter(function(q){
+    return q.mediaZoekterm&&!q.media.some(function(m){return m.url;});
+  }).length;
+  if(zoektermOnly)
+    warnings.push(zoektermOnly+" vraag/vragen hebben alleen een zoekterm voor een foto, "+
+      "filmpje of geluid, maar geen bestand dat getoond kan worden.");
+  var invalidMedia=0;
+  vragen.forEach(function(q){
+    q.media.forEach(function(m){if(!m.url)invalidMedia++;});
+  });
+  if(invalidMedia)
+    warnings.push(invalidMedia+" media-verwijzing(en) zijn geen geldige link en worden niet getoond.");
   return {errors:errors,warnings:warnings,
     quiz:errors.length?null:{titel:String(data.titel||"Algemene kennis"),vragen:vragen}};
 }
+
+/* ---------- media echt testen op bereikbaarheid ---------- */
+function testMediaItem(m){
+  return new Promise(function(resolve){
+    var done=false;
+    function finish(ok){if(!done){done=true;resolve(ok);}}
+    setTimeout(function(){finish(false);},8000);
+    try{
+      if(m.youtubeId){
+        var thumb=new Image();
+        thumb.onload=function(){finish(thumb.naturalWidth>120);};
+        thumb.onerror=function(){finish(false);};
+        thumb.src="https://i.ytimg.com/vi/"+m.youtubeId+"/hqdefault.jpg";
+      }else if(m.type==="foto"){
+        var img=new Image();
+        img.onload=function(){finish(true);};
+        img.onerror=function(){finish(false);};
+        img.src=m.url;
+      }else{
+        var el=document.createElement(m.type==="video"?"video":"audio");
+        el.preload="metadata";
+        el.onloadedmetadata=function(){finish(true);};
+        el.oncanplay=function(){finish(true);};
+        el.onerror=function(){finish(false);};
+        el.src=m.url;
+        if(el.load)el.load();
+      }
+    }catch(e){finish(false);}
+  });
+}
+function mediaCounts(quiz){
+  var counts={foto:0,video:0,geluid:0};
+  quiz.vragen.forEach(function(q){
+    (q.media||[]).forEach(function(m){if(m.url)counts[m.type]++;});
+  });
+  return counts;
+}
+function startMediaCheck(quiz){
+  var token=++mediaCheck.token;
+  var items=[];
+  quiz.vragen.forEach(function(q,qi){
+    (q.media||[]).forEach(function(m){
+      if(m.url)items.push({q:q,index:qi+1,media:m});
+    });
+  });
+  mediaCheck={token:token,total:items.length,ok:0,fail:0,pending:items.length,
+    failed:[],counts:mediaCounts(quiz),
+    zoekterm:quiz.vragen.filter(function(q){return q.mediaZoekterm;}).length};
+  updateMediaLine();
+  var next=0,running=0;
+  function pump(){
+    while(running<4&&next<items.length){
+      (function(item){
+        running++;
+        testMediaItem(item.media).then(function(ok){
+          if(mediaCheck.token!==token)return;
+          item.media.ok=ok;
+          mediaCheck.pending--;
+          if(ok)mediaCheck.ok++;
+          else{mediaCheck.fail++;mediaCheck.failed.push(item.index);}
+          running--;updateMediaLine();pump();
+        });
+      })(items[next++]);
+    }
+  }
+  pump();
+}
+function mediaLabel(type,n){
+  if(type==="foto")return n+(n===1?" foto":" foto's");
+  if(type==="video")return n+(n===1?" filmpje":" filmpjes");
+  return n+(n===1?" geluidsfragment":" geluidsfragmenten");
+}
+function mediaCheckHTML(){
+  var c=mediaCheck.counts;
+  if(!c||mediaCheck.total===0)
+    return "Media gecontroleerd: geen foto's, filmpjes of geluidsfragmenten in deze lijst — "+
+      "dit spel speelt met tekstvragen, dus er ontbreekt niets.";
+  var parts=["foto","video","geluid"].filter(function(t){return c[t]>0;})
+    .map(function(t){return mediaLabel(t,c[t]);}).join(", ");
+  if(mediaCheck.pending>0)
+    return "Media wordt gecontroleerd: "+parts+" — nog "+mediaCheck.pending+
+      " van "+mediaCheck.total+" te testen op bereikbaarheid…";
+  if(mediaCheck.fail===0)
+    return "✓ Media gecontroleerd: "+parts+" — alle "+mediaCheck.total+
+      " bereikbaar en klaar om te tonen.";
+  var failed=mediaCheck.failed.slice().sort(function(a,b){return a-b;});
+  return "Media gecontroleerd: "+parts+" — "+mediaCheck.ok+" van "+mediaCheck.total+
+    ' bereikbaar. <span class="bad">✗ Niet bereikbaar bij vraag '+
+    esc(failed.join(", "))+": die media wordt tijdens het spel als ontbrekend gemeld.</span>";
+}
+function updateMediaLine(){
+  var el=$("mediaCheckLine");
+  if(el)el.innerHTML=mediaCheckHTML();
+}
+
+/* ---------- groot ingeladen-signaal ---------- */
 function showFeedback(result,sourceLabel){
   var el=$("quizFeedback");
   if(result.errors&&result.errors.length){
-    el.className="feedback show err";
-    el.innerHTML="<strong>Dat lukte niet.</strong><ul>"+
-      result.errors.map(function(e){return "<li>"+esc(e)+"</li>";}).join("")+"</ul>";
+    el.className="feedback show";
+    el.innerHTML='<div class="error-banner"><div class="check" aria-hidden="true">✗</div><div>'+
+      "<h3>Niet ingeladen</h3>"+
+      "<p><strong>"+esc(sourceLabel)+"</strong> kon niet als vragenlijst gelezen worden:"+
+      (loadedQuiz?" De eerder ingeladen vragen ("+esc(quizSource)+
+        ") blijven geladen en klaar om te spelen.":"")+"</p>"+
+      "<ul>"+result.errors.map(function(e){return "<li>"+esc(e)+"</li>";}).join("")+"</ul>"+
+      "</div></div>";
+    el.scrollIntoView({behavior:"smooth",block:"center"});
     return;
   }
-  el.className="feedback show ok";
-  el.innerHTML="<strong>"+esc(sourceLabel)+": "+result.quiz.vragen.length+
-    " vragen klaar.</strong>"+
-    (result.warnings.length?"<ul>"+result.warnings.map(function(w){
-      return "<li>"+esc(w)+"</li>";}).join("")+"</ul>":"");
+  var need=neededQuestions(config.players),count=result.quiz.vragen.length;
+  el.className="feedback show";
+  el.innerHTML='<div class="loaded-banner pulse"><div class="check" aria-hidden="true">✓</div><div>'+
+    "<h3>Vragen ingeladen!</h3>"+
+    "<p><strong>"+esc(sourceLabel)+"</strong> is ingelezen"+
+    (quizLoadedAt?" om "+esc(quizLoadedAt):"")+
+    " — klaar om te starten. De vragen zelf blijven verborgen, ook voor de beheerder.</p>"+
+    '<div class="counts"><span id="loadedCountChip" class="'+(count<need?"short":"")+'">'+
+      count+" vragen"+(count<need?" (ongeveer "+need+" nodig)":"")+"</span>"+
+    "<span>"+config.players+" spelers</span></div>"+
+    '<p class="media-line" id="mediaCheckLine">'+mediaCheckHTML()+"</p>"+
+    (result.warnings.length?'<p class="warnline">Let op: '+
+      esc(result.warnings.join(" "))+"</p>":"")+
+    "</div></div>";
+  var dz=$("dropzone");
+  if(dz)dz.classList.add("loaded");
+  var dzText=$("dropzoneText");
+  if(dzText)dzText.innerHTML='<span class="dz-ok">✓ Ingeladen: '+esc(sourceLabel)+"</span>"+
+    "<br />Sleep een ander JSON-bestand hierheen om te vervangen, of";
+  var pick=$("pickFileLabel");
+  if(pick)pick.textContent="Kies een ander vragenbestand";
+  if(typeof sndGood==="function")sndGood();
+  var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+}
+function setLoadedQuiz(quiz,sourceLabel,warnings){
+  loadedQuiz=quiz;quizSource=sourceLabel;
+  quizLoadedAt=new Date().toLocaleTimeString("nl-BE",{hour:"2-digit",minute:"2-digit"});
+  startMediaCheck(quiz);
+  showFeedback({errors:[],warnings:warnings||[],quiz:quiz},sourceLabel);
+  updateStartBar();broadcastState();
 }
 function processQuizData(data,sourceLabel){
   var result=validateQuiz(data);
-  if(result.quiz){loadedQuiz=result.quiz;quizSource=sourceLabel;}
-  showFeedback(result,sourceLabel);
-  updateStartBar();broadcastState();
+  if(result.quiz)setLoadedQuiz(result.quiz,sourceLabel,result.warnings);
+  else{showFeedback(result,sourceLabel);updateStartBar();broadcastState();}
 }
 function processQuizText(text,sourceLabel){
   var data=null;
@@ -854,7 +1115,6 @@ function exampleQuiz(){
   })};
 }
 function loadExample(){
-  loadedQuiz=exampleQuiz();quizSource="Voorbeeldquiz";
   if(config.names.every(function(n){return !n.trim();})){
     config.players=6;
     config.names=["Emma","Noah","Lotte","Finn","Robo-Rita","Slimme Sam"];
@@ -863,8 +1123,7 @@ function loadExample(){
     while(config.names.length<MAX_PLAYERS){config.names.push("");config.types.push("echt");config.skills.push("gemiddeld");}
     renderNames();
   }
-  showFeedback({errors:[],warnings:[],quiz:loadedQuiz},"Voorbeeldquiz");
-  updateStartBar();broadcastState();
+  setLoadedQuiz(exampleQuiz(),"Voorbeeldquiz",[]);
 }
 
 /* ================= geluid en stem ================= */
@@ -1649,6 +1908,27 @@ function finalScoreHTML(){
     '<div><div class="fname">'+esc(b)+'</div><div class="fscore">'+
       playerByName(b).finalScore+'</div><div class="fdots">'+dots(b)+'</div></div></div>';
 }
+function questionMediaHTML(q){
+  if(!q||!q.media||!q.media.length)return "";
+  return q.media.map(function(m){
+    if(!m.url||m.ok===false)
+      return '<div class="q-media"><div class="media-broken">✗ '+
+        (m.type==="foto"?"De foto":m.type==="video"?"Het filmpje":"Het geluidsfragment")+
+        " bij deze vraag is niet bereikbaar.</div></div>";
+    if(m.type==="foto")
+      return '<div class="q-media"><img src="'+esc(m.url)+
+        '" alt="Foto bij de vraag" data-media-fallback="foto" /></div>';
+    if(m.type==="video"&&m.youtubeId)
+      return '<div class="q-media"><iframe src="https://www.youtube-nocookie.com/embed/'+
+        esc(m.youtubeId)+'" title="Filmpje bij de vraag" allowfullscreen '+
+        'referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+    if(m.type==="video")
+      return '<div class="q-media"><video src="'+esc(m.url)+
+        '" controls playsinline preload="metadata" data-media-fallback="video"></video></div>';
+    return '<div class="q-media"><audio src="'+esc(m.url)+
+      '" controls preload="metadata" data-media-fallback="geluid"></audio></div>';
+  }).join("");
+}
 function sideHTML(){
   var judge=judgeName(),html="";
   if(!G.inFinale)html+=ladderHTML();
@@ -1682,7 +1962,8 @@ function sideHTML(){
   else if(G.phase==="question"||G.phase==="finale-question"){
     html+='<div class="turn-line">Aan de beurt: <strong>'+esc(G.current)+"</strong>"+
       (judge?' · jury: <strong>'+esc(judge)+"</strong>":"")+"</div>"+
-      '<div class="question">'+esc(G.question.vraag)+"</div>";
+      '<div class="question">'+esc(G.question.vraag)+"</div>"+
+      questionMediaHTML(G.question);
     if(isVirtualPlayer(G.current)){
       html+=G.virtualAnswer
         ? '<div class="given-box"><span class="lbl">'+esc(G.current)+
@@ -1838,6 +2119,14 @@ function renderGame(){
   var pq=$("pauseQr");
   if(pq)drawQrInto(pq,joinUrlWithCode());
   bindStageButtons();
+  $("stage").querySelectorAll("[data-media-fallback]").forEach(function(el){
+    el.addEventListener("error",function(){
+      var kind=el.getAttribute("data-media-fallback");
+      var label=kind==="foto"?"De foto":kind==="video"?"Het filmpje":"Het geluidsfragment";
+      el.outerHTML='<div class="media-broken">✗ '+label+
+        " bij deze vraag kon niet geladen worden.</div>";
+    },true);
+  });
 }
 function bindStageButtons(){
   $("stage").querySelectorAll("[data-act]").forEach(function(el){
@@ -2250,7 +2539,8 @@ function updateStartBar(){
   }
   var real=playerNames().filter(function(n,i){return !isVirtualIndex(i);});
   var missing=real.filter(function(n){return !hostClaims[n];});
-  var base="<strong>"+config.players+" spelers</strong> · "+loadedQuiz.vragen.length+
+  var base="<strong>✓ Vragen ingeladen</strong> ("+esc(quizSource)+") · "+
+    config.players+" spelers · "+loadedQuiz.vragen.length+
     " vragen · pot begint op 0";
   if(hostRoomOpen&&missing.length){
     info.innerHTML=base+"<br />Nog niet verbonden: "+esc(missing.join(", "))+
@@ -2744,7 +3034,10 @@ function init(){
   });
   $("quizFile").addEventListener("change",function(){
     var file=this.files&&this.files[0];if(!file)return;
-    file.text().then(function(text){processQuizText(text,file.name);});
+    file.text().then(function(text){processQuizText(text,file.name);})
+      .catch(function(){
+        showFeedback({errors:["Dit bestand kon niet gelezen worden. Probeer het opnieuw."]},file.name);
+      });
     this.value="";
   });
   var dz=$("dropzone");
@@ -2756,7 +3049,10 @@ function init(){
   });
   dz.addEventListener("drop",function(e){
     var file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
-    if(file)file.text().then(function(text){processQuizText(text,file.name);});
+    if(file)file.text().then(function(text){processQuizText(text,file.name);})
+      .catch(function(){
+        showFeedback({errors:["Dit bestand kon niet gelezen worden. Probeer het opnieuw."]},file.name);
+      });
   });
   $("pasteToggle").addEventListener("click",function(){
     var w=$("pasteWrap");

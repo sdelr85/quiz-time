@@ -4,15 +4,15 @@ Multiplayer quiz in de stijl van De Slimste Mens, voor maximaal 12 spelers. Iede
 
 ## Verloop
 - Altijd eerst 3-6-9: iedereen kan drukken, snelste antwoordt, 10 seconden per juist antwoord en 30 bonus bij vraag 3, 6, 9 en 12, niemand valt af
-- Middenrondes naar keuze als afvalronde of extra ronde zonder afvaller: De Lijst, Samengestelde woorden (10 aanvaarde woorden, 5 vinden), Verbind de duo's (5 duo's), Geluidsfragment, Waar ben ik (4 foto's, stad zeggen), Wat zit erin (4 hoofdingrediënten), Krantenkop (Vlaams, cruciaal woord ontbreekt)
+- Middenrondes naar keuze als afvalronde of extra ronde zonder afvaller: De Lijst, Samengestelde woorden (10 aanvaarde woorden, 5 vinden), Verbind de duo's (5 duo's), Geluidsfragment (titel, artiest, jaartal met 2 gokken, nationaliteit), Waar ben ik (4 foto's, stad zeggen), Wat zit erin (4 hoofdingrediënten), Krantenkop (Vlaams, cruciaal woord ontbreekt)
 - Vanaf ronde 2 krijgt elke speler een eigen vraag met deelantwoorden, alleen seconden winnen terwijl de klok afloopt, aanvullen door de laagste score
-- Einde altijd: Puzzel met 5 spelers, Foto-ronde met 4, Collectief Geheugen met 3, Finale met 2
+- Einde altijd: Puzzel met 5 spelers, Foto-ronde met 4 (10 foto's met een subtiele link), Collectief Geheugen met 3 (filmpje kijken, 5 trefwoorden), Finale met 2 (laagste score begint elke vraag)
 - Het aantal afvalrondes in het midden is spelers min 5
 
 ## Kenmerken
 - Aanvullen met virtuele spelers tot maximaal 6 (altijd minstens 2 echte spelers)
 - Telefoons via QR-code en spelcode, beheerder speelt mee en is jury, met vervanger tijdens zijn eigen vraag of aanvullen
-- Vragen genereren via kopieerbare AI-prompt, voorbeeldquiz ingebouwd
+- Vragen genereren via kopieerbare AI-prompt, voorbeeldquiz ingebouwd; bij het inladen worden foto's, geluidsfragmenten en filmpjes echt gecontroleerd
 
 ## Starten
 Open `index.html` op tv of laptop, stel spelers en rondes in, laad vragen of gebruik de voorbeeldquiz, maak een spelkamer en laat spelers de QR-code scannen.
