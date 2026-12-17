@@ -1,0 +1,14 @@
+# The Floor
+
+Multiplayer quiz in de stijl van The Floor. Elke speler kiest een eigen thema, de vloer heeft evenveel vakken als spelers. Wie geloot wordt daagt een buur uit in diens thema; winnaar neemt alle vakken over, tot één speler de hele vloer bezit.
+
+## Kenmerken
+- 2 tot 20 spelers, aanvullen met virtuele spelers tot maximaal 6 (altijd minstens 2 echte spelers)
+- Loting bevoordeelt spelers met 1 vak, alleen buren uitdagen
+- Duelklokken (standaard 45 seconden), fout en pas kosten elk 3 seconden
+- Foto's als standaard vraagsoort, opbouwend van eenvoudig naar moeilijk
+- Telefoons via QR-code en spelcode, beheerder ziet het antwoord en beoordeelt
+- Vragen genereren via kopieerbare AI-prompt (JSON, neutrale naam floor.json), voorbeeldquiz ingebouwd
+
+## Starten
+Open `index.html` op tv of laptop, geef namen en thema's in, laad vragen of gebruik de voorbeeldquiz, maak een spelkamer en laat spelers de QR-code scannen.
