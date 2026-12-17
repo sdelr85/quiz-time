@@ -224,11 +224,15 @@
     border-color:var(--green);color:#06280f;opacity:1}
   .buzzer.lost{background:radial-gradient(circle at 50% 32%, #ffb0a8 0%, var(--red) 60%, var(--red-deep) 100%);
     border-color:var(--red);color:#2c0705;opacity:1}
-  .jury-grid{display:grid;gap:10px;margin-top:12px}
-  .jury-grid button{display:flex;justify-content:space-between;gap:12px;align-items:center;
-    text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);
-    background:#10235c;color:var(--ink);font-weight:700;min-height:56px}
-  .jury-grid button small{display:block;color:var(--faint);font-weight:600}
+  /* Jury-antwoorden compact in 2 kolommen, zodat ze (ook De Lijst met
+     10 antwoorden) op één telefoonscherm passen zonder scrollen. */
+  .jury-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+  .jury-grid button{display:flex;justify-content:space-between;gap:8px;align-items:center;
+    text-align:left;padding:8px 11px;border-radius:11px;border:1px solid var(--line);
+    background:#10235c;color:var(--ink);font-weight:700;min-height:46px;
+    font-size:.96rem;line-height:1.25;min-width:0}
+  .jury-grid button>span:first-child{min-width:0;overflow-wrap:anywhere}
+  .jury-grid button small{display:block;color:var(--faint);font-weight:600;font-size:.8rem}
   .jury-grid button.found{background:rgba(92,201,138,.18);border-color:var(--green)}
   .jury-grid button .pts{color:var(--gold-soft);font-weight:900;white-space:nowrap}
   .jury-answer{font-size:1.5rem;line-height:1.35;margin:10px 0}
@@ -312,8 +316,39 @@
   .headlines .blank{color:var(--gold-soft);border-bottom:3px solid var(--gold);padding:0 14px}
   .headlines div.found{border-color:var(--green)}
   .headlines .ans{color:var(--green);font-weight:900}
+  /* Samengestelde woorden: basiswoord groot, 5 vakjes voor de
+     gevonden woorden (de jurylijst telt 10 aanvaarde woorden). */
+  .basiswoord{font-family:"Archivo Black","Archivo",sans-serif;
+    font-size:clamp(2.6rem,9vh,4.6rem);line-height:1.05;text-transform:uppercase;
+    color:var(--gold-soft);text-shadow:0 0 30px rgba(245,185,33,.35);margin:4px 0 2px}
+  .basiswoord .plus{color:var(--cyan)}
+  .samen-slots{max-width:1080px}
+  .samen-slots .slot{flex:1 1 175px;max-width:205px;font-size:1rem;
+    overflow-wrap:anywhere}
+  .jury-grid button:disabled{opacity:.45;cursor:not-allowed}
   .stage-photo{max-width:min(860px,94vw);max-height:46vh;border-radius:18px;
     border:2px solid var(--line);object-fit:contain;background:#fff}
+  /* Waar ben ik: alle 4 foto's meteen samen op één scherm (2x2). */
+  .photo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;
+    max-width:980px;margin:12px auto}
+  .photo-grid figure{margin:0;position:relative;border:2px solid var(--gold);
+    border-radius:16px;overflow:hidden;background:#fff;min-height:120px}
+  .photo-grid figure.found{border-color:var(--green)}
+  .photo-grid img{display:block;width:100%;height:min(27vh,260px);object-fit:cover}
+  .photo-grid figure.found img{opacity:.55}
+  .photo-grid .num{position:absolute;top:8px;left:8px;z-index:2;width:34px;height:34px;
+    display:grid;place-items:center;border-radius:50%;background:rgba(4,8,26,.85);
+    color:var(--gold-soft);font-weight:900;border:2px solid var(--gold)}
+  .photo-grid figcaption{position:absolute;left:0;right:0;bottom:0;padding:8px 12px;
+    background:rgba(4,8,26,.88);color:var(--ink);font-weight:800;text-align:left}
+  .photo-grid figcaption small{color:var(--green);font-weight:700}
+  .photo-grid .photo-missing{display:grid;place-items:center;height:min(27vh,260px);
+    padding:18px;color:#334;background:#e8ecf7;font-weight:700;text-align:center}
+  @media(max-width:640px){
+    .photo-grid{gap:8px}
+    .photo-grid img,.photo-grid .photo-missing{height:19vh;min-height:104px}
+    .jury-grid button{font-size:.9rem;padding:7px 9px}
+  }
   .photo-fallback{border:2px dashed var(--line);border-radius:18px;padding:34px 26px;
     color:var(--muted);max-width:640px;margin:10px auto}
   .saying{font-size:clamp(1.2rem,3.4vh,1.7rem);font-weight:800;color:var(--gold-soft);min-height:1.4em}
@@ -323,9 +358,10 @@
   .rejoin-bar p{margin:4px 0;font-size:1rem}
   .rejoin-status{font-weight:700;color:#ffb4ae}
   .rejoin-status.ok{color:var(--green)}
-  .jury-panel{max-width:860px;width:100%;text-align:left;margin-top:16px;
-    border:1px solid rgba(92,201,138,.55);border-radius:16px;padding:18px 20px;
+  .jury-panel{max-width:980px;width:100%;text-align:left;margin-top:14px;
+    border:1px solid rgba(92,201,138,.55);border-radius:16px;padding:14px 16px;
     background:rgba(6,20,16,.88)}
+  .jury-panel .jury-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
   .jury-panel h3{margin:0 0 6px;color:var(--green)}
   .jury-panel p{margin:0 0 10px;font-size:1rem}
   .buzz-row{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:16px}
@@ -441,9 +477,14 @@
     </div>
     <h3 style="margin:26px 0 4px">Middenrondes kiezen</h3>
     <p class="sub" style="margin-bottom:6px">Altijd eerst 3-6-9 (niemand valt af) en aan het einde
-       Puzzel met 5 spelers, Foto-ronde met 4, Collectief Geheugen met 3 en de Finale met 2.
-       Kies hieronder welke middenrondes afvalrondes zijn en welke extra rondes zonder afvaller
-       (die komen tussen 3-6-9 en de afvalrondes in; seconden tellen gewoon mee).</p>
+       altijd Puzzel, Foto-ronde, Collectief Geheugen en de Finale. Met genoeg spelers zijn dat
+       afvalrondes (Puzzel met 5, Foto met 4, Collectief Geheugen met 3, Finale met 2); speel je
+       met minder spelers — ook met 2 — dan speel je die eindrondes als extra rondes zonder
+       afvaller, zodat ze nooit worden overgeslagen. De middenrondes worden altijd in
+       deze volgorde gespeeld: De Lijst, Samengestelde woorden, Verbind de duo's,
+       Geluidsfragment, Waar ben ik?, Wat zit erin? en Krantenkop. Kies hieronder per ronde of ze een
+       afvalronde is, een extra ronde zonder afvaller (seconden tellen gewoon mee),
+       of dat je ze niet speelt.</p>
     <div class="round-pick" id="roundPick"></div>
   </section>
 
@@ -586,19 +627,19 @@ var ROUND_DEFS={
   "369":{title:"3-6-9",per:10,bonus:30,
     uitleg:"Druk het snelst en antwoord hardop. Een andere speler ziet dan het antwoord en keurt goed of af. Juist is 10 seconden erbij, bij vraag 3, 6, 9 en 12 zelfs 30. Fout betekent: vraag voorbij, niemand mag aanvullen. Niemand valt af."},
   lijst:{title:"De Lijst",per:10,
-    uitleg:"Noem zoveel mogelijk juiste antwoorden in de categorie. Elk juist antwoord is 10 seconden. Je klok loopt af terwijl je nadenkt."},
-  geluid:{title:"Geluidsfragment",per:20,
-    uitleg:"Luister naar het liedje en noem titel, artiest, uitvoerder en nationaliteit. Elk deel is 20 seconden."},
-  waarbenik:{title:"Waar ben ik?",per:20,
-    uitleg:"Vier foto's, zeg telkens de stad. Elke juiste stad is 20 seconden."},
+    uitleg:"Er staan hoogstens 10 antwoorden op de lijst van de jury. Noem er zoveel mogelijk in de categorie; elk juist antwoord is 10 seconden. Je klok loopt af terwijl je nadenkt."},
+  samengesteld:{title:"Samengestelde woorden",per:20,
+    uitleg:"Je krijgt één basiswoord en noemt samenstellingen ermee, zoals zon en zonnebril. De jury heeft een lijst met 10 aanvaarde woorden; vind er 5. Elk juist woord is 20 seconden, dus tot 100 seconden te winnen. Vind je er maar 4, dan mag de laagste andere speler aanvullen voor het 5e woord. Alleen woorden op de jurylijst tellen."},
   duos:{title:"Verbind de duo's",per:20,
-    uitleg:"Acht namen vormen vier paren. Elk juist paar is 20 seconden."},
+    uitleg:"Tien namen vormen vijf duo's. Elk juist duo is 20 seconden, dus tot 100 seconden te winnen."},
+  geluid:{title:"Geluidsfragment",per:20,
+    uitleg:"Luister naar het liedje en noem titel, artiest, uitvoerder en nationaliteit. Elk deel is 20 seconden. De fragmenten worden vooraf getest op beschikbaarheid."},
+  waarbenik:{title:"Waar ben ik?",per:20,
+    uitleg:"Vier foto's tegelijk op het scherm, zeg telkens de stad. Elke juiste stad is 20 seconden."},
   ingredienten:{title:"Wat zit erin?",per:20,
     uitleg:"Noem de vier hoofdingrediënten van het gerecht. Elk juist ingrediënt is 20 seconden."},
   krantenkop:{title:"Krantenkop",per:20,
     uitleg:"Vier Vlaamse krantenkoppen met telkens één cruciaal woord weggelaten. Elk juist woord is 20 seconden."},
-  logo:{title:"Logo",per:20,
-    uitleg:"Vier logo's, zeg telkens het merk. Elk juist merk is 20 seconden."},
   puzzel:{title:"Puzzel",per:30,
     uitleg:"Twaalf woorden, drie verbanden van vier. Elk gevonden verband is 30 seconden."},
   foto:{title:"Foto-ronde",per:10,
@@ -608,7 +649,22 @@ var ROUND_DEFS={
   finale:{title:"Finale",per:20,
     uitleg:"Om beurten trefwoorden wegspelen: elk juist trefwoord haalt 20 seconden van je tegenstander af. Wie de klok van de ander op nul brengt, wint. Loopt je eigen klok leeg, dan verlies je."}
 };
-var MIDDLE=["lijst","geluid","waarbenik","duos","ingredienten","krantenkop","logo"];
+/* Vaste speelvolgorde van de middenrondes: Samengestelde woorden is
+   de ronde na De Lijst, daarna schuiven de andere rondes één op:
+   duo's, geluid, waar ben ik, wat zit erin en krantenkoppen.
+   (Logo en Tegenstellingen bestaan niet meer.) */
+var MIDDLE=["lijst","samengesteld","duos","geluid","waarbenik","ingredienten","krantenkop"];
+/* Samengestelde woorden: 10 aanvaarde woorden op de jurylijst, maar
+   er moeten er samen maar 5 gevonden worden. Wie er 4 vindt, laat de
+   aanvuller het 5e zoeken; meer dan 5 telt nooit. */
+var SAMEN_TARGET=5;
+function roundTarget(type,cur){
+  return type==="samengesteld"
+    ? Math.min(SAMEN_TARGET,cur.items.length) : cur.items.length;
+}
+function foundCount(cur){
+  return cur.items.filter(function(it){ return !!it.foundBy; }).length;
+}
 var MIN_PLAYERS=2, MAX_PLAYERS=12, MAX_WITH_VIRTUAL=6, MIN_REAL_PLAYERS=2;
 var BOT_NAMES=["Robo","Bibi","Kiki","Zeno","Pip","Nova"];
 var config={
@@ -619,8 +675,11 @@ var config={
   virtual:[null,null,null,null,null,null,null,null,null,null,null,null],
   startSeconds:60,
   /* per middenronde: "afval", "extra" of "niet" */
-  pick:{lijst:"afval",geluid:"extra",waarbenik:"niet",duos:"niet",
-        ingredienten:"niet",krantenkop:"niet",logo:"niet"}
+  /* Standaard staan alle middenrondes aan in de vaste volgorde; met
+     6 spelers is De Lijst de ene afvalronde en de rest extra. Bij meer
+     spelers zet je extra rondes om naar afvalrondes. */
+  pick:{lijst:"afval",samengesteld:"extra",duos:"extra",geluid:"extra",
+        waarbenik:"extra",ingredienten:"extra",krantenkop:"extra"}
 };
 var loadedQuiz=null, quizSource="", quizLoadedAt="";
 
@@ -650,11 +709,18 @@ function pickCount(kind){
 }
 function planTypes(){
   var plan=[{type:"369",kind:"start"}];
-  MIDDLE.forEach(function(t){ if(config.pick[t]==="extra") plan.push({type:t,kind:"extra"}); });
-  MIDDLE.forEach(function(t){ if(config.pick[t]==="afval") plan.push({type:t,kind:"afval"}); });
-  if(config.players>=5) plan.push({type:"puzzel",kind:"afval"});
-  if(config.players>=4) plan.push({type:"foto",kind:"afval"});
-  if(config.players>=3) plan.push({type:"collectief",kind:"afval"});
+  /* Altijd in de vaste volgorde van MIDDLE, of een ronde nu afval of
+     extra is: zo volgt Samengestelde woorden altijd op De Lijst. */
+  MIDDLE.forEach(function(t){
+    if(config.pick[t]==="afval"||config.pick[t]==="extra")
+      plan.push({type:t,kind:config.pick[t]});
+  });
+  /* Eindrondes worden nooit overgeslagen: met genoeg spelers zijn het
+     afvalrondes, met minder spelers (ook met 2) extra rondes zonder
+     afvaller, zodat iedereen ze toch speelt. */
+  plan.push({type:"puzzel",kind:config.players>=5?"afval":"extra"});
+  plan.push({type:"foto",kind:config.players>=4?"afval":"extra"});
+  plan.push({type:"collectief",kind:config.players>=3?"afval":"extra"});
   plan.push({type:"finale",kind:"finale"});
   return plan;
 }
@@ -667,9 +733,9 @@ function planError(){
 }
 function neededQuestions(type){
   if(type==="369") return 12;
-  if(type==="puzzel") return 5;
-  if(type==="foto") return 4;
-  if(type==="collectief") return 3;
+  if(type==="puzzel") return Math.min(config.players,5);
+  if(type==="foto") return Math.min(config.players,4);
+  if(type==="collectief") return Math.min(config.players,3);
   if(type==="finale") return 10;
   return config.players; /* middenronde: elke speler een eigen vraag */
 }
@@ -824,12 +890,12 @@ function buildPrompt(){
     '  "rondes": {',
     '    "369": [{"vraag":"...","antwoord":"...","alternatieven":["..."]}],',
     '    "lijst": [{"categorie":"...","antwoorden":["...","..."]}],',
+    '    "samengesteld": [{"woord":"zon","antwoorden":["zonnebril","..."]}],',
+    '    "duos": [{"paren":[["naam","bijpassende naam"]]}],',
     '    "geluid": [{"zoekterm":"titel artiest","antwoorden":[{"soort":"Titel","antwoord":"...","alternatieven":[]},{"soort":"Artiest","antwoord":"...","alternatieven":[]},{"soort":"Uitvoerder","antwoord":"...","alternatieven":[]},{"soort":"Nationaliteit","antwoord":"...","alternatieven":[]}]}],',
     '    "waarbenik": [{"fotos":[{"stad":"...","zoekterm":"...","alternatieven":[]}]}],',
-    '    "duos": [{"paren":[["naam","bijpassende naam"]]}],',
     '    "ingredienten": [{"gerecht":"...","ingredienten":[{"antwoord":"...","alternatieven":[]}]}],',
     '    "krantenkop": [{"koppen":[{"kop":"... ___ ...","woord":"...","alternatieven":[]}]}],',
-    '    "logo": [{"logos":[{"merk":"...","zoekterm":"... logo","alternatieven":[]}]}],',
     '    "puzzel": [{"verbanden":[{"verband":"...","woorden":["...","...","...","..."]}]}],',
     '    "foto": [{"fotos":[{"antwoord":"...","zoekterm":"...","alternatieven":[]}]}],',
     '    "collectief": [{"titel":"...","tekst":"...","zoekterm":"...","trefwoorden":["..."]}],',
@@ -841,13 +907,13 @@ function buildPrompt(){
     "",
     "Eisen per ronde:",
     "- 369: korte kennisvragen met één duidelijk antwoord. Vraag 3, 6, 9 en 12 zijn bonusvragen en mogen iets moeilijker zijn.",
-    "- lijst: een categorie waarop veel antwoorden passen, met een RUIME lijst van minstens 25 aanvaarde antwoorden, zodat de jury alleen hoeft aan te vinken. Alle antwoorden moeten echt in de categorie passen.",
-    "- geluid: bekende liedjes (Vlaams en internationaal). De zoekterm is titel + artiest, daarmee wordt een fragment opgezocht. Vier deelantwoorden: titel, artiest (zanger/zangeres), uitvoerder (groep of artiest) en nationaliteit van de uitvoerder.",
-    "- waarbenik: per vraag 4 foto's; de speler zegt telkens de stad. De zoekterm moet een foto opleveren die echt die stad toont (bekend gebouw of stadsgezicht van die stad), nooit een naamgenoot, beker of verwijzing. Zet de stad zelf niet in de zoekterm als dat de foto verraadt via tekst in beeld; gebruik het bekendste gebouw.",
-    "- duos: 8 namen die 4 paren vormen (bv. acteur en rol, land en hoofdstad, uitvinder en uitvinding, zanger en hit). Elk paar als [\"a\",\"b\"].",
+    "- lijst: een categorie met PRECIES 10 aanvaarde antwoorden (niet meer, niet minder), zodat de jury ze op één scherm ziet en alleen hoeft aan te vinken. Kies 10 antwoorden die een kenner echt kan noemen; alle 10 moeten echt in de categorie passen.",
+    "- samengesteld: per vraag één basiswoord (bv. zon, water, huis, boek) met PRECIES 10 aanvaarde samenstellingen ermee (bv. zonnebril, zonsondergang, zonnebloem). De speler moet er 5 van de 10 vinden; alleen woorden op deze lijst tellen, dus kies de 10 meest voor de hand liggende samenstellingen die een speler echt zou noemen, zodat een juist woord bijna nooit buiten de lijst valt. Alle 10 moeten echt bestaande, gangbare Nederlandse samenstellingen zijn waarin het basiswoord duidelijk herkenbaar is (met tussenletters zoals zonne- of honden- mag). Geen eigennamen, geen dubbele of bijna gelijke woorden, geen verouderde of dialectwoorden. Kies alleen basiswoorden waar minstens 10 bekende samenstellingen mee bestaan, en varieer makkelijk en moeilijker binnen de 10. Geen foto's nodig.",
+    "- duos: PRECIES 5 duo's per vraag, dus 10 namen die 5 paren vormen (bv. acteur en rol, land en hoofdstad, uitvinder en uitvinding, zanger en hit, sporter en sport). Elk paar als [\"a\",\"b\"]. Meng de soorten verbanden binnen één vraag en zorg dat geen naam bij twee paren kan passen.",
+    "- geluid: bekende liedjes (Vlaams en internationaal) die breed beschikbaar zijn op streamingdiensten, zodat er zeker een luisterfragment van bestaat; geen obscure, live- of coverversies. De zoekterm is exact titel + artiest, daarmee wordt het fragment opgezocht en vooraf getest. Vier deelantwoorden: titel, artiest (zanger/zangeres), uitvoerder (groep of artiest) en nationaliteit van de uitvoerder.",
+    "- waarbenik: per vraag 4 foto's die tegelijk op het scherm komen; de speler zegt telkens de stad. De zoekterm moet een foto opleveren die echt die stad toont (bekend gebouw of stadsgezicht van die stad), nooit een naamgenoot, beker of verwijzing. Zet de stad zelf niet in de zoekterm als dat de foto verraadt via tekst in beeld; gebruik het bekendste gebouw.",
     "- ingredienten: een bekend gerecht met precies de 4 hoofdingrediënten.",
     "- krantenkop: per vraag 4 VLAAMSE krantenkoppen, recent en uit het verleden, over actualiteit en sport. Laat telkens precies 1 cruciaal woord weg (nooit een lidwoord of voorzetsel), aangeduid met ___. Geef alternatieven mee die ook juist gerekend mogen worden.",
-    "- logo: per vraag 4 logo's; de speler zegt telkens het merk. De zoekterm (merk + logo) moet het echte logo opleveren.",
     "- puzzel: 12 woorden in 3 verbanden van 4. Het verband is concreet en controleerbaar, geen vaag thema.",
     "- foto: per vraag 8 foto's; de speler benoemt telkens wat hij ziet. De foto moet het antwoord zelf tonen (bv. vraag niet naar een chipsmerk met een foto van een beker). Zoekterm = het antwoord zelf, zo concreet mogelijk.",
     "- collectief: een historisch moment met een korte beschrijvende tekst (3-4 zinnen) waarin de 5 trefwoorden NIET letterlijk voorkomen, plus een zoekterm voor een passende foto. Vijf trefwoorden die de kern raken.",
@@ -882,9 +948,26 @@ function normalizeQuiz(data){
   }).filter(function(q){ return q.vraag&&q.antwoord; });
   quiz.lijst=arr("lijst").map(function(q){
     return {categorie:String(q.categorie||""),
+      /* De Lijst: hoogstens 10 antwoorden, zodat de jury ze op één
+         scherm ziet zonder te scrollen. */
       items:(q.antwoorden||[]).map(function(a){ return asItem(a); })
-        .filter(function(i){ return i.label; })};
+        .filter(function(i){ return i.label; }).slice(0,10)};
   }).filter(function(q){ return q.categorie&&q.items.length>=6; });
+  quiz.samengesteld=arr("samengesteld").map(function(q){
+    var woord=String(q.woord||q.basiswoord||q.stam||"").trim();
+    var seen={}, items=[];
+    (q.antwoorden||q.woorden||q.samenstellingen||[]).forEach(function(a){
+      var it=asItem(a);
+      var key=it.label.trim().toLowerCase();
+      if(!key || key===woord.toLowerCase() || seen[key]) return;
+      seen[key]=1; it.label=it.label.trim(); items.push(it);
+    });
+    /* Hoogstens 10 aanvaarde woorden, alfabetisch zodat de jury een
+       genoemd woord snel terugvindt op één scherm. */
+    items=items.slice(0,10).sort(function(a,b){
+      return a.label.localeCompare(b.label,"nl"); });
+    return {woord:woord,items:items};
+  }).filter(function(q){ return q.woord&&q.items.length>=SAMEN_TARGET; });
   quiz.geluid=arr("geluid").map(function(q){
     return {zoekterm:String(q.zoekterm||""),audioUrl:String(q.audioUrl||""),
       items:(q.antwoorden||[]).map(function(a){ return asItem(a); })
@@ -896,6 +979,7 @@ function normalizeQuiz(data){
   }).filter(function(q){ return q.items.length>=2; });
   quiz.duos=arr("duos").map(function(q){
     return {items:(q.paren||[]).filter(function(p){ return Array.isArray(p)&&p.length>=2; })
+      .slice(0,5)
       .map(function(p){ return {label:String(p[0])+" — "+String(p[1]),alt:[],
         paar:[String(p[0]),String(p[1])]}; })};
   }).filter(function(q){ return q.items.length>=2; });
@@ -907,10 +991,6 @@ function normalizeQuiz(data){
   quiz.krantenkop=arr("krantenkop").map(function(q){
     return {items:(q.koppen||[]).map(function(a){ return asItem(a,"Ontbrekend woord"); })
       .filter(function(i){ return i.label&&i.kop; })};
-  }).filter(function(q){ return q.items.length>=2; });
-  quiz.logo=arr("logo").map(function(q){
-    return {items:(q.logos||[]).map(function(a){ return asItem(a,"Merk"); })
-      .filter(function(i){ return i.label; })};
   }).filter(function(q){ return q.items.length>=2; });
   quiz.puzzel=arr("puzzel").map(function(q){
     return {items:(q.verbanden||[]).map(function(v){
@@ -961,7 +1041,7 @@ function renderQuizFeedback(pulse){
     "<p><strong>"+esc(quizSource)+"</strong> is ingelezen"+
     (quizLoadedAt?" om "+esc(quizLoadedAt):"")+" — "+total+
     " vragen voor de gekozen rondes. De vragen zelf blijven verborgen, ook voor de beheerder.</p>"+
-    '<div class="counts">'+counts+"</div>"+
+    '<div class="counts">'+counts+"</div>"+geluidCheckHTML()+
     (warn.length?'<p class="warnline">Let op: '+esc(warn.join("; "))+".</p>":"")+
     "</div></div>";
   var dz=$("dropzone");
@@ -969,6 +1049,7 @@ function renderQuizFeedback(pulse){
   $("dropzoneText").innerHTML='<span class="dz-ok">✓ Ingeladen: '+esc(quizSource)+"</span>"+
     "<br />Sleep een ander JSON-bestand hierheen om te vervangen, of";
   $("pickFileBtn").textContent="Kies een ander vragenbestand";
+  startGeluidCheck();
 }
 function setLoadedQuiz(quiz,source){
   loadedQuiz=quiz; quizSource=source;
@@ -1030,6 +1111,8 @@ function demoQuiz(){
     {categorie:"Sporten met een bal",items:items(["Voetbal","Basketbal","Tennis","Volleybal","Handbal","Hockey","Golf","Rugby","Baseball","Tafeltennis","Badminton","Squash","Waterpolo","Korfbal","Biljart","Bowling","Petanque","Beachvolleybal","Futsal","Padel"])},
     {categorie:"Beroepen in een ziekenhuis",items:items(["Arts","Verpleegkundige","Chirurg","Anesthesist","Radioloog","Apotheker","Fysiotherapeut","Psycholoog","Vroedvrouw","Laborant","Diëtist","Logopedist","Ergotherapeut","Cardioloog","Neuroloog","Kinderarts","Tandarts","Schoonmaker","Receptionist","Ambulancier"])}
   ];
+  /* De Lijst telt ook in de voorbeeldquiz precies 10 antwoorden. */
+  q.lijst.forEach(function(vraag){ vraag.items=vraag.items.slice(0,10); });
   function song(titel,artiest,uitvoerder,nat,zoek){
     return {zoekterm:zoek,items:[
       {label:titel,alt:[],soort:"Titel"},{label:artiest,alt:[],soort:"Artiest"},
@@ -1054,12 +1137,12 @@ function demoQuiz(){
     media([["Barcelona","Sagrada Familia Barcelona"],["Lissabon","Tram Lissabon"],["Kopenhagen","Kleine Zeemeermin Kopenhagen"],["Stockholm","Gamla Stan Stockholm"]],"Stad")
   ];
   q.duos=[
-    [["België","Brussel"],["Frankrijk","Parijs"],["Spanje","Madrid"],["Italië","Rome"]],
-    [["Edison","Gloeilamp"],["Bell","Telefoon"],["Wright","Vliegtuig"],["Fleming","Penicilline"]],
-    [["Eddy Merckx","Wielrennen"],["Kim Clijsters","Tennis"],["Justine Henin","Tennis"],["Nafi Thiam","Zevenkamp"]],
-    [["Sherlock Holmes","Watson"],["Romeo","Julia"],["Asterix","Obelix"],["Kuifje","Kapitein Haddock"]],
-    [["Zuurstof","O"],["Waterstof","H"],["IJzer","Fe"],["Goud","Au"]],
-    [["Mona Lisa","Da Vinci"],["Nachtwacht","Rembrandt"],["Zonnebloemen","Van Gogh"],["De Schreeuw","Munch"]]
+    [["België","Brussel"],["Frankrijk","Parijs"],["Spanje","Madrid"],["Italië","Rome"],["Duitsland","Berlijn"]],
+    [["Edison","Gloeilamp"],["Bell","Telefoon"],["Wright","Vliegtuig"],["Fleming","Penicilline"],["Pasteur","Vaccin"]],
+    [["Eddy Merckx","Wielrennen"],["Kim Clijsters","Tennis"],["Justine Henin","Tennis"],["Nafi Thiam","Zevenkamp"],["Bart Swings","Schaatsen"]],
+    [["Sherlock Holmes","Watson"],["Romeo","Julia"],["Asterix","Obelix"],["Kuifje","Kapitein Haddock"],["Suske","Wiske"]],
+    [["Zuurstof","O"],["Waterstof","H"],["IJzer","Fe"],["Goud","Au"],["Koolstof","C"]],
+    [["Mona Lisa","Da Vinci"],["Nachtwacht","Rembrandt"],["Zonnebloemen","Van Gogh"],["De Schreeuw","Munch"],["Het Lam Gods","Van Eyck"]]
   ].map(function(paren){ return {items:paren.map(function(p){
     return {label:p[0]+" — "+p[1],alt:[],paar:p}; })}; });
   q.ingredienten=[
@@ -1100,13 +1183,29 @@ function demoQuiz(){
       ["Vlaanderen telt voor het eerst meer dan ___ inwoners","6,7 miljoen",["zes miljoen"]],
       ["Tennisster ___ stopt definitief met professioneel tennis","Clijsters",["Kim Clijsters"]]])
   ];
-  q.logo=[
-    media([["Apple","Apple logo"],["Nike","Nike logo"],["IKEA","IKEA logo"],["Lego","Lego logo"]],"Merk"),
-    media([["Adidas","Adidas logo"],["Coca-Cola","Coca-Cola logo"],["Shell","Shell logo"],["Volkswagen","Volkswagen logo"]],"Merk"),
-    media([["McDonald's","McDonald's logo"],["Pepsi","Pepsi logo"],["Spotify","Spotify logo"],["Netflix","Netflix logo"]],"Merk"),
-    media([["Samsung","Samsung logo"],["Toyota","Toyota logo"],["BMW","BMW logo"],["Audi","Audi logo"]],"Merk"),
-    media([["Disney","Disney logo"],["Amazon","Amazon logo"],["Google","Google logo"],["Microsoft","Microsoft logo"]],"Merk"),
-    media([["Colruyt","Colruyt logo"],["Delhaize","Delhaize logo"],["Proximus","Proximus logo"],["NMBS","NMBS logo"]],"Merk")
+  /* Samengestelde woorden: 10 aanvaarde samenstellingen per
+     basiswoord, er moeten er 5 gevonden worden. */
+  function samen(woord,list){
+    return {woord:woord,items:items(list).sort(function(a,b){
+      return a.label.localeCompare(b.label,"nl"); })};
+  }
+  q.samengesteld=[
+    samen("zon",["Zonnebril","Zonneschijn","Zonnestraal","Zonsondergang","Zonnebloem",
+      "Zonnecrème","Zonnepaneel","Zonnewijzer","Zonnebank","Zonsverduistering"]),
+    samen("water",["Waterval","Waterfles","Waterleiding","Waterdicht","Waterpas",
+      "Watertoren","Waterstof","Waterglijbaan","Waterkoker","Waterijs"]),
+    samen("huis",["Huisdeur","Huiswerk","Huiskamer","Huisarts","Huisdier",
+      "Huisnummer","Huissleutel","Huisbaas","Huisvuil","Huisgenoot"]),
+    samen("boek",["Boekenkast","Boekenlegger","Boekwinkel","Boekenplank","Boekentas",
+      "Boekenclub","Boekhouder","Boekjaar","Boekenbon","Boekbespreking"]),
+    samen("fiets",["Fietsbel","Fietspad","Fietshelm","Fietsband","Fietstocht",
+      "Fietsketting","Fietslamp","Fietsslot","Fietsbroek","Fietsrek"]),
+    samen("tafel",["Tafelblad","Tafelkleed","Tafelpoot","Tafelvoetbal","Tafelzilver",
+      "Tafellaken","Tafelrand","Tafelgesprek","Tafelmanieren","Tafelheer"]),
+    samen("school",["Schooltas","Schoolboek","Schooljaar","Schoolbord","Schoolreis",
+      "Schooluniform","Schoolgebouw","Schoolvakantie","Schoolplein","Schoolbel"]),
+    samen("hond",["Hondenriem","Hondenmand","Hondenvoer","Hondenras","Hondenpoep",
+      "Hondenoppas","Hondenjas","Hondentraining","Hondenbezitter","Hondenkennel"])
   ];
   q.puzzel=[
     [["Fruit",["Appel","Peer","Banaan","Druif"]],["Kleuren",["Rood","Blauw","Groen","Geel"]],["Dieren",["Hond","Kat","Paard","Koe"]]],
@@ -1305,10 +1404,6 @@ function fetchPhoto(zoekterm){
     var pages=data && data.query && data.query.pages
       ? Object.keys(data.query.pages).map(function(k){ return data.query.pages[k]; }) : [];
     pages.sort(function(a,b){ return (a.index||99)-(b.index||99); });
-    if(/logo/i.test(zoekterm)){
-      var withLogo=pages.filter(function(p){ return /logo/i.test(p.title||""); });
-      if(withLogo.length) pages=withLogo;
-    }
     var candidates=[];
     pages.forEach(function(p){
       var info=p.imageinfo && p.imageinfo[0];
@@ -1333,23 +1428,104 @@ function fetchPhoto(zoekterm){
     });
   }).catch(function(){ return ""; });
 }
+var mediaPromises={};
+/* Test of een fragment-URL echt afspeelbaar is (metadata laden),
+   niet alleen of de zoekdienst een link teruggeeft. */
+function verifyAudio(url){
+  if(!url) return Promise.resolve(false);
+  return new Promise(function(resolve){
+    var done=false;
+    var audio=new Audio();
+    var timer=setTimeout(function(){ finish(false); },7000);
+    function finish(ok){
+      if(done) return; done=true; clearTimeout(timer);
+      try{ audio.pause(); audio.removeAttribute("src"); audio.load(); }catch(e){}
+      resolve(ok);
+    }
+    audio.preload="metadata";
+    audio.onloadedmetadata=function(){ finish(true); };
+    audio.oncanplay=function(){ finish(true); };
+    audio.onerror=function(){ finish(false); };
+    audio.src=url;
+  });
+}
 function fetchSongPreview(zoekterm){
   if(!zoekterm) return Promise.resolve("");
-  if(mediaCache["a:"+zoekterm]) return Promise.resolve(mediaCache["a:"+zoekterm]);
+  if(mediaCache["a:"+zoekterm]!=null) return Promise.resolve(mediaCache["a:"+zoekterm]);
+  if(mediaPromises["a:"+zoekterm]) return mediaPromises["a:"+zoekterm];
   var url="https://itunes.apple.com/search?term="+encodeURIComponent(zoekterm)+
-    "&media=music&entity=song&limit=3";
-  return fetch(url).then(function(r){ return r.json(); }).then(function(data){
-    var hit=(data.results||[]).filter(function(x){ return x.previewUrl; })[0];
-    var u=hit?hit.previewUrl:"";
+    "&media=music&entity=song&limit=5";
+  var promise=fetch(url).then(function(r){ return r.json(); }).then(function(data){
+    var candidates=(data.results||[]).map(function(x){ return x.previewUrl; })
+      .filter(function(u){ return !!u; });
+    function tryNext(i){
+      if(i>=candidates.length) return Promise.resolve("");
+      return verifyAudio(candidates[i]).then(function(ok){
+        return ok ? candidates[i] : tryNext(i+1);
+      });
+    }
+    return tryNext(0);
+  }).catch(function(){ return ""; }).then(function(u){
     mediaCache["a:"+zoekterm]=u;
+    delete mediaPromises["a:"+zoekterm];
     return u;
-  }).catch(function(){ return ""; });
+  });
+  mediaPromises["a:"+zoekterm]=promise;
+  return promise;
+}
+/* Bij het inladen van de vragen al testen welke geluidsfragmenten
+   beschikbaar zijn, zodat je dat vóór het spel ziet (alleen aantallen,
+   geen titels: de beheerder speelt mee). */
+var geluidCheck={quiz:null,total:0,ok:0,checking:false,done:false};
+function startGeluidCheck(){
+  if(!loadedQuiz || !loadedQuiz.geluid || !loadedQuiz.geluid.length) return;
+  if(selectedTypes().indexOf("geluid")<0) return;
+  if(geluidCheck.quiz===loadedQuiz && (geluidCheck.checking||geluidCheck.done)) return;
+  var quiz=loadedQuiz, vragen=quiz.geluid;
+  geluidCheck={quiz:quiz,total:vragen.length,ok:0,checking:true,done:false};
+  Promise.all(vragen.map(function(q){
+    if(q.audioUrl){
+      return verifyAudio(q.audioUrl).then(function(ok){
+        if(!ok) q.audioUrl="";
+        return ok;
+      });
+    }
+    return fetchSongPreview(q.zoekterm).then(function(u){
+      q.audioUrl=u||"";
+      return !!u;
+    });
+  })).then(function(results){
+    if(geluidCheck.quiz!==quiz) return;
+    geluidCheck.ok=results.filter(function(x){ return x; }).length;
+    geluidCheck.checking=false; geluidCheck.done=true;
+    renderQuizFeedback(false);
+    updateStartBar();
+  });
+}
+function geluidCheckHTML(){
+  if(!loadedQuiz || selectedTypes().indexOf("geluid")<0) return "";
+  if(geluidCheck.quiz!==loadedQuiz || geluidCheck.checking)
+    return '<p style="margin-top:10px">Geluidsfragmenten worden getest op beschikbaarheid…</p>';
+  if(!geluidCheck.done) return "";
+  var need=neededQuestions("geluid");
+  if(geluidCheck.ok>=Math.min(need,geluidCheck.total))
+    return '<p style="margin-top:10px;color:#d9ffe6;font-weight:700">✓ Geluidsfragmenten getest: '+
+      geluidCheck.ok+" van "+geluidCheck.total+" beschikbaar.</p>";
+  return '<p class="warnline">Geluidsfragmenten getest: maar '+geluidCheck.ok+" van "+
+    geluidCheck.total+" beschikbaar ("+need+" nodig). Vragen zonder fragment kan je tijdens "+
+    "het spel vervangen; genereer eventueel nieuwe vragen met bekendere liedjes.</p>";
 }
 var songAudio=null;
 function playSong(url){
   stopSong();
   if(!url) return;
   songAudio=new Audio(url);
+  songAudio.onerror=function(){
+    if(G && G.current && currentType()==="geluid" && G.current.audioUrl===url){
+      G.current.audioStatus="niet-beschikbaar"; G.current.audioUrl="";
+      renderGame(); broadcastState();
+    }
+  };
   var p=songAudio.play();
   if(p && p.catch) p.catch(function(){});
 }
@@ -1397,6 +1573,7 @@ function startGame(){
     tieCandidates:[], finaleTurn:"", reused:false
   };
   juryPanelOpen=false;
+  startGeluidCheck();
   showGame();
   startRoundIntro(0);
 }
@@ -1562,13 +1739,24 @@ function doBuzz(name){
   }
 }
 function judge369(correct,skip){
-  if(G.phase!=="buzz-judge" && !skip) return;
+  if(skip){
+    /* Niemand weet het: de jury (na het drukken) of de beheerder
+       (als er helemaal niemand drukt) gaat door naar de volgende
+       vraag; het antwoord wordt nog even getoond. */
+    if(G.phase!=="buzz" && G.phase!=="buzz-judge") return;
+    clearBotTimers(); cancelSpeech();
+    var antwoord=G.current.question.antwoord;
+    G.q369++;
+    G.phase="buzz-done";
+    G.saying="Niemand wist het. Het antwoord was: "+antwoord+".";
+    speak("Niemand wist het. Het antwoord was "+antwoord+".");
+    setTimeout(function(){ if(G && !G.paused && G.phase==="buzz-done") next369(); },1800);
+    renderGame(); broadcastState();
+    return;
+  }
+  if(G.phase!=="buzz-judge") return;
   cancelSpeech();
   var bonus=(G.q369+1)%3===0;
-  if(skip){
-    G.q369++; G.saying="";
-    next369(); return;
-  }
   if(correct){
     var pts=bonus?ROUND_DEFS["369"].bonus:ROUND_DEFS["369"].per;
     G.seconds[G.buzzer]+=pts;
@@ -1597,7 +1785,7 @@ function nextTurnOrEnd(){
   var q=nextQuestion(type);
   if(!q){ finishRound(); return; }
   G.current={player:player,mainPlayer:player,question:q,items:q.items||[],
-    mode:"main",mediaIdx:0,started:false,extraCount:0,jury:juryForTurn(player)};
+    mode:"main",mediaIdx:0,started:false,extraCount:0,foundSeq:0,jury:juryForTurn(player)};
   G.current.items.forEach(function(it){ it.foundBy=""; });
   G.phase="turn-intro"; G.saying="";
   juryPanelOpen=false;
@@ -1608,7 +1796,7 @@ function nextTurnOrEnd(){
 function startFinaleTurn(player){
   var q=nextQuestion("finale");
   G.current={player:player,mainPlayer:player,question:q,items:q.items||[],
-    mode:"finale",mediaIdx:0,started:false,extraCount:0,jury:juryForTurn(player)};
+    mode:"finale",mediaIdx:0,started:false,extraCount:0,foundSeq:0,jury:juryForTurn(player)};
   G.current.items.forEach(function(it){ it.foundBy=""; });
   G.phase="turn-intro"; G.saying="";
   juryPanelOpen=false;
@@ -1616,19 +1804,35 @@ function startFinaleTurn(player){
   speak(player+" is aan de beurt in de finale.");
 }
 function isMediaType(type){
-  return type==="waarbenik"||type==="logo"||type==="foto";
+  return type==="waarbenik"||type==="foto";
 }
 function prepareMedia(){
   var type=currentType(), cur=G.current;
   if(!cur) return;
   if(type==="geluid"){
     cur.audioUrl=cur.question.audioUrl||"";
-    cur.audioDone=!!cur.audioUrl;
-    if(!cur.audioUrl && cur.question.zoekterm){
-      fetchSongPreview(cur.question.zoekterm).then(function(u){
-        if(G && G.current===cur){ cur.audioUrl=u; cur.audioDone=true; renderGame(); }
+    cur.audioStatus=cur.audioUrl?"beschikbaar":"testen";
+    if(cur.audioUrl){
+      verifyAudio(cur.audioUrl).then(function(ok){
+        if(G && G.current===cur){
+          cur.audioStatus=ok?"beschikbaar":"niet-beschikbaar";
+          if(!ok) cur.audioUrl="";
+          renderGame(); broadcastState();
+        }
       });
-    }else cur.audioDone=true;
+    }else if(cur.question.zoekterm){
+      fetchSongPreview(cur.question.zoekterm).then(function(u){
+        if(G && G.current===cur){
+          cur.audioUrl=u;
+          cur.audioStatus=u?"beschikbaar":"niet-beschikbaar";
+          renderGame(); broadcastState();
+          /* Fragment komt binnen terwijl de beurt al loopt: meteen spelen. */
+          if(u && G.phase==="turn" && !G.paused && !cur.audioPlayed){
+            cur.audioPlayed=true; playSong(u);
+          }
+        }
+      });
+    }else cur.audioStatus="niet-beschikbaar";
   }
   if(isMediaType(type)){
     cur.items.forEach(function(it){
@@ -1645,13 +1849,50 @@ function prepareMedia(){
     });
   }
 }
+/* Geluidsvraag zonder beschikbaar fragment vervangen door een andere
+   vraag waarvan het fragment wel getest en beschikbaar is. */
+function replaceGeluidQuestion(){
+  var cur=G.current;
+  if(!cur || currentType()!=="geluid" || G.phase!=="turn-intro") return;
+  var pool=G.pools.geluid||[];
+  var replacement=null;
+  for(var i=0;i<pool.length;i++){
+    var kandidaat=pool[i];
+    if(kandidaat!==cur.question && kandidaat.audioUrl &&
+       kandidaat.zoekterm!==cur.question.zoekterm){ replacement=kandidaat; break; }
+  }
+  var q=replacement?JSON.parse(JSON.stringify(replacement)):nextQuestion("geluid");
+  if(!q) return;
+  cur.question=q;
+  cur.items=q.items||[];
+  cur.items.forEach(function(it){ it.foundBy=""; });
+  cur.mediaIdx=0; cur.extraCount=0; cur.audioPlayed=false;
+  juryPanelOpen=false;
+  prepareMedia();
+  renderGame(); broadcastState();
+}
+function geluidStatusHTML(){
+  var cur=G.current;
+  if(!cur || currentType()!=="geluid") return "";
+  if(cur.audioStatus==="beschikbaar")
+    return '<p style="color:var(--green);font-weight:700">✓ Geluidsfragment getest en beschikbaar.</p>';
+  if(cur.audioStatus==="niet-beschikbaar")
+    return '<p style="color:#ffb4ae;font-weight:700">✗ Geen geluidsfragment beschikbaar voor deze vraag.</p>'+
+      (G.phase==="turn-intro"
+        ? '<div class="btnrow"><button type="button" class="btn teal" data-action="replace-geluid">'+
+          'Vervang door een vraag met fragment</button></div>'
+        : '<p>De jury neuriet of leest een hint voor.</p>');
+  return '<p>Geluidsfragment wordt getest op beschikbaarheid…</p>';
+}
 function beginTurn(){
   if(G.phase!=="turn-intro") return;
   cancelSpeech();
   G.phase="turn";
   G.current.started=true;
   lastTickAt=Date.now();
-  if(currentType()==="geluid" && G.current.audioUrl) playSong(G.current.audioUrl);
+  if(currentType()==="geluid" && G.current.audioUrl){
+    G.current.audioPlayed=true; playSong(G.current.audioUrl);
+  }
   renderGame(); broadcastState();
   if(G.virtual[G.current.player]) scheduleVirtualTurn();
 }
@@ -1667,9 +1908,12 @@ function endTurn(reason){
     return;
   }
   if(cur.mode==="main"){
-    var remaining=cur.items.filter(function(it){ return !it.foundBy; });
+    /* Aanvullen tot het doel bereikt is: bij Samengestelde woorden
+       samen 5 van de 10 aanvaarde woorden (bij 4 gevonden dus alleen
+       nog het 5e), in de andere rondes alle deelantwoorden. */
+    var nogTeVinden=roundTarget(currentType(),cur)-foundCount(cur);
     /* De jury zag de antwoorden en vult deze vraag dus niet aan. */
-    var supplementer=remaining.length?lowestAlive([cur.mainPlayer,cur.jury||""]):"";
+    var supplementer=nogTeVinden>0?lowestAlive([cur.mainPlayer,cur.jury||""]):"";
     if(supplementer && G.alive.length>1){
       cur.mode="supplement";
       cur.player=supplementer;
@@ -1678,7 +1922,10 @@ function endTurn(reason){
       G.phase="turn-intro"; G.saying="";
       juryPanelOpen=false;
       renderGame(); broadcastState();
-      speak(supplementer+" staat het laagst van de andere spelers en mag aanvullen.");
+      speak(supplementer+" staat het laagst van de andere spelers en mag aanvullen."+
+        (currentType()==="samengesteld"
+          ? " Er zijn al "+foundCount(cur)+" van de "+roundTarget(currentType(),cur)+
+            " woorden gevonden." : ""));
       return;
     }
   }
@@ -1702,11 +1949,15 @@ function markItem(idx){
     /* corrigeren: punten terugdraaien */
     if(cur.mode==="finale") G.seconds[otherFinalist(it.foundBy)]+=per;
     else G.seconds[it.foundBy]-=per;
-    it.foundBy="";
+    it.foundBy=""; it.foundSeq=0;
     renderGame(); broadcastState();
     return;
   }
+  /* Samengestelde woorden stopt bij 5 gevonden woorden, ook al staan
+     er 10 op de jurylijst: een 6e woord telt nooit. */
+  if(foundCount(cur)>=roundTarget(currentType(),cur)) return;
   it.foundBy=cur.player;
+  cur.foundSeq=(cur.foundSeq||0)+1; it.foundSeq=cur.foundSeq;
   if(cur.mode==="finale"){
     var opp=otherFinalist(cur.player);
     G.seconds[opp]=Math.max(0,G.seconds[opp]-per);
@@ -1718,8 +1969,11 @@ function markItem(idx){
   }
   if(isMediaType(currentType())) cur.mediaIdx=nextMediaIdx(cur);
   renderGame(); broadcastState();
-  if(cur.items.every(function(x){ return !!x.foundBy; })){
-    setTimeout(function(){ if(G && G.phase==="turn" && !G.paused) endTurn("all"); },700);
+  if(foundCount(cur)>=roundTarget(currentType(),cur)){
+    setTimeout(function(){
+      if(G && G.phase==="turn" && !G.paused && G.current===cur &&
+         foundCount(cur)>=roundTarget(currentType(),cur)) endTurn("all");
+    },700);
   }
 }
 function nextMediaIdx(cur){
@@ -1729,15 +1983,6 @@ function nextMediaIdx(cur){
   }
   return cur.mediaIdx;
 }
-function extraJuist(){
-  /* Alleen De Lijst: juist antwoord dat niet in de lijst stond. */
-  var cur=G.current;
-  if(!cur || G.phase!=="turn" || currentType()!=="lijst") return;
-  cur.extraCount++;
-  G.seconds[cur.player]+=ROUND_DEFS.lijst.per;
-  sndGood();
-  renderGame(); broadcastState();
-}
 function scheduleVirtualTurn(){
   var cur=G.current, name=cur.player, level=G.virtual[name];
   var acc=botAccuracy(level);
@@ -1745,11 +1990,17 @@ function scheduleVirtualTurn(){
   if(!cur.botKnows || cur.botKnowsFor!==name){
     cur.botKnowsFor=name;
     cur.botKnows=cur.items.map(function(){ return Math.random()<acc; });
-    if(currentType()==="lijst"){
-      var max=level==="sterk"?9:level==="gemiddeld"?6:4;
+    if(currentType()==="lijst"||currentType()==="samengesteld"){
+      /* Bij Samengestelde woorden kent hij hoogstens genoeg woorden om
+         samen aan 5 te geraken, ook als hij aanvult. */
+      var max=currentType()==="lijst"
+        ? (level==="sterk"?9:level==="gemiddeld"?6:4)
+        : Math.min(level==="sterk"?5:level==="gemiddeld"?4:3,
+            Math.max(0,roundTarget(currentType(),cur)-foundCount(cur)));
       var count=0;
-      cur.botKnows=cur.items.map(function(){
-        var know=count<max && Math.random()<0.8;
+      cur.botKnows=cur.items.map(function(it){
+        if(it.foundBy) return false;
+        var know=count<max && Math.random()<0.85;
         if(know) count++;
         return know;
       });
@@ -1758,7 +2009,20 @@ function scheduleVirtualTurn(){
   function step(){
     if(!G || G.paused || G.phase!=="turn" || G.current!==cur) return;
     var idx=-1;
-    if(isMediaType(currentType())){
+    if(currentType()==="waarbenik"){
+      for(var w=0;w<cur.items.length;w++){
+        if(!cur.items[w].foundBy && cur.botKnows[w]){ idx=w; break; }
+      }
+      if(idx<0){
+        G.saying=name+" zegt: “Ik pas.”";
+        renderGame(); broadcastState();
+        speak("Ik pas.");
+        botLater("vturn",1100,function(){
+          if(G && G.phase==="turn" && G.current===cur) endTurn("pas");
+        });
+        return;
+      }
+    }else if(isMediaType(currentType())){
       idx=cur.mediaIdx;
       if(cur.items[idx] && cur.items[idx].foundBy){ endTurn("all"); return; }
     }else{
@@ -1955,7 +2219,7 @@ function publicPrompt(){
   if(type==="duos") return "Verbind de duo's";
   if(type==="ingredienten") return q.gerecht;
   if(type==="krantenkop") return "Vul het ontbrekende woord in";
-  if(type==="logo") return "Welk merk is dit?";
+  if(type==="samengesteld") return "Samengestelde woorden met: "+q.woord;
   if(type==="puzzel") return "Vind de drie verbanden";
   if(type==="foto") return "Wat zie je op de foto?";
   if(type==="collectief") return q.titel;
@@ -1982,7 +2246,9 @@ function questionHTML(){
       '<div class="question">'+esc(q.vraag)+'</div>';
     if(G.phase==="buzz"){
       html+='<p>Druk op je telefoon zodra je het weet. Daarna ziet een andere speler '+
-        'het antwoord en keurt goed of af. Fout betekent: vraag voorbij, niemand vult aan.</p>'+
+        'het antwoord en keurt goed of af. Fout betekent: vraag voorbij, niemand vult aan. '+
+        'Weet niemand het, dan kiest de beheerder hieronder of op zijn telefoon '+
+        '“Niemand weet het”.</p>'+
         '<div class="buzz-row" aria-label="Drukknoppen op dit scherm">'+
         G.alive.map(function(n){
           return '<button type="button" data-buzz="'+esc(n)+'"'+
@@ -1999,16 +2265,35 @@ function questionHTML(){
     var found=cur.items.filter(function(it){ return it.foundBy; });
     html+='<div class="chips">'+(found.length
       ? found.map(function(it){ return '<span class="chip found">'+esc(it.label)+'</span>'; }).join("")
-      : '<span class="chip">Nog niets genoemd</span>')+
-      (cur.extraCount?'<span class="chip found">+'+cur.extraCount+' extra juist</span>':"")+"</div>";
+      : '<span class="chip">Nog niets genoemd</span>')+"</div>"+
+      '<p>'+found.length+' van '+cur.items.length+' antwoorden gevonden</p>';
   }
   else if(type==="geluid"){
     html+='<div class="question">Welk liedje hoor je?</div>'+slotsHTML()+
-      '<div class="btnrow"><button type="button" class="btn" id="playSongBtn">'+
+      '<div class="btnrow"><button type="button" class="btn" id="playSongBtn"'+
+      (cur.audioUrl?"":" disabled")+'>'+
       (cur.audioUrl?"Speel het fragment opnieuw":
-       cur.audioDone?"Geen fragment gevonden":"Fragment wordt opgezocht…")+'</button></div>'+
-      (cur.audioDone&&!cur.audioUrl
-        ?'<p>Geen fragment gevonden: de jury neuriet of leest een hint voor.</p>':"");
+       cur.audioStatus==="niet-beschikbaar"?"Geen fragment beschikbaar":
+       "Fragment wordt getest…")+'</button></div>'+geluidStatusHTML();
+  }
+  else if(type==="waarbenik"){
+    /* Alle 4 foto's meteen samen op één pagina, genummerd zodat de
+       jury weet welke stad bij welke foto hoort. */
+    var foundW=cur.items.filter(function(x){ return x.foundBy; }).length;
+    html+='<div class="kicker">In welke stad ben ik? · '+foundW+' van '+
+      cur.items.length+' gevonden</div><div class="photo-grid">'+
+      cur.items.map(function(it,i){
+        return '<figure class="'+(it.foundBy?"found":"")+'">'+
+          '<span class="num">'+(i+1)+'</span>'+
+          (it.mediaUrl
+            ? '<img src="'+esc(it.mediaUrl)+'" alt="Foto '+(i+1)+' bij de vraag" />'
+            : '<div class="photo-missing">Foto '+(i+1)+' wordt geladen of kon niet gevonden worden. '+
+              'De jury geeft een hint.</div>')+
+          (it.foundBy
+            ? '<figcaption>'+esc(it.label)+' <small>door '+esc(it.foundBy)+'</small></figcaption>'
+            : "")+
+          '</figure>';
+      }).join("")+"</div>";
   }
   else if(isMediaType(type)){
     var it=cur.items[cur.mediaIdx];
@@ -2033,6 +2318,25 @@ function questionHTML(){
       cur.shuffledNames.map(function(n){
         return '<span class="chip'+(used[n]?" used":"")+'">'+esc(n)+'</span>';
       }).join("")+"</div>"+slotsHTML();
+  }
+  else if(type==="samengesteld"){
+    /* Basiswoord groot op het scherm, 5 vakjes voor de gevonden
+       woorden. De 10 aanvaarde woorden zelf staan alleen bij de jury. */
+    var gevonden=cur.items.filter(function(x){ return x.foundBy; })
+      .sort(function(a,b){ return (a.foundSeq||0)-(b.foundSeq||0); });
+    var doel=roundTarget(type,cur);
+    html+='<div class="kicker">Noem samenstellingen met dit woord · '+
+      gevonden.length+' van '+doel+' gevonden</div>'+
+      '<div class="basiswoord">'+esc(q.woord)+' <span class="plus">+ ?</span></div>'+
+      '<div class="slots samen-slots">';
+    for(var si=0;si<doel;si++){
+      var git=gevonden[si];
+      html+='<div class="slot'+(git?" found":"")+'"><small>Woord '+(si+1)+'</small>'+
+        (git?esc(git.label):"?")+
+        (git?'<small>door '+esc(git.foundBy)+'</small>':"")+'</div>';
+    }
+    html+='</div><p>De jury heeft 10 aanvaarde woorden; vind er '+doel+
+      '. Alleen woorden op die lijst tellen.</p>';
   }
   else if(type==="ingredienten"){
     html+='<div class="kicker">Wat zit erin?</div><div class="question">'+esc(q.gerecht)+
@@ -2081,8 +2385,12 @@ function juryPanelHTML(){
   var per=ROUND_DEFS[type].per;
   var html='<div class="jury-panel"><h3>Jury'+(cur.jury?" ("+esc(cur.jury)+")":"")+
     ' — antwoorden (alleen voor de jury)</h3>'+
-    '<p>Tik een deelantwoord aan zodra het juist gezegd wordt. Nog eens tikken corrigeert.</p>'+
-    '<div class="jury-grid">';
+    '<p>Tik een deelantwoord aan zodra het juist gezegd wordt. Nog eens tikken corrigeert.'+
+    (type==="samengesteld"
+      ? ' Dit zijn de 10 aanvaarde woorden; er moeten er samen '+roundTarget(type,cur)+
+        ' gevonden worden (nu '+foundCount(cur)+' van '+roundTarget(type,cur)+
+        '). Een woord buiten deze lijst telt niet.' : "")+
+    '</p><div class="jury-grid">';
   cur.items.forEach(function(it,i){
     var extra="";
     if(type==="puzzel") extra="<small>"+esc(it.woorden.join(", "))+"</small>";
@@ -2091,15 +2399,14 @@ function juryPanelHTML(){
       html+='<div class="chip found" style="text-align:left">Antwoord: '+esc(it.label)+extra+'</div>';
       return;
     }
-    html+='<button type="button" data-mark="'+i+'" class="'+(it.foundBy?"found":"")+'">'+
-      '<span>'+(it.soort?esc(it.soort)+": ":"")+esc(it.label)+extra+'</span>'+
+    var nummer=(type==="waarbenik"||type==="foto")?(i+1)+". ":"";
+    var vol=!it.foundBy && foundCount(cur)>=roundTarget(type,cur);
+    html+='<button type="button" data-mark="'+i+'" class="'+(it.foundBy?"found":"")+'"'+
+      (vol?" disabled":"")+'>'+
+      '<span>'+nummer+(it.soort?esc(it.soort)+": ":"")+esc(it.label)+extra+'</span>'+
       '<span class="pts">'+(it.foundBy?"✓ "+esc(it.foundBy):"+"+per)+'</span></button>';
   });
-  html+="</div>";
-  if(type==="lijst")
-    html+='<div class="btnrow"><button type="button" class="btn teal" data-action="extra-juist">'+
-      'Juist antwoord dat niet in de lijst staat (+'+per+')</button></div>';
-  html+="</div>";
+  html+="</div></div>";
   return html;
 }
 function adminAction(){
@@ -2142,7 +2449,8 @@ function renderGame(){
   else if(G.phase==="intro"){
     html+='<div class="kicker">Ronde '+(G.roundIdx+1)+' van '+G.plan.length+'</div>'+
       '<h2>'+esc(def.title)+'</h2><p>'+esc(def.uitleg)+'</p>'+
-      (plan.kind==="afval"?'<p>Aan het einde valt de speler met de minste seconden af.</p>':"")+
+      (plan.kind==="afval"?'<p>Aan het einde valt de speler met de minste seconden af.</p>':
+       plan.kind==="extra"?'<p>Extra ronde: niemand valt af, de seconden tellen gewoon mee.</p>':"")+
       (currentType()==="369"
         ? '<p>Wie drukt, antwoordt hardop; een andere speler ziet dan het antwoord en beslist. '+
           'De beheerder speelt gewoon mee.</p>'
@@ -2166,7 +2474,7 @@ function renderGame(){
       html+='<div class="btnrow">'+
         '<button type="button" class="btn primary big" data-action="judge-juist">Juist</button>'+
         '<button type="button" class="btn big" data-action="judge-fout">Fout</button>'+
-        '<button type="button" class="btn ghost" data-action="judge-skip">Vraag overslaan</button></div>'+
+        '<button type="button" class="btn ghost" data-action="judge-skip">Niemand weet het</button></div>'+
         (juryPhone
           ? '<p>'+esc(jury)+' beslist op zijn telefoon; hier beslissen kan ook.</p>'
           : '<div class="btnrow"><button type="button" class="btn ghost" data-action="jury-toggle">'+
@@ -2188,15 +2496,28 @@ function renderGame(){
       Math.ceil(G.seconds[cur.player])+'</span> sec</div>';
     if(G.phase==="turn-intro"){
       html+='<p>'+(cur.mode==="supplement"
-        ? "Wat "+esc(cur.mainPlayer)+" niet vond, kan "+esc(cur.player)+
-          " nu aanvullen. Ook hier loopt de klok af en levert elk juist deelantwoord seconden op."
-        : "Antwoord hardop. Je kan alleen seconden winnen, maar je klok loopt af terwijl je nadenkt.")+
+        ? (currentType()==="samengesteld"
+            ? esc(cur.mainPlayer)+" vond "+foundCount(cur)+" van de "+
+              roundTarget(currentType(),cur)+" woorden. "+esc(cur.player)+
+              " mag aanvullen tot er samen "+roundTarget(currentType(),cur)+
+              " gevonden zijn"+
+              (foundCount(cur)===roundTarget(currentType(),cur)-1
+                ? " — dus alleen nog het laatste woord" : "")+
+              ". Ook hier loopt de klok af en levert elk juist woord 20 seconden op."
+            : "Wat "+esc(cur.mainPlayer)+" niet vond, kan "+esc(cur.player)+
+              " nu aanvullen. Ook hier loopt de klok af en levert elk juist deelantwoord seconden op.")
+        : (currentType()==="samengesteld"
+            ? "Noem samenstellingen met het basiswoord dat zo verschijnt. De jury heeft "+
+              "10 aanvaarde woorden; vind er 5, elk juist woord is 20 seconden. "+
+              "Je klok loopt af terwijl je nadenkt."
+            : "Antwoord hardop. Je kan alleen seconden winnen, maar je klok loopt af terwijl je nadenkt."))+
         (cur.jury?' <strong style="color:var(--green)">'+esc(cur.jury)+
           '</strong> is jury bij deze vraag en vult ze niet aan.':"")+
         (cur.mode==="main"&&G.alive.length===2&&cur.jury&&G.alive.indexOf(cur.jury)>=0
           ? ' Met 2 spelers kan er niet aangevuld worden: de andere speler is jury.' : "")+
         '</p><div class="btnrow"><button type="button" class="btn primary big" data-action="start-turn">'+
         (cur.mode==="supplement"?"Start het aanvullen":"Start de beurt")+'</button></div>';
+      html+=geluidStatusHTML();
       /* vraag al tonen bij aanvullen, zodat iedereen ziet wat er nog openstaat */
       if(cur.mode==="supplement") html+=questionHTML();
     }else{
@@ -2205,7 +2526,7 @@ function renderGame(){
       var juryHasPhone=cur.jury && hostClaims[cur.jury];
       html+='<div class="btnrow">'+
         '<button type="button" class="btn big" data-action="pas">Pas / klaar</button>'+
-        (isMediaType(currentType())
+        (isMediaType(currentType())&&currentType()!=="waarbenik"
           ? '<button type="button" class="btn" data-action="volgende-media">Volgende foto</button>' : "")+
         (juryHasPhone
           ? '<span class="badge">Jury: '+esc(cur.jury)+' vinkt aan op zijn telefoon</span>'
@@ -2282,16 +2603,19 @@ function bindStageButtons(){
   });
   var play=$("playSongBtn");
   if(play) play.addEventListener("click",function(){
-    if(G && G.current && G.current.audioUrl) playSong(G.current.audioUrl);
+    if(G && G.current && G.current.audioUrl){
+      G.current.audioPlayed=true; playSong(G.current.audioUrl);
+    }
   });
 }
 /* Eén actiedispatcher voor tv en telefoons, met rolcontrole. */
 function doAction(action,actor,data){
   if(!G) return;
   data=data||{};
-  var juryActions=["judge-juist","judge-fout","judge-skip","mark","extra-juist"];
-  var adminActions=["start-round","start-turn","next-round","pause","resume","eliminate","stop"];
-  if(juryActions.indexOf(action)>=0 && !isJuryActor(actor)) return;
+  var juryActions=["judge-juist","judge-fout","judge-skip","mark"];
+  var adminActions=["start-round","start-turn","next-round","pause","resume","eliminate","stop","replace-geluid"];
+  if(juryActions.indexOf(action)>=0 && !isJuryActor(actor) &&
+     !(action==="judge-skip" && G.phase==="buzz" && isAdminActor(actor))) return;
   if(adminActions.indexOf(action)>=0 && !isAdminActor(actor)) return;
   if(action==="start-round" && G.phase==="intro") beginRound();
   else if(action==="start-turn" && G.phase==="turn-intro") beginTurn();
@@ -2300,7 +2624,7 @@ function doAction(action,actor,data){
   else if(action==="judge-fout") judge369(false,false);
   else if(action==="judge-skip") judge369(false,true);
   else if(action==="mark") markItem(data.idx);
-  else if(action==="extra-juist") extraJuist();
+  else if(action==="replace-geluid") replaceGeluidQuestion();
   else if(action==="pas"){
     if(actor==="__tv" || actor===answererName() || isJuryActor(actor)){
       if(G.phase==="turn") endTurn("pas");
@@ -2308,7 +2632,7 @@ function doAction(action,actor,data){
   }
   else if(action==="volgende-media"){
     if((actor==="__tv"||actor===answererName()||isJuryActor(actor)) &&
-       G.phase==="turn" && G.current){
+       G.phase==="turn" && G.current && currentType()!=="waarbenik"){
       G.current.mediaIdx=nextMediaIdx(G.current);
       renderGame(); broadcastState();
     }
@@ -2347,6 +2671,27 @@ function loadSaveText(text){
       throw new Error("geen bewaard spel");
     config=Object.assign(config,data.config||{});
     loadedQuiz=data.quiz; quizSource=data.quizSource||"bewaard spel"; quizLoadedAt="";
+    /* Oud bewaard spel met de vroegere Logo-ronde, De indringer of
+       Tegenstellingen: die zijn vervangen door Samengestelde woorden
+       (in nieuwe spellen de ronde na De Lijst). Zet keuze en plan om
+       en vul ontbrekende vragen aan uit de voorbeeldquiz, zodat het
+       spel gewoon verder kan. */
+    if(config.pick){
+      var oudeKeuze=config.pick.samengesteld||config.pick.tegenstellingen||
+        config.pick.logo||config.pick.indringer;
+      if(oudeKeuze) config.pick.samengesteld=oudeKeuze;
+      delete config.pick.tegenstellingen;
+      delete config.pick.logo; delete config.pick.indringer;
+    }
+    if(data.game && Array.isArray(data.game.plan))
+      data.game.plan.forEach(function(pl){
+        if(pl.type==="tegenstellingen"||pl.type==="logo"||pl.type==="indringer")
+          pl.type="samengesteld";
+      });
+    if(!loadedQuiz.samengesteld || !loadedQuiz.samengesteld.length)
+      loadedQuiz.samengesteld=demoQuiz().samengesteld;
+    delete loadedQuiz.tegenstellingen;
+    delete loadedQuiz.logo; delete loadedQuiz.indringer;
     renderQuizFeedback(false);
     var g=data.game, pools={};
     Object.keys(loadedQuiz).forEach(function(t){ pools[t]=shuffle(loadedQuiz[t]); });
@@ -2478,7 +2823,8 @@ function publicState(){
     claims:hostClaims,adminName:hostAdminName,juryName:currentJury(),
     roundTitle:ROUND_DEFS[currentType()].title,roundIdx:G.roundIdx,
     roundsTotal:G.plan.length,kind:currentPlan().kind,
-    answerer:answererName(),
+    answerer:answererName(),type:currentType(),
+    audioStatus:G.current?(G.current.audioStatus||""):"",
     mode:G.current?G.current.mode:"",
     mainPlayer:G.current?G.current.mainPlayer:"",
     prompt:publicPrompt(),found:found,
@@ -3005,7 +3351,7 @@ function renderPhone(){
      apart bij, zodat knoppen niet onder je vinger verschuiven. */
   var key=JSON.stringify([st.phase,st.paused,st.answerer,st.juryName,st.adminName,st.q369,
     st.buzzer,st.lockedOut,st.found,st.saying,st.tieCandidates,st.winner,
-    st.adminAction,juryState,playerName,
+    st.adminAction,juryState,playerName,st.type,st.audioStatus,
     st.eliminated,st.alive,st.prompt]);
   if(key===lastPhoneKey){
     Array.prototype.forEach.call(app.querySelectorAll("[data-phonesec]"),function(el){
@@ -3056,11 +3402,16 @@ function renderPhone(){
         : st.buzzer===playerName
           ? "Antwoord nu hardop. "+esc(st.juryName||"De jury")+" ziet het antwoord en beslist."
           : esc(st.buzzer||"")+" antwoordt hardop. "+esc(st.juryName||"De jury")+" is jury.")+'</p>';
+    if(isAdmin && st.phase==="buzz"){
+      html+='<div class="admin-bar"><h3>Beheerder</h3><div class="btnrow">'+
+        '<button type="button" class="btn" data-paction="judge-skip">'+
+        'Niemand weet het — volgende vraag</button></div></div>';
+    }
     if(isJury && st.phase==="buzz-judge"){
       html+='<div class="admin-bar"><h3>Jij bent jury — keur goed of af</h3><div class="btnrow">'+
         '<button type="button" class="btn primary big" data-paction="judge-juist">Juist</button>'+
         '<button type="button" class="btn big" data-paction="judge-fout">Fout</button>'+
-        '<button type="button" class="btn ghost" data-paction="judge-skip">Overslaan</button>'+
+        '<button type="button" class="btn ghost" data-paction="judge-skip">Niemand weet het</button>'+
         '</div>'+juryItemsHTML(st)+'</div>';
     }
   }else if(st.phase==="turn-intro"||st.phase==="turn"){
@@ -3070,8 +3421,14 @@ function renderPhone(){
         (st.phase==="turn"
           ? '<p>Antwoord hardop. Je klok loopt af; elk juist deelantwoord levert seconden op. '+
             esc(st.juryName||"De jury")+' is jury en vinkt aan.</p>'+
+            (st.type==="geluid"
+              ? '<p>'+(st.audioStatus==="beschikbaar"?"✓ Fragment getest en beschikbaar.":
+                 st.audioStatus==="niet-beschikbaar"?"✗ Geen fragment beschikbaar; de jury geeft een hint.":
+                 "Fragment wordt getest…")+'</p>' : "")+
             '<div class="btnrow"><button type="button" class="btn big" data-paction="pas">Pas / klaar</button>'+
-            '<button type="button" class="btn" data-paction="volgende-media">Volgende foto</button></div>'
+            (st.type==="foto"
+              ? '<button type="button" class="btn" data-paction="volgende-media">Volgende foto</button>' : "")+
+            '</div>'
           : '<p>De beheerder start je beurt zo. Bereid je voor! '+
             esc(st.juryName||"De jury")+' is jury bij deze vraag.</p>');
     }else{
@@ -3088,10 +3445,9 @@ function renderPhone(){
         '<p>Je vult deze vraag daarna niet aan; aanvullen gaat naar de laagste andere speler.</p>'+
         juryItemsHTML(st)+
         '<div class="btnrow" style="margin-top:12px">'+
-        (juryState&&juryState.type==="lijst"
-          ? '<button type="button" class="btn teal" data-paction="extra-juist">Juist, stond niet in de lijst</button>' : "")+
         '<button type="button" class="btn" data-paction="pas">Pas / beurt klaar</button>'+
-        '<button type="button" class="btn" data-paction="volgende-media">Volgende foto</button>'+
+        (st.type==="foto"
+          ? '<button type="button" class="btn" data-paction="volgende-media">Volgende foto</button>' : "")+
         '</div></div>';
     }
   }else if(st.phase==="tie"){
@@ -3114,6 +3470,9 @@ function renderPhone(){
     if(st.adminAction)
       btns.push('<button type="button" class="btn primary big" data-paction="'+
         st.adminAction.action+'">'+esc(st.adminAction.label)+'</button>');
+    if(st.type==="geluid" && st.phase==="turn-intro" && st.audioStatus==="niet-beschikbaar")
+      btns.push('<button type="button" class="btn teal" data-paction="replace-geluid">'+
+        'Vervang door een vraag met fragment</button>');
     if(st.paused)
       btns.push('<button type="button" class="btn primary big" data-paction="resume">Hervat het spel</button>');
     else if(st.phase!=="lobby"&&st.phase!=="winner")
@@ -3162,12 +3521,23 @@ function juryItemsHTML(st){
       (juryState.items[0].alt&&juryState.items[0].alt.length
         ? ' <small>(ook juist: '+esc(juryState.items[0].alt.join(", "))+')</small>' : "")+'</p>';
   }
-  return '<div class="jury-grid">'+juryState.items.map(function(it,i){
+  var gevondenNu=juryState.items.filter(function(x){ return x.foundBy; }).length;
+  var doelNu=juryState.type==="samengesteld"
+    ? Math.min(SAMEN_TARGET,juryState.items.length) : juryState.items.length;
+  var note=juryState.type==="samengesteld"
+    ? '<p>10 aanvaarde woorden — vink aan tot er samen '+doelNu+
+      ' gevonden zijn (nu '+gevondenNu+' van '+doelNu+
+      '). Een woord buiten deze lijst telt niet.</p>' : "";
+  return note+'<div class="jury-grid">'+juryState.items.map(function(it,i){
     var extra="";
     if(it.woorden) extra="<small>"+esc(it.woorden.join(", "))+"</small>";
     if(it.alt && it.alt.length) extra+="<small>ook juist: "+esc(it.alt.join(", "))+"</small>";
-    return '<button type="button" data-pmark="'+i+'" class="'+(it.foundBy?"found":"")+'">'+
-      '<span>'+(it.soort?esc(it.soort)+": ":"")+esc(it.label)+extra+'</span>'+
+    var nummer=(juryState.type==="waarbenik"||juryState.type==="foto")
+      ? (i+1)+". " : "";
+    var volNu=!it.foundBy && gevondenNu>=doelNu;
+    return '<button type="button" data-pmark="'+i+'" class="'+(it.foundBy?"found":"")+'"'+
+      (volNu?" disabled":"")+'>'+
+      '<span>'+nummer+(it.soort?esc(it.soort)+": ":"")+esc(it.label)+extra+'</span>'+
       '<span class="pts">'+(it.foundBy?"✓ "+esc(it.foundBy):"+"+juryState.per)+'</span></button>';
   }).join("")+"</div>";
 }
