@@ -140,6 +140,31 @@
   .feedback:empty{display:none}
   .feedback .ok{color:var(--green);font-weight:700}
   .feedback .err{color:#ffb4ae;font-weight:700}
+  .loaded-banner{display:flex;gap:16px;align-items:flex-start;text-align:left;
+    border:2px solid var(--green);border-radius:16px;padding:18px 20px;
+    background:linear-gradient(180deg,rgba(92,201,138,.22),rgba(92,201,138,.08));
+    box-shadow:0 0 0 4px rgba(92,201,138,.15),0 14px 34px rgba(0,0,0,.35)}
+  .loaded-banner .check{flex:0 0 auto;width:52px;height:52px;border-radius:50%;
+    display:grid;place-items:center;background:var(--green);color:#06280f;
+    font-size:1.9rem;font-weight:900;line-height:1}
+  .loaded-banner h3{margin:0 0 4px;font-size:1.45rem;color:#d9ffe6}
+  .loaded-banner p{margin:0;color:var(--ink)}
+  .loaded-banner .counts{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .loaded-banner .counts span{padding:5px 11px;border:1px solid rgba(92,201,138,.6);
+    border-radius:999px;font-weight:700;font-size:.92rem;background:rgba(6,20,16,.55)}
+  .loaded-banner .counts span.short{border-color:var(--red);color:#ffd9d5}
+  .loaded-banner .warnline{margin-top:10px;color:#ffd9d5;font-weight:700}
+  .error-banner{border:2px solid var(--red);border-radius:16px;padding:18px 20px;
+    background:rgba(178,58,54,.16);color:#ffd9d5;text-align:left}
+  .error-banner h3{margin:0 0 4px;font-size:1.3rem;color:#ffb4ae}
+  .error-banner p{margin:0}
+  .dropzone.loaded{border-style:solid;border-color:var(--green);
+    background:rgba(92,201,138,.10);color:var(--ink)}
+  .dropzone.loaded .dz-ok{color:var(--green);font-weight:900;font-size:1.15rem}
+  @keyframes loadedPulse{0%{box-shadow:0 0 0 0 rgba(92,201,138,.55)}
+    100%{box-shadow:0 0 0 22px rgba(92,201,138,0)}}
+  .loaded-banner.pulse{animation:loadedPulse 1s ease-out 3}
+  @media (prefers-reduced-motion: reduce){.loaded-banner.pulse{animation:none}}
   .room-box{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center}
   @media(max-width:820px){.room-box{grid-template-columns:1fr;text-align:center;justify-items:center}}
   .room-code{text-align:center}
@@ -164,6 +189,8 @@
     background:linear-gradient(180deg,rgba(245,185,33,.13),rgba(245,185,33,.04))}
   .startbar .grow{flex:1 1 260px}
   .startbar p{margin:0;color:var(--muted)}
+  .startbar.ready{border-color:var(--green);
+    background:linear-gradient(180deg,rgba(92,201,138,.20),rgba(92,201,138,.05))}
   .startbar strong{color:var(--ink)}
   footer{margin-top:26px;text-align:center;color:var(--faint)}
   .cast-status{color:var(--faint);margin:10px 0 0}
@@ -204,6 +231,8 @@
   .jury-grid button small{display:block;color:var(--faint);font-weight:600}
   .jury-grid button.found{background:rgba(92,201,138,.18);border-color:var(--green)}
   .jury-grid button .pts{color:var(--gold-soft);font-weight:900;white-space:nowrap}
+  .jury-answer{font-size:1.5rem;line-height:1.35;margin:10px 0}
+  .jury-answer strong{color:var(--green)}
   .admin-bar{margin-top:20px;border-top:1px solid rgba(38,57,122,.65);padding-top:16px}
   .admin-bar h3{margin:0 0 10px;font-size:1.05rem;color:var(--gold-soft);letter-spacing:.04em}
   .admin-bar .btnrow{margin-top:0}
@@ -340,7 +369,7 @@
     </div>
     <h1>De <span class="accent">Slimste</span> Mens</h1>
     <p>Iedereen start met dezelfde seconden op de klok. Druk het snelst in de 3-6-9,
-       win seconden met deelantwoorden terwijl je klok afloopt, vul aan als je het laagst staat —
+       win seconden met deelantwoorden terwijl je klok afloopt, de laagste andere speler vult aan —
        en wie aan het einde van een afvalronde de minste seconden heeft, valt af.
        De laatste twee spelen de finale: speel de seconden van je tegenstander weg.</p>
     <div class="mode-switch" role="group" aria-label="Kies je rol">
@@ -363,8 +392,13 @@
 
   <section class="panel" aria-labelledby="h-spelers">
     <h2 id="h-spelers">1 · Spelers &amp; rondes</h2>
-    <p class="sub">2 tot 12 spelers. De beheerder speelt mee en is jury; tijdens zijn eigen vraag
-       neemt iemand anders het beoordelen over. Leeftijd dient alleen als tiebreak:
+    <p class="sub">2 tot 12 spelers. De beheerder stuurt het spel, maar speelt gewoon mee:
+       de jury wisselt per vraag en is nooit degene die antwoordt. Wie jury is bij een vraag,
+       ziet de antwoorden op zijn telefoon en vult die vraag daarna niet aan — aanvullen gaat
+       naar de laagste andere speler. Zolang er geen afvallers zijn rouleert de jury;
+       vanaf de eerste afvaller is die jury voor de rest van het spel. Speel je met
+       2 spelers, dan is de andere speler jury en kan er niet aangevuld worden.
+       Leeftijd dient alleen als tiebreak:
        bij gelijke laagste score mag de jongste eerst aanvullen.</p>
     <div class="grid2">
       <div>
@@ -427,10 +461,11 @@
     </div>
     <div style="height:18px"></div>
     <div class="dropzone" id="dropzone">
-      <p style="margin:0 0 12px">Sleep het JSON-bestand hierheen, of</p>
+      <p style="margin:0 0 12px" id="dropzoneText">Sleep het JSON-bestand hierheen, of</p>
       <button type="button" class="btn" id="pickFileBtn">Kies het vragenbestand</button>
       <input type="file" id="fileInput" accept=".json,application/json,text/plain" class="hidden" />
     </div>
+    <div class="feedback" id="quizFeedback" aria-live="polite"></div>
     <div style="height:14px"></div>
     <label class="field">Of plak de JSON hier
       <textarea id="pasteJson" rows="5" class="masked" placeholder="Plak hier de volledige JSON. De tekst blijft verborgen zodat niemand de vragen ziet."></textarea>
@@ -439,7 +474,6 @@
     <div class="btnrow">
       <button type="button" class="btn" id="processPasteBtn">Verwerk geplakte JSON</button>
     </div>
-    <div class="feedback" id="quizFeedback" aria-live="polite"></div>
     <div class="btnrow">
       <button type="button" class="btn ghost" id="demoBtn">Gebruik de ingebouwde voorbeeldquiz</button>
     </div>
@@ -450,7 +484,9 @@
     <h2 id="h-telefoons">3 · Telefoons verbinden</h2>
     <p class="sub">Maak een spelkamer zodra de spelersnamen kloppen. Iedereen scant de QR-code of
        surft naar deze pagina, kiest “Ik speel mee” en vult de spelcode in. Eén echte speler tikt
-       op zijn telefoon “Ik ben beheerder”: hij stuurt het spel en is jury, maar speelt gewoon mee.
+       op zijn telefoon “Ik ben beheerder”: hij stuurt het spel (rondes starten, pauzeren),
+       maar speelt gewoon mee. De jury wisselt per vraag tussen de andere spelers, zodat niemand
+       zijn eigen antwoord beoordeelt of aanvult met antwoorden die hij als jury al zag.
        Laat dit tv-tabblad het hele spel open staan.</p>
     <div class="room-box">
       <div class="room-code"><small>Spelcode</small><span id="roomCode">······</span></div>
@@ -548,7 +584,7 @@ function clamp(n,lo,hi){ return Math.max(lo,Math.min(hi,n)); }
 /* ================= rondes & configuratie ================= */
 var ROUND_DEFS={
   "369":{title:"3-6-9",per:10,bonus:30,
-    uitleg:"Druk het snelst en antwoord hardop. Juist is 10 seconden erbij, bij vraag 3, 6, 9 en 12 zelfs 30. Niemand valt af."},
+    uitleg:"Druk het snelst en antwoord hardop. Een andere speler ziet dan het antwoord en keurt goed of af. Juist is 10 seconden erbij, bij vraag 3, 6, 9 en 12 zelfs 30. Fout betekent: vraag voorbij, niemand mag aanvullen. Niemand valt af."},
   lijst:{title:"De Lijst",per:10,
     uitleg:"Noem zoveel mogelijk juiste antwoorden in de categorie. Elk juist antwoord is 10 seconden. Je klok loopt af terwijl je nadenkt."},
   geluid:{title:"Geluidsfragment",per:20,
@@ -586,7 +622,7 @@ var config={
   pick:{lijst:"afval",geluid:"extra",waarbenik:"niet",duos:"niet",
         ingredienten:"niet",krantenkop:"niet",logo:"niet"}
 };
-var loadedQuiz=null, quizSource="";
+var loadedQuiz=null, quizSource="", quizLoadedAt="";
 
 function playerNames(){ return config.names.slice(0,config.players); }
 function virtualLevelOf(name){
@@ -695,7 +731,7 @@ function updateVirtualNote(warn){
   el.textContent=v
     ? v+" virtuele speler"+(v===1?"":"s")+" speelt vanzelf mee (aanvullen tot maximaal "+
       MAX_WITH_VIRTUAL+" spelers, minstens "+MIN_REAL_PLAYERS+" echt). De slimheid bepaalt hoe vaak "+
-      "en hoe snel hij juist antwoordt. Virtuele spelers hebben geen telefoon nodig en kunnen geen beheerder zijn."
+      "en hoe snel hij juist antwoordt. Virtuele spelers hebben geen telefoon nodig en kunnen geen beheerder of jury zijn."
     : "Tip: vul een kleine groep aan met virtuele spelers (zwak, gemiddeld of sterk), tot maximaal "+
       MAX_WITH_VIRTUAL+" spelers in totaal en minstens "+MIN_REAL_PLAYERS+" echte spelers.";
 }
@@ -728,6 +764,7 @@ function renderPlan(){
 }
 function onConfigChanged(structural){
   if(structural){ renderRoundPick(); }
+  if(loadedQuiz) renderQuizFeedback(false);
   renderPlan();
   refreshPrompt();
   pruneClaims();
@@ -737,6 +774,8 @@ function onConfigChanged(structural){
 }
 function updateStartBar(){
   var btn=$("startBtn"), sum=$("startSummary");
+  var bar=document.querySelector(".startbar");
+  if(bar) bar.classList.toggle("ready",!!loadedQuiz && !planError() && !virtualConfigError());
   var problems=[];
   if(!loadedQuiz) problems.push("nog geen vragen geladen");
   var pe=planError(); if(pe) problems.push("rondes kloppen nog niet");
@@ -748,14 +787,15 @@ function updateStartBar(){
   if(!loadedQuiz){
     sum.innerHTML="<strong>Nog geen vragen geladen.</strong><br />Genereer ze met de prompt hierboven, of start met de voorbeeldquiz.";
   }else if(problems.length){
-    sum.innerHTML="<strong>Nog even dit:</strong> "+esc(problems.join(", "))+".";
+    sum.innerHTML="<strong>✓ Vragen ingeladen</strong> ("+esc(quizSource)+").<br />"+
+      "<strong>Nog even dit:</strong> "+esc(problems.join(", "))+".";
   }else{
     var roomNote=hostRoomOpen
       ? (hostAdminName ? "Beheerder: <strong>"+esc(hostAdminName)+"</strong>."
                        : "Nog geen beheerder: één echte speler tikt op zijn telefoon “Ik ben beheerder” (of beoordeel op dit scherm).")
       : "Geen spelkamer: iedereen speelt dan op dit scherm, met de juryknoppen op de tv.";
-    sum.innerHTML="<strong>Klaar om te starten</strong> met "+config.players+" spelers en "+
-      esc(quizSource)+".<br />"+roomNote;
+    sum.innerHTML="<strong>✓ Vragen ingeladen — klaar om te starten</strong> met "+
+      config.players+" spelers en "+esc(quizSource)+".<br />"+roomNote;
   }
 }
 
@@ -905,14 +945,42 @@ function quizWarnings(quiz){
   });
   return warn;
 }
+function renderQuizFeedback(pulse){
+  if(!loadedQuiz) return;
+  var warn=quizWarnings(loadedQuiz);
+  var types=selectedTypes();
+  var total=types.reduce(function(s,t){ return s+(loadedQuiz[t]||[]).length; },0);
+  var counts=types.map(function(t){
+    var have=(loadedQuiz[t]||[]).length, need=neededQuestions(t);
+    return '<span class="'+(have<need?"short":"")+'">'+esc(ROUND_DEFS[t].title)+": "+
+      have+(have<need?" van "+need:"")+"</span>";
+  }).join("");
+  $("quizFeedback").innerHTML='<div class="loaded-banner'+(pulse?" pulse":"")+'">'+
+    '<div class="check" aria-hidden="true">✓</div><div>'+
+    "<h3>Vragen ingeladen!</h3>"+
+    "<p><strong>"+esc(quizSource)+"</strong> is ingelezen"+
+    (quizLoadedAt?" om "+esc(quizLoadedAt):"")+" — "+total+
+    " vragen voor de gekozen rondes. De vragen zelf blijven verborgen, ook voor de beheerder.</p>"+
+    '<div class="counts">'+counts+"</div>"+
+    (warn.length?'<p class="warnline">Let op: '+esc(warn.join("; "))+".</p>":"")+
+    "</div></div>";
+  var dz=$("dropzone");
+  dz.classList.add("loaded");
+  $("dropzoneText").innerHTML='<span class="dz-ok">✓ Ingeladen: '+esc(quizSource)+"</span>"+
+    "<br />Sleep een ander JSON-bestand hierheen om te vervangen, of";
+  $("pickFileBtn").textContent="Kies een ander vragenbestand";
+}
 function setLoadedQuiz(quiz,source){
   loadedQuiz=quiz; quizSource=source;
-  var warn=quizWarnings(quiz);
-  var total=Object.keys(quiz).reduce(function(s,k){ return s+quiz[k].length; },0);
-  $("quizFeedback").innerHTML='<span class="ok">Vragen geladen</span> ('+esc(source)+", "+
-    total+" vragen)."+
-    (warn.length?'<br /><span class="err">Let op:</span> '+esc(warn.join("; "))+".":"");
+  quizLoadedAt=new Date().toLocaleTimeString("nl-BE",{hour:"2-digit",minute:"2-digit"});
+  renderQuizFeedback(true);
   updateStartBar();
+  sndGood();
+  var fb=$("quizFeedback");
+  if(fb && fb.scrollIntoView){
+    var reduced=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    fb.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+  }
 }
 function loadQuizText(text,source){
   try{
@@ -922,8 +990,13 @@ function loadQuizText(text,source){
       throw new Error("geen herkenbare vragen");
     setLoadedQuiz(quiz,source);
   }catch(e){
-    $("quizFeedback").innerHTML='<span class="err">Dit bestand kon niet gelezen worden.</span> '+
-      "Controleer of het de volledige JSON is zoals de prompt vraagt, en probeer opnieuw.";
+    $("quizFeedback").innerHTML='<div class="error-banner"><h3>✗ Niet ingeladen</h3>'+
+      "<p>Dit bestand kon niet gelezen worden. Controleer of het de volledige JSON is "+
+      "zoals de prompt vraagt, en probeer opnieuw."+
+      (loadedQuiz?" De eerder ingeladen vragen ("+esc(quizSource)+") blijven geladen.":"")+
+      "</p></div>";
+    var fb=$("quizFeedback");
+    if(fb && fb.scrollIntoView) fb.scrollIntoView({block:"center"});
   }
 }
 
@@ -1338,7 +1411,8 @@ function nextQuestion(type){
   return JSON.parse(JSON.stringify(pool[idx]));
 }
 function lowestAlive(exclude){
-  var cands=G.alive.filter(function(n){ return n!==exclude; });
+  var ex=Array.isArray(exclude)?exclude:[exclude];
+  var cands=G.alive.filter(function(n){ return ex.indexOf(n)<0; });
   if(!cands.length) return "";
   cands.sort(function(a,b){
     var d=G.seconds[a]-G.seconds[b];
@@ -1355,17 +1429,60 @@ function answererName(){
   if((G.phase==="turn"||G.phase==="turn-intro") && G.current) return G.current.player;
   return "";
 }
-/* Beheerder is altijd jury, behalve tijdens zijn eigen beurt (eigen vraag of
-   eigen aanvullen): dan neemt een afgevallen echte speler over, of anders een
-   andere echte speler. */
+/* Jury per vraag, nooit de antwoordgever zelf. De beheerder stuurt het spel
+   (rondes starten, pauzeren) maar speelt mee; beoordelen doet een andere
+   speler, die de antwoorden pas op zijn telefoon krijgt zodra er beoordeeld
+   moet worden. Wie jury is bij een vraag vult die vraag niet aan: aanvullen
+   gaat naar de laagste andere speler, zodat niemand aanvult met antwoorden
+   die hij als jury al zag. Zolang er geen afvallers zijn rouleert de jury;
+   vanaf de eerste afvaller is die eerste afvaller jury voor de rest van het
+   spel. Met slechts 2 spelers is de andere speler dus jury en kan er niet
+   aangevuld worden. */
 function currentJury(){
-  if(!G || !hostAdminName) return "";
-  var ans=answererName();
-  if(ans!==hostAdminName) return hostAdminName;
-  var elim=G.eliminated.filter(function(n){ return !G.virtual[n] && n!==ans; });
-  if(elim.length) return elim[elim.length-1];
-  var others=G.names.filter(function(n){ return !G.virtual[n] && n!==ans; });
-  return others[0]||"";
+  if(!G || !G.current) return "";
+  return G.current.jury||"";
+}
+function realOnly(list){
+  return list.filter(function(n){ return !G.virtual[n]; });
+}
+function rotatingAfter(name,pool){
+  var idx=G.names.indexOf(name), out=[];
+  for(var step=1;step<=G.names.length;step++){
+    var n=G.names[(idx+step)%G.names.length];
+    if(n!==name && pool.indexOf(n)>=0 && out.indexOf(n)<0) out.push(n);
+  }
+  return out;
+}
+/* Voorkeursgroepen in volgorde; een verbonden telefoon wint van een
+   voorkeur zonder telefoon, zodat het antwoord echt op een telefoon
+   terechtkomt in plaats van op het tv-scherm. */
+function pickJury(groups){
+  var flat=[];
+  groups.forEach(function(g){ g.forEach(function(n){
+    if(flat.indexOf(n)<0) flat.push(n); }); });
+  var connected=flat.filter(function(n){ return !!hostClaims[n]; });
+  return connected[0]||flat[0]||"";
+}
+/* 3-6-9: pas na het drukken wordt de jury bepaald. De beheerder keurt goed
+   of af, behalve als hij zelf drukte: dan ziet een andere speler het
+   antwoord. Er wordt niet aangevuld, dus de jury verliest hier niets. */
+function juryFor369(buzzer){
+  var beheerder=(hostAdminName && hostAdminName!==buzzer && !G.virtual[hostAdminName])
+    ? [hostAdminName] : [];
+  var elim=realOnly(G.eliminated.slice())
+    .filter(function(n){ return n!==buzzer; });
+  var alive=rotatingAfter(buzzer,realOnly(G.alive));
+  return pickJury([beheerder,elim,alive]);
+}
+/* Gewone beurt: jury rouleert, bij voorkeur iemand die niet de laagste is
+   (die moet kunnen aanvullen) en nooit de speler met de eigen vraag. */
+function juryForTurn(mainPlayer){
+  var elim=realOnly(G.eliminated.slice())
+    .filter(function(n){ return n!==mainPlayer; });
+  var potential=lowestAlive(mainPlayer);
+  var alive=rotatingAfter(mainPlayer,realOnly(G.alive));
+  var preferred=alive.filter(function(n){ return n!==potential; });
+  return pickJury([elim,preferred,alive]);
 }
 function isJuryActor(actor){
   if(actor==="__tv") return true;
@@ -1408,7 +1525,7 @@ function next369(){
   if(G.q369>=12){ finishRound(); return; }
   var q=nextQuestion("369");
   G.current={player:"",question:q,items:[{label:q.antwoord,alt:q.alt,soort:"Antwoord"}],
-    mode:"369",mediaIdx:0};
+    mode:"369",mediaIdx:0,jury:""};
   G.buzzer=""; G.lockedOut=[]; G.saying=""; G.phase="buzz";
   juryPanelOpen=false;
   renderGame(); broadcastState();
@@ -1430,6 +1547,7 @@ function doBuzz(name){
   if(G.alive.indexOf(name)<0 || G.lockedOut.indexOf(name)>=0) return;
   clearBotTimers(); cancelSpeech();
   G.buzzer=name; G.phase="buzz-judge"; G.saying="";
+  G.current.jury=juryFor369(name);
   sndBuzz();
   renderGame(); broadcastState();
   if(G.virtual[name]){
@@ -1457,18 +1575,16 @@ function judge369(correct,skip){
     sndGood();
     speak("Juist! "+pts+" seconden erbij voor "+G.buzzer+".");
     G.q369++;
-    setTimeout(function(){ if(G && !G.paused) next369(); },900);
+    setTimeout(function(){ if(G && !G.paused && G.phase==="buzz-done") next369(); },900);
     G.phase="buzz-done"; G.saying=G.buzzer+" krijgt "+pts+" seconden erbij.";
   }else{
+    /* Fout = vraag voorbij. Niemand mag aanvullen of nog drukken. */
     sndBad();
-    G.lockedOut.push(G.buzzer);
-    speak("Fout. Wie weet het wel?");
-    G.buzzer=""; G.saying="";
-    if(G.lockedOut.length>=G.alive.length){
-      G.q369++; next369(); return;
-    }
-    G.phase="buzz";
-    scheduleVirtualBuzz();
+    speak("Fout. Niemand mag aanvullen; op naar de volgende vraag.");
+    G.q369++;
+    G.phase="buzz-done";
+    G.saying="Fout. Niemand mag aanvullen — volgende vraag.";
+    setTimeout(function(){ if(G && !G.paused && G.phase==="buzz-done") next369(); },1400);
   }
   renderGame(); broadcastState();
 }
@@ -1481,7 +1597,7 @@ function nextTurnOrEnd(){
   var q=nextQuestion(type);
   if(!q){ finishRound(); return; }
   G.current={player:player,mainPlayer:player,question:q,items:q.items||[],
-    mode:"main",mediaIdx:0,started:false,extraCount:0};
+    mode:"main",mediaIdx:0,started:false,extraCount:0,jury:juryForTurn(player)};
   G.current.items.forEach(function(it){ it.foundBy=""; });
   G.phase="turn-intro"; G.saying="";
   juryPanelOpen=false;
@@ -1492,7 +1608,7 @@ function nextTurnOrEnd(){
 function startFinaleTurn(player){
   var q=nextQuestion("finale");
   G.current={player:player,mainPlayer:player,question:q,items:q.items||[],
-    mode:"finale",mediaIdx:0,started:false,extraCount:0};
+    mode:"finale",mediaIdx:0,started:false,extraCount:0,jury:juryForTurn(player)};
   G.current.items.forEach(function(it){ it.foundBy=""; });
   G.phase="turn-intro"; G.saying="";
   juryPanelOpen=false;
@@ -1552,7 +1668,8 @@ function endTurn(reason){
   }
   if(cur.mode==="main"){
     var remaining=cur.items.filter(function(it){ return !it.foundBy; });
-    var supplementer=remaining.length?lowestAlive(cur.mainPlayer):"";
+    /* De jury zag de antwoorden en vult deze vraag dus niet aan. */
+    var supplementer=remaining.length?lowestAlive([cur.mainPlayer,cur.jury||""]):"";
     if(supplementer && G.alive.length>1){
       cur.mode="supplement";
       cur.player=supplementer;
@@ -1561,7 +1678,7 @@ function endTurn(reason){
       G.phase="turn-intro"; G.saying="";
       juryPanelOpen=false;
       renderGame(); broadcastState();
-      speak(supplementer+" staat het laagst en mag aanvullen.");
+      speak(supplementer+" staat het laagst van de andere spelers en mag aanvullen.");
       return;
     }
   }
@@ -1864,8 +1981,8 @@ function questionHTML(){
       (bonus?" · bonusvraag: 30 seconden":" · 10 seconden")+'</div>'+
       '<div class="question">'+esc(q.vraag)+'</div>';
     if(G.phase==="buzz"){
-      html+='<p>Druk op je telefoon zodra je het weet.'+
-        (G.lockedOut.length?' Al fout gedrukt: '+esc(G.lockedOut.join(", "))+".":"")+'</p>'+
+      html+='<p>Druk op je telefoon zodra je het weet. Daarna ziet een andere speler '+
+        'het antwoord en keurt goed of af. Fout betekent: vraag voorbij, niemand vult aan.</p>'+
         '<div class="buzz-row" aria-label="Drukknoppen op dit scherm">'+
         G.alive.map(function(n){
           return '<button type="button" data-buzz="'+esc(n)+'"'+
@@ -1873,7 +1990,8 @@ function questionHTML(){
         }).join("")+"</div>";
     }else if(G.phase==="buzz-judge"){
       html+='<p><strong style="color:var(--gold-soft)">'+esc(G.buzzer)+
-        '</strong> was het snelst en antwoordt hardop. Jury: juist of fout?</p>';
+        '</strong> was het snelst en antwoordt hardop. <strong style="color:var(--green)">'+
+        esc(currentJury()||"De jury")+'</strong> is jury en ziet het antwoord op zijn telefoon.</p>';
     }
   }
   else if(type==="lijst"){
@@ -1961,7 +2079,8 @@ function juryPanelHTML(){
   if(!juryPanelOpen || !G.current) return "";
   var cur=G.current, type=currentType();
   var per=ROUND_DEFS[type].per;
-  var html='<div class="jury-panel"><h3>Jury — antwoorden (alleen voor de jury)</h3>'+
+  var html='<div class="jury-panel"><h3>Jury'+(cur.jury?" ("+esc(cur.jury)+")":"")+
+    ' — antwoorden (alleen voor de jury)</h3>'+
     '<p>Tik een deelantwoord aan zodra het juist gezegd wordt. Nog eens tikken corrigeert.</p>'+
     '<div class="jury-grid">';
   cur.items.forEach(function(it,i){
@@ -2008,7 +2127,8 @@ function renderGame(){
     plan.kind==="extra"?"Extra ronde · niemand valt af":
     plan.kind==="finale"?"Finale":"Niemand valt af";
   var jury=currentJury();
-  $("juryBadge").textContent=jury?("Jury: "+jury):"Jury op dit scherm";
+  $("juryBadge").textContent=jury?("Jury: "+jury):
+    (G.phase==="buzz"?"Jury: wie niet drukt":"Jury wisselt per vraag");
   renderScoreboard();
 
   var html="";
@@ -2023,6 +2143,17 @@ function renderGame(){
     html+='<div class="kicker">Ronde '+(G.roundIdx+1)+' van '+G.plan.length+'</div>'+
       '<h2>'+esc(def.title)+'</h2><p>'+esc(def.uitleg)+'</p>'+
       (plan.kind==="afval"?'<p>Aan het einde valt de speler met de minste seconden af.</p>':"")+
+      (currentType()==="369"
+        ? '<p>Wie drukt, antwoordt hardop; een andere speler ziet dan het antwoord en beslist. '+
+          'De beheerder speelt gewoon mee.</p>'
+        : '<p>'+(G.eliminated.length
+            ? esc(G.eliminated[0])+' is als eerste afgevallen en is jury voor de rest van het spel.'
+            : 'De jury rouleert per vraag zolang er geen afvallers zijn; de eerste afvaller '+
+              'wordt daarna jury voor de rest van het spel.')+
+          ' Wie jury is, vult die vraag niet aan; aanvullen gaat naar de laagste andere speler'+
+          (G.alive.length===2&&!G.eliminated.length
+            ? ' — met 2 spelers kan er dus niet aangevuld worden, want de andere speler is jury' : '')+
+          '.</p>')+
       (G.reused?'<p>Let op: de vragen van een ronde waren op, dus er wordt hergebruikt.</p>':"")+
       rejoinBarHTML()+
       '<div class="btnrow"><button type="button" class="btn primary big" data-action="start-round">Start de ronde</button></div>';
@@ -2031,13 +2162,17 @@ function renderGame(){
     html+=questionHTML();
     if(G.saying) html+='<div class="saying">'+esc(G.saying)+'</div>';
     if(G.phase==="buzz-judge"){
+      var juryPhone=jury && hostClaims[jury];
       html+='<div class="btnrow">'+
         '<button type="button" class="btn primary big" data-action="judge-juist">Juist</button>'+
         '<button type="button" class="btn big" data-action="judge-fout">Fout</button>'+
         '<button type="button" class="btn ghost" data-action="judge-skip">Vraag overslaan</button></div>'+
-        '<div class="btnrow"><button type="button" class="btn ghost" data-action="jury-toggle">'+
-        (juryPanelOpen?"Verberg het antwoord":"Jury: toon het antwoord")+'</button></div>'+
-        juryPanelHTML();
+        (juryPhone
+          ? '<p>'+esc(jury)+' beslist op zijn telefoon; hier beslissen kan ook.</p>'
+          : '<div class="btnrow"><button type="button" class="btn ghost" data-action="jury-toggle">'+
+            (juryPanelOpen?"Verberg het antwoord":
+             "Jury ("+esc(jury||"op dit scherm")+"): toon het antwoord — alleen de jury kijkt")+
+            '</button></div>'+juryPanelHTML());
     }else if(G.phase==="buzz"){
       html+='<div class="btnrow"><button type="button" class="btn ghost" data-action="judge-skip">'+
         'Niemand weet het — volgende vraag</button></div>';
@@ -2056,6 +2191,10 @@ function renderGame(){
         ? "Wat "+esc(cur.mainPlayer)+" niet vond, kan "+esc(cur.player)+
           " nu aanvullen. Ook hier loopt de klok af en levert elk juist deelantwoord seconden op."
         : "Antwoord hardop. Je kan alleen seconden winnen, maar je klok loopt af terwijl je nadenkt.")+
+        (cur.jury?' <strong style="color:var(--green)">'+esc(cur.jury)+
+          '</strong> is jury bij deze vraag en vult ze niet aan.':"")+
+        (cur.mode==="main"&&G.alive.length===2&&cur.jury&&G.alive.indexOf(cur.jury)>=0
+          ? ' Met 2 spelers kan er niet aangevuld worden: de andere speler is jury.' : "")+
         '</p><div class="btnrow"><button type="button" class="btn primary big" data-action="start-turn">'+
         (cur.mode==="supplement"?"Start het aanvullen":"Start de beurt")+'</button></div>';
       /* vraag al tonen bij aanvullen, zodat iedereen ziet wat er nog openstaat */
@@ -2063,13 +2202,18 @@ function renderGame(){
     }else{
       html+=questionHTML();
       if(G.saying) html+='<div class="saying">'+esc(G.saying)+'</div>';
+      var juryHasPhone=cur.jury && hostClaims[cur.jury];
       html+='<div class="btnrow">'+
         '<button type="button" class="btn big" data-action="pas">Pas / klaar</button>'+
         (isMediaType(currentType())
           ? '<button type="button" class="btn" data-action="volgende-media">Volgende foto</button>' : "")+
-        '<button type="button" class="btn ghost" data-action="jury-toggle">'+
-        (juryPanelOpen?"Verberg juryantwoorden":"Jury: toon antwoorden op dit scherm")+'</button></div>'+
-        juryPanelHTML();
+        (juryHasPhone
+          ? '<span class="badge">Jury: '+esc(cur.jury)+' vinkt aan op zijn telefoon</span>'
+          : '<button type="button" class="btn ghost" data-action="jury-toggle">'+
+            (juryPanelOpen?"Verberg juryantwoorden":
+             "Jury ("+esc(cur.jury||"op dit scherm")+"): toon antwoorden — alleen de jury kijkt")+
+            '</button>')+'</div>'+
+        (juryHasPhone?"":juryPanelHTML());
     }
   }
   else if(G.phase==="tie"){
@@ -2202,7 +2346,8 @@ function loadSaveText(text){
     if(!data || data.spel!=="de-slimste-mens" || !data.game || !data.quiz)
       throw new Error("geen bewaard spel");
     config=Object.assign(config,data.config||{});
-    loadedQuiz=data.quiz; quizSource=data.quizSource||"bewaard spel";
+    loadedQuiz=data.quiz; quizSource=data.quizSource||"bewaard spel"; quizLoadedAt="";
+    renderQuizFeedback(false);
     var g=data.game, pools={};
     Object.keys(loadedQuiz).forEach(function(t){ pools[t]=shuffle(loadedQuiz[t]); });
     G={names:g.names,ages:g.ages,virtual:g.virtual,seconds:g.seconds,
@@ -2344,7 +2489,11 @@ function publicState(){
   };
 }
 function juryPayload(){
-  if(!G || !G.current) return null;
+  /* Antwoorden verlaten het tv-scherm pas als er beoordeeld wordt: bij 3-6-9
+     dus pas nadat iemand gedrukt heeft, bij een beurt pas als de klok loopt.
+     Zo kan de jury vooraf niets zien en gewoon meespelen. */
+  if(!G || !G.current || !G.current.jury) return null;
+  if(G.phase!=="buzz-judge" && G.phase!=="turn") return null;
   var type=currentType();
   return {type:type,per:ROUND_DEFS[type].per,
     items:G.current.items.map(function(it){
@@ -2854,7 +3003,7 @@ function renderPhone(){
   }
   /* Alleen opnieuw tekenen als er echt iets verandert; seconden werken
      apart bij, zodat knoppen niet onder je vinger verschuiven. */
-  var key=JSON.stringify([st.phase,st.paused,st.answerer,st.juryName,st.adminName,
+  var key=JSON.stringify([st.phase,st.paused,st.answerer,st.juryName,st.adminName,st.q369,
     st.buzzer,st.lockedOut,st.found,st.saying,st.tieCandidates,st.winner,
     st.adminAction,juryState,playerName,
     st.eliminated,st.alive,st.prompt]);
@@ -2882,7 +3031,8 @@ function renderPhone(){
 
   if(st.phase==="lobby"){
     html+='<h2>Je bent verbonden</h2><p>Zodra de beheerder het spel start, verschijnt hier je drukknop. '+
-      'Eén echte speler wordt beheerder: hij stuurt het spel en is jury, maar speelt gewoon mee.</p>';
+      'Eén echte speler wordt beheerder en stuurt het spel, maar speelt gewoon mee. '+
+      'De jury wisselt per vraag: ben jij jury, dan zie je de antwoorden hier en keur je goed of af.</p>';
   }else if(st.paused){
     html+='<h2>Pauze</h2><p>Het spel is gepauzeerd. Blijf verbonden; zodra de beheerder hervat, ga je verder waar je was.</p>';
   }else if(st.phase==="winner"){
@@ -2900,11 +3050,14 @@ function renderPhone(){
       (st.buzzer===playerName?"Jij was het snelst!":
        st.buzzer?esc(st.buzzer)+" was sneller":
        locked?"Fout gedrukt":"DRUK!")+'</button>'+
-      '<p>'+(st.phase==="buzz"?"Druk zodra je het antwoord weet en zeg het dan hardop.":
-        st.buzzer===playerName?"Antwoord nu hardop. De jury beslist.":
-        esc(st.buzzer||"")+" antwoordt hardop.")+'</p>';
+      '<p>'+(st.phase==="buzz"
+        ? "Druk zodra je het antwoord weet en zeg het dan hardop. Een andere speler ziet daarna het antwoord en beslist; fout betekent dat niemand mag aanvullen."
+        : st.phase==="buzz-done" ? esc(st.saying||"")
+        : st.buzzer===playerName
+          ? "Antwoord nu hardop. "+esc(st.juryName||"De jury")+" ziet het antwoord en beslist."
+          : esc(st.buzzer||"")+" antwoordt hardop. "+esc(st.juryName||"De jury")+" is jury.")+'</p>';
     if(isJury && st.phase==="buzz-judge"){
-      html+='<div class="admin-bar"><h3>Jury</h3><div class="btnrow">'+
+      html+='<div class="admin-bar"><h3>Jij bent jury — keur goed of af</h3><div class="btnrow">'+
         '<button type="button" class="btn primary big" data-paction="judge-juist">Juist</button>'+
         '<button type="button" class="btn big" data-paction="judge-fout">Fout</button>'+
         '<button type="button" class="btn ghost" data-paction="judge-skip">Overslaan</button>'+
@@ -2915,18 +3068,24 @@ function renderPhone(){
       html+='<h2>'+(st.mode==="supplement"?"Jij mag aanvullen":"Jij bent aan de beurt")+'</h2>'+
         '<p>'+esc(st.prompt||"")+'</p>'+
         (st.phase==="turn"
-          ? '<p>Antwoord hardop. Je klok loopt af; elk juist deelantwoord levert seconden op.</p>'+
+          ? '<p>Antwoord hardop. Je klok loopt af; elk juist deelantwoord levert seconden op. '+
+            esc(st.juryName||"De jury")+' is jury en vinkt aan.</p>'+
             '<div class="btnrow"><button type="button" class="btn big" data-paction="pas">Pas / klaar</button>'+
             '<button type="button" class="btn" data-paction="volgende-media">Volgende foto</button></div>'
-          : '<p>De beheerder start je beurt zo. Bereid je voor!</p>');
+          : '<p>De beheerder start je beurt zo. Bereid je voor! '+
+            esc(st.juryName||"De jury")+' is jury bij deze vraag.</p>');
     }else{
       html+='<h2>'+esc(st.answerer||"")+(st.mode==="supplement"?" vult aan":" is aan de beurt")+'</h2>'+
         '<p>'+esc(st.prompt||"")+'</p>'+
         (st.saying?'<p><strong>'+esc(st.saying)+'</strong></p>':"")+
-        '<p>Kijk en luister mee op het tv-scherm.</p>';
+        '<p>'+(isJury
+          ? "Jij bent jury bij deze vraag; je vult ze daarna niet aan."
+          : esc(st.juryName||"De jury")+" is jury bij deze vraag.")+
+        ' Kijk en luister mee op het tv-scherm.</p>';
     }
     if(isJury && st.phase==="turn"){
-      html+='<div class="admin-bar"><h3>Jury — tik aan wat juist gezegd wordt</h3>'+
+      html+='<div class="admin-bar"><h3>Jij bent jury — tik aan wat juist gezegd wordt</h3>'+
+        '<p>Je vult deze vraag daarna niet aan; aanvullen gaat naar de laagste andere speler.</p>'+
         juryItemsHTML(st)+
         '<div class="btnrow" style="margin-top:12px">'+
         (juryState&&juryState.type==="lijst"
@@ -2999,7 +3158,7 @@ function juryItemsHTML(st){
   if(!juryState || !juryState.items)
     return '<p>De antwoorden worden opgehaald…</p>';
   if(juryState.type==="369"){
-    return '<p>Antwoord: <strong>'+esc(juryState.items[0].label)+'</strong>'+
+    return '<p class="jury-answer">Antwoord: <strong>'+esc(juryState.items[0].label)+'</strong>'+
       (juryState.items[0].alt&&juryState.items[0].alt.length
         ? ' <small>(ook juist: '+esc(juryState.items[0].alt.join(", "))+')</small>' : "")+'</p>';
   }
@@ -3070,8 +3229,9 @@ function init(){
   });
   $("pickFileBtn").addEventListener("click",function(){ $("fileInput").click(); });
   $("fileInput").addEventListener("change",function(){
-    readFile($("fileInput").files[0],function(text){
-      loadQuizText(text,"eigen vragenbestand");
+    var file=$("fileInput").files[0];
+    readFile(file,function(text){
+      loadQuizText(text,file&&file.name?file.name:"eigen vragenbestand");
     });
     $("fileInput").value="";
   });
@@ -3084,7 +3244,8 @@ function init(){
   });
   dz.addEventListener("drop",function(e){
     var file=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    readFile(file,function(text){ loadQuizText(text,"eigen vragenbestand"); });
+    readFile(file,function(text){
+      loadQuizText(text,file&&file.name?file.name:"eigen vragenbestand"); });
   });
   $("showPaste").addEventListener("change",function(){
     $("pasteJson").classList.toggle("masked",!$("showPaste").checked);
