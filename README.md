@@ -6,7 +6,8 @@ Overzichtspagina met alle quizspellen. Open `index.html` of surf naar de GitHub 
 - **Switch** (`switch/`) — rij, plaatsen, duwduel en finale.
 - **The Floor** (`the-floor/`) — vloer veroveren in je eigen thema.
 - **De Zwakste Schakel** (`de-zwakste-schakel/`) — ketting, bank en geheim stemmen.
-- **1 tegen 100** (`1-tegen-100/`) — in je eigen thema tegen de hele groep.
+- **1 tegen allen** (`1-tegen-allen/`) — in je eigen thema tegen de hele groep.
+- **De Slimste Mens** (`de-slimste-mens/`) — seconden als score, afvalrondes naar keuze, puzzel en finale.
 - **Per Seconde Wijzer** (`per-seconde-wijzer/`) — seconden als score, iedereen in eigen tempo.
 
 ## Publiceren op GitHub Pages

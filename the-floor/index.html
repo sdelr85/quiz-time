@@ -888,7 +888,8 @@
   /* ---------- The Floor: de vloer ----------
      Vakken van dezelfde speler smelten samen tot één geometrische
      figuur (een SVG-vorm zonder binnenlijnen), met één label: de naam
-     en alleen het thema dat overblijft, dat van de eigenaar. */
+     en alleen het thema dat overblijft — het thema dat in het laatste
+     duel niet werd gespeeld. */
   .floor{
     position:relative;width:min(1180px,100%,calc(var(--floor-ratio,1.5)*44vh));
     margin:0 auto;container-type:inline-size;
@@ -1057,7 +1058,7 @@
     <h1>The <span class="accent">Floor</span></h1>
     <p>Iedereen staat op een eigen vak met een thema waarin hij sterk is. Wie geloot wordt,
        daagt een buur uit — in het thema van die buur. Om beurten antwoorden, elk met een eigen klok:
-       wie zijn tijd opgebruikt, valt af en de winnaar neemt al zijn vakken over: die smelten samen tot één figuur met alleen het eigen thema van de winnaar — hij erft het thema van de verliezer niet.
+       wie zijn tijd opgebruikt, valt af en de winnaar neemt al zijn vakken over: die smelten samen tot één figuur met alleen het thema dat niet werd gespeeld — wint de uitgedaagde buur, dan neemt die dus het thema van de uitdager over.
        Projecteer dit scherm op de tv en laat iedereen meespelen met zijn eigen telefoon.</p>
     <div class="mode-switch" role="group" aria-label="Kies je rol">
       <button type="button" class="mode-btn active" id="modeHostBtn" aria-pressed="true">
@@ -1519,9 +1520,10 @@ function renderRulesNote(){
   el.innerHTML="<b>Zo werkt het:</b> de loting kiest wie moet uitdagen — wie maar 1 vak heeft, maakt "+
     "meer kans dan wie er al veel bezit. De uitdager kiest een aangrenzend vak en speelt in het thema "+
     "van die buur, om beurten, elk met "+config.duelSeconds+" seconden. Fout of pas kost 3 seconden. "+
-    "Wiens klok op is, valt af; de winnaar neemt al zijn vakken over, behoudt zijn eigen thema "+
-    "(hij erft het thema van de verliezer niet) en mag opnieuw uitdagen of terug "+
-    "naar de vloer. Door tot één speler de hele vloer bezit."+
+    "Wiens klok op is, valt af; de winnaar neemt al zijn vakken over. Het thema dat "+
+    "overblijft is het thema dat niet gespeeld werd, dat van de uitdager: wint de "+
+    "uitgedaagde buur, dan neemt die het thema van de uitdager over. De winnaar mag "+
+    "opnieuw uitdagen of terug naar de vloer. Door tot één speler de hele vloer bezit."+
     (virtualCount()
       ? " Virtuele spelers ("+virtualCount()+") hebben een eigen thema en niveau, kiezen zelf een buur "+
         "zodra de beheerder op Volgende klikt, "+
@@ -3376,19 +3378,29 @@ function endDuelByExhaustion(){
 function endDuel(winner,loser,reason){
   stopClock(); cancelSpeech(); clearVirtualTimer();
   var loserTiles=tilesOf(loser);
-  /* De winnaar behoudt altijd zijn eigen thema: hij erft het thema
-     van de verliezer niet. Het thema van de verliezer verdwijnt mee
-     met zijn vakken; de samengevoegde figuur draagt alleen het eigen
-     thema van de winnaar, en daarover krijgt hij vragen als hij later
-     zelf uitgedaagd wordt. */
-  var winnerTheme=playerByName(winner)?playerByName(winner).theme:"";
+  /* Het thema dat overblijft na een duel is het thema van de twee
+     spelers dat niet werd gespeeld. Er wordt altijd gespeeld in het
+     thema van de uitgedaagde buur, dus het overgebleven thema is dat
+     van de uitdager. Wint de uitdager, dan blijft gewoon zijn eigen
+     thema staan. Wint de uitgedaagde, dan neemt die het thema van de
+     uitdager over: de samengevoegde figuur draagt dat thema en
+     daarover krijgt hij vragen als hij later zelf uitgedaagd wordt.
+     Het gespeelde thema verdwijnt. */
+  var challenger=playerByName(G.challenger);
+  var wp=playerByName(winner);
+  var remainingTheme=challenger?challenger.theme:(wp?wp.theme:"");
+  var remainingThemeIdx=challenger?challenger.themeIdx:(wp?wp.themeIdx:0);
+  if(wp){ wp.theme=remainingTheme; wp.themeIdx=remainingThemeIdx; }
   G.cells.forEach(function(c){
-    if(c.owner===loser){ c.owner=winner; c.theme=winnerTheme; }
+    if(c.owner===loser) c.owner=winner;
+    if(c.owner===winner) c.theme=remainingTheme;
   });
   var lp=playerByName(loser); if(lp) lp.alive=false;
   if(G.eliminated.indexOf(loser)<0) G.eliminated.push(loser);
   G.lastDuel={winner:winner,loser:loser,reason:reason,tiles:loserTiles,
-    theme:G.duel?G.duel.theme:"",clocks:G.duel?Object.assign({},G.duel.clocks):{}};
+    challenger:G.challenger,opponent:G.opponent,
+    theme:G.duel?G.duel.theme:"",remainingTheme:remainingTheme,
+    clocks:G.duel?Object.assign({},G.duel.clocks):{}};
   G.duel=null;
   if(alivePlayers().length<=1){
     G.winner=winner; G.phase="game-end";
@@ -3401,7 +3413,11 @@ function endDuel(winner,loser,reason){
     sndFanfare(); confettiBurst(false);
     speakPresenter(loser+" valt af. "+winner+" neemt "+loserTiles+" "+
       plural(loserTiles,"vak","vakken")+" over en bezit nu "+tilesOf(winner)+" van de "+
-      G.cells.length+" vakken, en behoudt het eigen thema "+winnerTheme+". "+
+      G.cells.length+" vakken. Het thema dat overblijft is "+remainingTheme+
+      ", het thema dat niet gespeeld werd"+
+      (winner!==G.challenger
+        ? ", dat van "+G.challenger+"; "+winner+" neemt dat thema over. "
+        : ". ")+
       (isVirtualPlayer(winner)
         ? winner+" beslist zo meteen zelf: opnieuw uitdagen of terug naar de vloer. "+
           "Beheerder, klik op Volgende als ik uitgesproken ben."
@@ -3587,9 +3603,9 @@ function readSaveFile(file){
 /* ================= tv-scherm ================= */
 /* De vloer als samengevoegde figuren: alle vakken van een speler vormen
    één geometrische vorm (de omtrek van zijn vakken, zonder binnenlijnen)
-   met één label in het midden: naam + alleen het thema van de eigenaar,
-   het thema dat overblijft. Het thema van een afgevallen speler verdwijnt
-   dus mee met zijn vakken. */
+   met één label in het midden: naam + alleen het thema dat overblijft,
+   het thema dat in het laatste duel niet werd gespeeld. Het gespeelde
+   thema verdwijnt dus, wie het duel ook wint. */
 function territoryPath(cells,cols){
   var mine={};
   cells.forEach(function(idx){ mine[idx]=true; });
@@ -3903,6 +3919,8 @@ function renderGame(){
   }
   else if(G.phase==="duel-end"){
     var ld=G.lastDuel;
+    /* Oude bewaarbestanden kennen remainingTheme/challenger nog niet. */
+    var remainingTheme=ld.remainingTheme||playerByName(ld.winner).theme;
     html='<p class="kicker">Duel beslist</p>'+
       '<p class="big-name">'+esc(ld.winner)+' wint!</p>'+
       '<p class="move-note">'+esc(ld.loser)+' valt af'+
@@ -3910,8 +3928,12 @@ function renderGame(){
        ld.reason==="pas"?" na een pas op het einde":
        ld.reason==="fout"?" na een fout antwoord op het einde":" omdat zijn klok op is")+
       '. '+esc(ld.winner)+' neemt '+ld.tiles+' '+plural(ld.tiles,"vak","vakken")+
-      ' over en bezit nu '+tilesOf(ld.winner)+' van de '+G.cells.length+' vakken, '+
-      'en behoudt het eigen thema <strong>'+esc(playerByName(ld.winner).theme)+'</strong>.</p>'+
+      ' over en bezit nu '+tilesOf(ld.winner)+' van de '+G.cells.length+' vakken. '+
+      'Het thema dat overblijft is <strong>'+esc(remainingTheme)+'</strong>, '+
+      'het thema dat niet gespeeld werd'+
+      (ld.challenger&&ld.winner!==ld.challenger
+        ? ', dat van '+esc(ld.challenger)+'; '+esc(ld.winner)+' neemt het over'
+        : '')+'.</p>'+
       floorHTML({challenger:ld.winner})+floorLegendHTML()+
       '<div class="btnrow" style="justify-content:center">'+
       (isVirtualPlayer(ld.winner)

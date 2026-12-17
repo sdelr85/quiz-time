@@ -5,83 +5,106 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>1 tegen 100</title>
+<title>1 tegen allen</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
+  /* Blauwe tv-studio zoals de andere spellen, maar met een eigen achtergrond
+     die bij dit spel hoort: de gebogen tribune van de muur tegenover de ene
+     hoofdspeler. Concentrische bogen als tribunerijen, twee spotlights die
+     van boven naar het midden schijnen en een lichtvlek onderaan waar de
+     hoofdspeler alleen staat. De muur zelf bestaat uit uniforme blauwe
+     naamplaatjes — geen gekleurde blokken zoals bij The Floor. */
   :root{
-    --bg:#12063a; --panel:#1d0b52; --panel2:#28146b;
-    --line:#4c2f9e; --ink:#f6f2ff; --muted:#c9bdf2; --faint:#9d8bd8;
-    --gold:#ffb020; --gold-ink:#3a2100; --orange:#ff6a1a; --teal:#22d3ee;
-    --green:#4ade80; --red:#fb4d6d; --red-deep:#e11d48;
-    --wall:#1c4fd6; --wall2:#123a9e;
-    --radius:18px;
+    --bg:#04122e; --paper:rgba(10,32,72,.72); --panel:rgba(10,32,72,.72);
+    --panel2:rgba(16,48,102,.55);
+    --line:rgba(125,211,252,.35); --ink:#eaf4ff; --muted:#aecdf0; --faint:#7fa3cc;
+    --blue:#2563eb; --cyan:#38bdf8; --cyan-soft:#7dd3fc;
+    --teal:#38bdf8; --gold:#fbbf24;
+    --red:#f87171; --red-deep:#fca5a5;
+    --green:#4ade80; --green-bg:rgba(22,101,52,.45); --red-bg:rgba(127,29,29,.45);
+    --radius:16px;
+    --shadow:0 18px 44px rgba(0,4,20,.5);
+    --shadow-sm:0 6px 20px rgba(0,4,20,.45);
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
   body{
     margin:0; color:var(--ink);
-    font-family:"Outfit",system-ui,sans-serif; font-size:17px; line-height:1.5;
-    /* Felle tv-studio zoals in het programma: diep paars-blauwe achterwand
-       met oranje en roze lichtgloed, en onderaan een rij studiolampen. */
+    font-family:"Archivo",system-ui,sans-serif; font-size:17px; line-height:1.5;
     background:
-      radial-gradient(900px 420px at 12% -120px, rgba(255,106,26,.34) 0%, rgba(255,106,26,0) 62%),
-      radial-gradient(1000px 480px at 88% -140px, rgba(34,211,238,.30) 0%, rgba(34,211,238,0) 62%),
-      radial-gradient(1200px 520px at 50% 115%, rgba(225,29,72,.26) 0%, rgba(225,29,72,0) 65%),
-      linear-gradient(180deg,#1a0750 0%, #12063a 48%, #0a0330 100%);
+      radial-gradient(ellipse 95% 52% at 50% -12%, rgba(56,189,248,.34), transparent 62%),
+      radial-gradient(ellipse 58% 38% at 50% 112%, rgba(37,99,235,.5), transparent 66%),
+      linear-gradient(180deg,#071d47 0%,#04122e 52%,#020a1f 100%);
+    background-attachment:fixed;
     min-height:100vh;
     padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
   }
-  /* Lichtstrips van de studio: dunne verticale lijnen als de wandpanelen. */
+  /* De gebogen tribune: concentrische rijen die om de hoofdspeler heen
+     buigen, met rijen kleine studiolampjes in één zachte blauwtint. */
   body::before{
     content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
-    background:repeating-linear-gradient(90deg, rgba(160,130,255,.07) 0 2px, transparent 2px 92px);
-    -webkit-mask-image:linear-gradient(180deg,#000 0%, transparent 78%);
-    mask-image:linear-gradient(180deg,#000 0%, transparent 78%);
+    background:
+      radial-gradient(circle, rgba(186,230,253,.28) 2px, transparent 2.6px),
+      repeating-radial-gradient(circle at 50% 122%,
+        transparent 0 52px, rgba(125,211,252,.13) 52px 54px, transparent 54px 104px);
+    background-size:38px 30px, auto;
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.55) 42%,transparent 78%);
+            mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.55) 42%,transparent 78%);
   }
-  .wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:18px 18px 90px}
+  /* Twee spotlights die elkaar kruisen boven het midden van de studio. */
+  body::after{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      conic-gradient(from 168deg at 8% -6%, transparent 0deg, rgba(125,211,252,.11) 9deg, transparent 19deg),
+      conic-gradient(from 173deg at 92% -6%, transparent 0deg, rgba(125,211,252,.11) 9deg, transparent 19deg),
+      radial-gradient(ellipse 34% 12% at 50% 104%, rgba(186,230,253,.22), transparent 70%);
+  }
+  .wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:26px 18px 90px}
   .wrap.wide{max-width:none;padding:0}
   .hidden{display:none !important}
   .home-row{display:flex;justify-content:flex-start;margin-bottom:6px}
   .home-link{
     display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;
     padding:9px 16px;border:1px solid var(--line);border-radius:999px;
-    background:rgba(18,6,58,.72);color:var(--muted);
+    background:rgba(8,28,64,.66);color:var(--muted);
     font-size:1rem;line-height:1.35;font-weight:700;text-align:left;text-decoration:none
   }
   .home-link svg{width:18px;height:18px;flex:0 0 auto}
-  .home-link strong{color:var(--gold)}
-  .home-link:hover,.home-link:focus-visible{border-color:var(--teal);color:var(--ink)}
+  .home-link strong{color:var(--cyan-soft)}
+  .home-link:hover,.home-link:focus-visible{border-color:var(--cyan);color:var(--ink)}
   .intro{text-align:center;padding:14px 0 8px}
-  .intro h1{font-size:clamp(2.6rem,9vw,4.6rem);line-height:1;margin:0 0 12px;font-weight:800;
-    font-family:"Bricolage Grotesque","Outfit",sans-serif;
-    letter-spacing:.01em;text-transform:uppercase;color:#fff;
-    text-shadow:0 0 26px rgba(255,106,26,.55),0 4px 0 rgba(10,3,48,.9)}
-  .intro h1 .accent{color:var(--gold)}
-  .intro h1 .vs{color:var(--teal);font-size:.55em;vertical-align:.3em;text-shadow:0 0 18px rgba(34,211,238,.9)}
+  .intro h1{font-size:clamp(2.8rem,10vw,5rem);line-height:1.02;margin:0 0 14px;font-weight:900;
+    font-style:italic;letter-spacing:-.01em;text-transform:uppercase;color:#fff;
+    text-shadow:0 0 34px rgba(56,189,248,.55),0 4px 22px rgba(0,4,20,.6)}
+  .intro h1 .accent{color:var(--cyan)}
+  .intro h1 .vs{display:inline-block;background:linear-gradient(180deg,#1d4ed8,#1e3a8a);
+    border:1px solid rgba(125,211,252,.6);border-radius:999px;
+    box-shadow:0 0 22px rgba(56,189,248,.45);color:#fff;font-size:.4em;font-style:normal;
+    vertical-align:.6em;padding:.14em .55em;letter-spacing:.06em}
   .intro h1::after{
-    content:"";display:block;width:min(430px,82%);height:11px;margin:18px auto 2px;border-radius:3px;
-    background:linear-gradient(90deg,
-      #ff6a1a 0 18%, transparent 18% 20%, #ffb020 20% 38%, transparent 38% 40%,
-      #22d3ee 40% 58%, transparent 58% 60%, #4ade80 60% 78%, transparent 78% 80%,
-      #fb4d6d 80% 100%);
+    content:"";display:block;width:min(430px,82%);height:3px;margin:22px auto 2px;border-radius:99px;
+    background:linear-gradient(90deg,transparent,var(--cyan),#fff,var(--cyan),transparent);
+    box-shadow:0 0 16px rgba(56,189,248,.8);
   }
   .intro p{color:var(--muted);max-width:720px;margin:10px auto 0}
-  .mode-switch{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 6px}
+  .mode-switch{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:24px 0 6px}
   .mode-btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:10px 20px;
-    border-radius:999px;border:1px solid var(--line);background:rgba(29,11,82,.8);
+    border-radius:999px;border:1px solid var(--line);background:rgba(8,28,64,.66);
     color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
   .mode-btn svg{width:20px;height:20px}
-  .mode-btn.active{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
-  .card{background:linear-gradient(180deg,rgba(40,20,107,.92),rgba(29,11,82,.92));
-    border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin:20px 0;
-    box-shadow:0 18px 44px rgba(4,0,24,.45)}
-  .card h2{font-family:"Bricolage Grotesque","Outfit",sans-serif;font-size:1.55rem;margin:0 0 8px}
-  .card h3{margin:22px 0 8px}
+  .mode-btn.active{background:linear-gradient(180deg,#2f7bff,#1d4ed8);border-color:var(--cyan);
+    color:#fff;box-shadow:0 0 24px rgba(56,189,248,.45)}
+  .card{background:var(--paper);backdrop-filter:blur(8px);
+    border:1px solid var(--line);border-radius:20px;padding:22px;margin:24px 0;
+    box-shadow:var(--shadow)}
+  .card h2{font-weight:800;font-size:1.55rem;letter-spacing:.01em;
+    text-transform:uppercase;margin:0 0 8px;color:#fff}
+  .card h3{margin:22px 0 8px;color:#fff}
   .sub{color:var(--muted);margin:0 0 14px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media (max-width:680px){.grid2{grid-template-columns:1fr}}
@@ -89,92 +112,111 @@
   label.field .hint{display:block;font-weight:400;color:var(--faint);font-size:.92rem;margin-top:2px}
   input[type=text],input[type=number],select,textarea{
     width:100%;min-height:46px;padding:10px 12px;border-radius:12px;
-    border:1px solid var(--line);background:#140745;color:var(--ink);font:inherit}
+    border:1px solid var(--line);background:rgba(4,18,46,.75);color:var(--ink);font:inherit}
+  select option{background:#071d47;color:var(--ink)}
+  input:focus-visible,select:focus-visible,textarea:focus-visible{
+    outline:2px solid var(--cyan);outline-offset:1px}
   textarea{line-height:1.45}
   textarea.masked{-webkit-text-security:disc;text-security:disc}
   .stepper{display:inline-flex;align-items:center;gap:14px}
-  .stepper button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);
-    background:var(--panel2);color:var(--ink);font-size:1.4rem;cursor:pointer}
-  .stepper .count{font-size:1.6rem;font-weight:800;min-width:86px;text-align:center}
+  .stepper button{width:46px;height:46px;border-radius:50%;border:1px solid var(--cyan);
+    background:linear-gradient(180deg,#2f7bff,#1d4ed8);color:#fff;font-size:1.4rem;
+    font-weight:800;cursor:pointer;box-shadow:0 0 18px rgba(56,189,248,.4)}
+  .stepper .count{font-size:1.6rem;font-weight:800;min-width:86px;text-align:center;color:#fff}
   .stepper .count small{display:block;font-size:.8rem;color:var(--faint);font-weight:600}
   .player-mix{color:var(--muted);margin:10px 0}
-  .player-mix .warn{color:#fecdd3;font-weight:700}
+  .player-mix .warn{color:var(--red-deep);font-weight:700}
   .ages{display:flex;gap:12px}.ages label{flex:1;font-weight:600;color:var(--muted)}
-  .rules-note{background:rgba(20,7,69,.75);border:1px dashed var(--line);border-radius:14px;
-    padding:14px 16px;color:var(--muted);margin-top:16px}
+  .rules-note{background:rgba(14,58,120,.5);border:1px dashed rgba(125,211,252,.55);
+    border-radius:var(--radius);padding:14px 16px;color:var(--ink);margin-top:16px}
   ol.names{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
   ol.names li{display:grid;grid-template-columns:34px 16px 1fr 1fr 118px 190px;gap:10px;align-items:center}
   ol.names li.virtual{opacity:.92}
   ol.names .pos{font-weight:800;color:var(--faint);text-align:right}
-  ol.names .dot{width:14px;height:14px;border-radius:50%}
+  ol.names .dot{width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.5);
+    box-shadow:0 0 10px rgba(56,189,248,.5)}
   @media (max-width:820px){
     ol.names li{grid-template-columns:30px 14px 1fr 1fr}
     ol.names li select{grid-column:span 2}
   }
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;
     padding:10px 18px;border-radius:999px;border:1px solid var(--line);
-    background:var(--panel2);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;
+    background:rgba(8,28,64,.66);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;
     text-decoration:none}
-  .btn:hover:not(:disabled),.btn:focus-visible{border-color:var(--teal)}
+  .btn:hover:not(:disabled),.btn:focus-visible{border-color:var(--cyan)}
   .btn:disabled{opacity:.45;cursor:not-allowed}
-  .btn.teal{background:#0e7490;border-color:#0e7490;color:#ecfeff}
-  .btn.primary{background:linear-gradient(180deg,#ffc94d,#ff9a1f);border-color:#ffb020;color:var(--gold-ink)}
+  .btn.teal{background:linear-gradient(180deg,#2f7bff,#1d4ed8);border-color:var(--cyan);color:#fff}
+  .btn.primary{background:linear-gradient(180deg,#38bdf8,#2563eb);border-color:var(--cyan-soft);
+    color:#fff;box-shadow:0 0 26px rgba(56,189,248,.55)}
   .btn.big{font-size:1.25rem;padding:16px 34px;min-height:60px}
-  .btn.ghost{background:rgba(18,6,58,.6)}
+  .btn.ghost{background:rgba(8,28,64,.66)}
   .iconbtn{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);
-    background:rgba(18,6,58,.6);color:var(--ink);cursor:pointer;display:inline-flex;
+    background:rgba(8,28,64,.66);color:var(--ink);cursor:pointer;display:inline-flex;
     align-items:center;justify-content:center}
   .iconbtn svg{width:21px;height:21px}
-  .dropzone{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--muted)}
-  .dropzone.over{border-color:var(--teal);color:var(--ink)}
-  .feedback{display:none;border-radius:14px;padding:14px 16px;margin-top:14px}
+  .dropzone{border:1px dashed rgba(125,211,252,.55);border-radius:var(--radius);padding:18px;
+    text-align:center;color:var(--muted);background:var(--panel2)}
+  .dropzone.over{border-color:var(--cyan);color:var(--ink);background:rgba(14,74,150,.55)}
+  .feedback{display:none;border-radius:var(--radius);padding:14px 16px;margin-top:14px;
+    border:1px solid var(--line)}
   .feedback.show{display:block}
-  .feedback.ok{background:rgba(6,60,38,.55);border:1px solid #166534}
-  .feedback.err{background:rgba(80,10,30,.55);border:1px solid #9f1239}
+  .feedback.ok{background:var(--green-bg)}
+  .feedback.err{background:var(--red-bg)}
   .feedback ul{margin:8px 0 0;padding-left:20px}
-  .feedback .warn{color:#fde68a}
+  .feedback .warn{color:#fcd34d}
   .switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:var(--muted);font-weight:600}
-  .switch input{width:22px;height:22px;accent-color:var(--gold)}
+  .switch input{width:22px;height:22px;accent-color:var(--cyan)}
   .room-flex{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
   .room-main{flex:1 1 340px}
-  .room-code{font-size:2.4rem;font-weight:800;letter-spacing:.14em;line-height:1.1}
-  .room-code small{display:block;font-size:.85rem;letter-spacing:.08em;color:var(--faint);text-transform:uppercase}
-  .status-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#64748b;margin-right:8px}
-  .status-dot.on{background:var(--green);box-shadow:0 0 10px var(--green)}
-  .qr-frame{background:#fff;border-radius:16px;padding:12px;width:216px;height:216px;
-    display:flex;align-items:center;justify-content:center}
+  .room-code{font-weight:900;font-size:2.6rem;letter-spacing:.14em;line-height:1.1;color:#fff;
+    text-shadow:0 0 24px rgba(56,189,248,.5)}
+  .room-code small{display:block;font-size:.85rem;font-weight:700;letter-spacing:.08em;
+    color:var(--faint);text-transform:uppercase;text-shadow:none}
+  .status-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#64748b;
+    border:1px solid rgba(255,255,255,.4);margin-right:8px}
+  .status-dot.on{background:var(--green);box-shadow:0 0 12px rgba(74,222,128,.8)}
+  .qr-frame{background:#fff;border:1px solid var(--cyan);border-radius:var(--radius);padding:12px;
+    width:216px;height:216px;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 28px rgba(56,189,248,.35)}
   .qr-frame canvas{width:192px;height:192px}
-  .qr-url{color:var(--teal);font-weight:700;word-break:break-all}
+  .qr-url{color:var(--cyan-soft);font-weight:700;word-break:break-all}
   .lobby-roster{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
   .lobby-chip{border:1px solid var(--line);border-radius:999px;padding:7px 13px;color:var(--muted);
-    background:rgba(20,7,69,.7);font-weight:600}
-  .lobby-chip.claimed{color:var(--ink);border-color:#166534}
+    background:rgba(8,28,64,.66);font-weight:600}
+  .lobby-chip.claimed{color:var(--ink);background:rgba(22,101,52,.45)}
   .lobby-chip .tick{color:var(--green);margin-right:5px}
   .startbar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;
-    background:rgba(14,4,52,.94);border:1px solid var(--line);border-radius:var(--radius);
-    padding:16px 18px;margin-top:22px;
+    background:linear-gradient(180deg,rgba(21,64,140,.85),rgba(8,28,64,.9));
+    border:1px solid var(--cyan);border-radius:20px;
+    padding:16px 18px;margin-top:26px;color:#fff;
+    box-shadow:0 0 34px rgba(56,189,248,.35),var(--shadow);
     padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-  .startbar p{flex:1 1 300px;margin:0;color:var(--muted)}
-  .cast-status{color:#fde68a;min-height:1.4em}
+  .startbar p{flex:1 1 300px;margin:0;color:#dbeafe}
+  .cast-status{color:#fcd34d;min-height:1.4em}
   /* ---------- telefoon ---------- */
   .phone-wrap{max-width:560px}
-  .phone-card{background:linear-gradient(180deg,rgba(40,20,107,.95),rgba(29,11,82,.95));
-    border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:18px 0;
-    box-shadow:0 18px 44px rgba(4,0,24,.45)}
-  .phone-card h2{font-family:"Bricolage Grotesque","Outfit",sans-serif;margin:0 0 8px;font-size:1.5rem}
+  .phone-card{background:var(--paper);backdrop-filter:blur(8px);
+    border:1px solid var(--line);border-radius:20px;padding:20px;margin:18px 0;
+    box-shadow:var(--shadow)}
+  .phone-card h2{font-weight:800;letter-spacing:.01em;
+    text-transform:uppercase;margin:0 0 8px;font-size:1.5rem;color:#fff}
   .name-grid{display:grid;gap:10px;margin:14px 0}
-  .name-btn{min-height:56px;border-radius:14px;border:1px solid var(--line);background:#140745;
-    color:var(--ink);font:inherit;font-weight:700;font-size:1.1rem;cursor:pointer;padding:10px 14px;text-align:left}
+  .name-btn{min-height:56px;border-radius:14px;border:1px solid var(--line);
+    background:rgba(8,28,64,.66);color:var(--ink);font:inherit;font-weight:700;
+    font-size:1.1rem;cursor:pointer;padding:10px 14px;text-align:left}
   .name-btn:disabled{opacity:.45;cursor:not-allowed}
   .name-btn small{display:block;color:var(--faint);font-weight:600;font-size:.88rem}
   .opt-btn{display:flex;gap:12px;align-items:center;width:100%;min-height:64px;text-align:left;
-    border-radius:14px;border:2px solid var(--line);background:#140745;color:var(--ink);
+    border-radius:14px;border:1px solid var(--line);background:rgba(8,28,64,.66);color:var(--ink);
     font:inherit;font-weight:700;font-size:1.12rem;cursor:pointer;padding:12px 16px;margin:10px 0}
-  .opt-btn .letter{flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:var(--orange);
+  .opt-btn .letter{flex:0 0 auto;width:38px;height:38px;border-radius:50%;
+    background:linear-gradient(180deg,#2f7bff,#1d4ed8);border:1px solid var(--cyan);
     color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
-  .opt-btn.picked{border-color:var(--teal);background:rgba(14,116,144,.4)}
-  .opt-btn.correct{border-color:var(--green);background:rgba(6,60,38,.6)}
-  .opt-btn.wrong{border-color:var(--red);background:rgba(80,10,30,.6)}
+  .opt-btn.picked{background:rgba(14,74,150,.65);border-color:var(--cyan);
+    box-shadow:0 0 20px rgba(56,189,248,.4)}
+  .opt-btn.correct{background:var(--green-bg)}
+  .opt-btn.correct .letter{background:#16a34a;border-color:var(--green)}
+  .opt-btn.wrong{background:var(--red-bg)}
   .opt-btn:disabled{cursor:default;opacity:.92}
   .phone-note{color:var(--muted)}
   .phone-actions{display:grid;gap:10px;margin-top:16px}
@@ -182,12 +224,13 @@
   .code-input{text-transform:uppercase;letter-spacing:.3em;font-size:1.5rem;text-align:center;font-weight:800}
   /* ---------- tv-scherm ---------- */
   #game{position:relative;z-index:1;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-  .gamebar{display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap}
-  .gamebar .round-label{font-family:"Bricolage Grotesque","Outfit",sans-serif;font-weight:800;
-    font-size:1.3rem;text-transform:uppercase;letter-spacing:.03em}
+  .gamebar{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;flex-wrap:wrap}
+  .gamebar .round-label{font-weight:900;font-style:italic;
+    font-size:1.45rem;text-transform:uppercase;letter-spacing:.02em;color:#fff;
+    text-shadow:0 0 20px rgba(56,189,248,.5)}
   .badge{border:1px solid var(--line);border-radius:999px;padding:6px 13px;color:var(--muted);
-    font-weight:700;background:rgba(18,6,58,.65)}
-  .badge.theme{color:var(--gold);border-color:#92600a}
+    font-weight:700;background:rgba(8,28,64,.66)}
+  .badge.theme{color:#fff;background:linear-gradient(180deg,#2f7bff,#1d4ed8);border-color:var(--cyan)}
   .gamebar .spacer{flex:1}
   .stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
     gap:18px;padding:4px 18px 18px}
@@ -195,75 +238,90 @@
     #game{height:auto;min-height:100dvh;overflow:visible}
     .stage{grid-template-columns:1fr}
   }
-  .panel{background:linear-gradient(180deg,rgba(40,20,107,.88),rgba(24,8,74,.92));
-    border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-height:0;
+  .panel{background:var(--paper);backdrop-filter:blur(8px);
+    border:1px solid var(--line);border-radius:20px;padding:18px;min-height:0;
+    box-shadow:var(--shadow);
     display:flex;flex-direction:column}
-  .challenger-card{display:flex;align-items:center;gap:16px;background:linear-gradient(90deg,rgba(255,106,26,.28),rgba(255,176,32,.14));
-    border:2px solid var(--orange);border-radius:16px;padding:14px 18px}
-  .challenger-card .who{font-family:"Bricolage Grotesque","Outfit",sans-serif;font-size:clamp(1.5rem,3.4vh,2.2rem);
-    font-weight:800;line-height:1.1}
-  .challenger-card .theme{color:var(--gold);font-weight:700}
+  /* De hoofdspeler alleen in de spotlight, tegenover de muur. */
+  .challenger-card{display:flex;align-items:center;gap:16px;
+    background:linear-gradient(180deg,rgba(47,123,255,.5),rgba(29,78,216,.42));
+    border:1px solid var(--cyan);border-radius:var(--radius);padding:14px 18px;
+    box-shadow:0 0 30px rgba(56,189,248,.45)}
+  .challenger-card .who{font-size:clamp(1.5rem,3.4vh,2.2rem);font-weight:900;font-style:italic;
+    letter-spacing:.01em;text-transform:uppercase;line-height:1.1;color:#fff}
+  .challenger-card .theme{color:var(--cyan-soft);font-weight:700}
   .challenger-card .score{margin-left:auto;text-align:right;color:var(--muted);font-weight:700}
-  .challenger-card .score b{display:block;font-size:1.7rem;color:#fff;line-height:1}
-  .question{font-family:"Bricolage Grotesque","Outfit",sans-serif;font-weight:700;
+  .challenger-card .score b{display:block;font-size:1.7rem;color:#fff;line-height:1;
+    text-shadow:0 0 18px rgba(56,189,248,.7)}
+  .question{font-weight:800;color:#fff;
     font-size:clamp(1.45rem,4.2vh,2.5rem);line-height:1.22;margin:18px 0 6px}
   .q-meta{color:var(--faint);font-weight:700}
   .options{display:grid;gap:12px;margin-top:14px}
-  .option{display:flex;gap:14px;align-items:center;border:2px solid var(--line);border-radius:16px;
-    background:rgba(20,7,69,.85);padding:14px 18px;font-size:clamp(1.1rem,2.8vh,1.55rem);font-weight:700;
-    min-height:60px;text-align:left;color:var(--ink);font-family:inherit;width:100%}
+  .option{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;
+    background:rgba(8,28,64,.66);padding:14px 18px;font-size:clamp(1.1rem,2.8vh,1.55rem);
+    font-weight:700;min-height:60px;text-align:left;color:var(--ink);font-family:inherit;width:100%}
   button.option{cursor:pointer}
-  button.option:hover:not(:disabled){border-color:var(--teal)}
-  .option .letter{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:var(--orange);
+  button.option:hover:not(:disabled){border-color:var(--cyan);background:rgba(14,74,150,.6)}
+  .option .letter{flex:0 0 auto;width:44px;height:44px;border-radius:50%;
+    background:linear-gradient(180deg,#2f7bff,#1d4ed8);border:1px solid var(--cyan);
     color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem}
-  .option.correct{border-color:var(--green);background:rgba(6,60,38,.65)}
-  .option.correct .letter{background:#16a34a}
-  .option.wrongpick{border-color:var(--red);background:rgba(80,10,30,.55)}
-  .option.wrongpick .letter{background:var(--red-deep)}
-  .option.dim{opacity:.55}
-  .timerbar{height:12px;border-radius:99px;background:rgba(20,7,69,.9);border:1px solid var(--line);
-    overflow:hidden;margin-top:16px}
-  .timerbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold),var(--orange));
+  .option.correct{background:var(--green-bg);border-color:var(--green)}
+  .option.correct .letter{background:#16a34a;border-color:var(--green)}
+  .option.wrongpick{background:var(--red-bg);border-color:var(--red)}
+  .option.wrongpick .letter{background:#991b1b;border-color:var(--red)}
+  .option.dim{opacity:.45}
+  .timerbar{height:12px;border-radius:99px;background:rgba(4,18,46,.8);
+    border:1px solid var(--line);overflow:hidden;margin-top:16px}
+  .timerbar i{display:block;height:100%;
+    background:linear-gradient(90deg,var(--blue),var(--cyan));
+    box-shadow:0 0 14px rgba(56,189,248,.8);
     transition:width .25s linear}
   .stage-note{color:var(--muted);font-size:1.08rem;margin:14px 0 0}
   .stage-note strong{color:var(--ink)}
   .stage-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:auto;padding-top:16px}
   .stage-actions .btn{min-height:56px;font-size:1.1rem;padding:12px 26px}
-  /* De muur: raster van tegenstanders zoals in de studio. */
+  /* De muur: uniforme blauwe naamplaatjes op de tribune, geen gekleurde
+     blokken. Alleen de toestand verandert: beantwoord licht op in cyaan,
+     afgevallen dooft uit. */
   .wall-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
-  .wall-head h2{font-family:"Bricolage Grotesque","Outfit",sans-serif;margin:0;font-size:1.4rem;
-    text-transform:uppercase}
-  .wall-head .count{color:var(--gold);font-weight:800;font-size:1.25rem}
+  .wall-head h2{font-weight:800;margin:0;font-size:1.45rem;
+    letter-spacing:.02em;text-transform:uppercase;color:#fff}
+  .wall-head .count{color:var(--cyan);font-weight:800;font-size:1.25rem}
   .wall{flex:1;min-height:0;display:grid;gap:10px;align-content:start;
     grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
-  .tile{border-radius:12px;border:2px solid rgba(125,180,255,.65);min-height:64px;
-    background:linear-gradient(180deg,#2b63e8,var(--wall2));
-    box-shadow:inset 0 0 18px rgba(125,180,255,.35),0 4px 14px rgba(2,0,20,.4);
+  .tile{border-radius:12px;border:1px solid var(--line);min-height:64px;
+    background:linear-gradient(180deg,rgba(21,64,140,.55),rgba(8,28,64,.7));
     padding:9px 10px;display:flex;flex-direction:column;justify-content:center;gap:1px;
-    color:#fff;font-family:inherit;text-align:left;width:100%}
+    color:var(--ink);font-family:inherit;text-align:left;width:100%}
   button.tile{cursor:pointer}
   .tile .tname{font-weight:800;font-size:1.02rem;line-height:1.15;word-break:break-word}
-  .tile .ttheme{font-size:.82rem;color:#bfd6ff;font-weight:600;line-height:1.15}
+  .tile .ttheme{font-size:.82rem;color:var(--muted);font-weight:600;line-height:1.15}
   .tile .tstate{font-size:.82rem;font-weight:800}
-  .tile.answered{border-color:var(--teal);background:linear-gradient(180deg,#0e7490,#155e75)}
-  .tile.out{background:linear-gradient(180deg,#3f0a1e,#24040f);border-color:rgba(251,77,109,.5);
-    color:#fda4af;box-shadow:none}
-  .tile.out .ttheme{color:#fb7185}
+  .tile.answered{border-color:var(--cyan);background:linear-gradient(180deg,rgba(56,189,248,.4),rgba(37,99,235,.4));
+    box-shadow:0 0 18px rgba(56,189,248,.45)}
+  .tile.out{background:rgba(3,10,28,.72);color:#5b7295;box-shadow:none;border-color:rgba(100,116,139,.35)}
+  .tile.out .tname{text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px}
+  .tile.out .ttheme{color:#47617f}
   .tile.just-out{animation:tileOut .9s ease}
-  @keyframes tileOut{0%{background:#e11d48;transform:scale(1.05)}100%{transform:scale(1)}}
-  .tile.selected{outline:3px solid var(--gold);outline-offset:2px}
-  .tile.draw-flash{border-color:var(--gold);background:linear-gradient(180deg,#b45309,#92400e)}
+  @keyframes tileOut{0%{background:rgba(185,28,28,.85);color:#fff;transform:scale(1.05)}100%{transform:none}}
+  .tile.selected{outline:2px solid var(--cyan);outline-offset:2px}
+  .tile.draw-flash{border-color:var(--cyan-soft);
+    background:linear-gradient(180deg,rgba(56,189,248,.55),rgba(37,99,235,.5));
+    box-shadow:0 0 22px rgba(56,189,248,.6)}
   .big-center{text-align:center;margin:auto;max-width:640px}
-  .big-center h2{font-family:"Bricolage Grotesque","Outfit",sans-serif;font-size:clamp(2rem,6vh,3.4rem);
+  .big-center h2{font-weight:900;font-style:italic;letter-spacing:.01em;
+    text-transform:uppercase;font-size:clamp(2rem,6vh,3.4rem);color:#fff;
+    text-shadow:0 0 30px rgba(56,189,248,.55);
     margin:0 0 10px;line-height:1.1}
   .big-center p{color:var(--muted);font-size:1.15rem}
   .score-table{width:100%;border-collapse:collapse;margin:16px 0;text-align:left}
-  .score-table th,.score-table td{padding:9px 10px;border-bottom:1px solid var(--line)}
+  .score-table th,.score-table td{padding:9px 10px;border-bottom:1px solid rgba(125,211,252,.22)}
   .score-table th{color:var(--faint);font-size:.9rem;text-transform:uppercase;letter-spacing:.05em}
-  .pause-overlay{position:absolute;inset:0;z-index:20;background:rgba(8,2,36,.94);
+  .pause-overlay{position:absolute;inset:0;z-index:20;background:rgba(3,12,34,.96);
     display:flex;align-items:center;justify-content:center;padding:20px}
   .pause-box{text-align:center;max-width:560px}
-  .pause-box h2{font-family:"Bricolage Grotesque","Outfit",sans-serif;font-size:2.4rem;margin:0 0 8px}
+  .pause-box h2{font-weight:900;font-style:italic;letter-spacing:.01em;
+    text-transform:uppercase;font-size:2.4rem;margin:0 0 8px;color:#fff}
   .pause-box .qr-frame{margin:16px auto}
   .rejoin-status{color:var(--muted);font-weight:700}
   .rejoin-status.ok{color:var(--green)}
@@ -282,7 +340,7 @@
         Terug naar <strong>Quiz Time</strong> · alle spellen
       </a>
     </div>
-    <h1>1 <span class="vs">tegen</span> <span class="accent">100</span></h1>
+    <h1>1 <span class="vs">tegen</span> <span class="accent">allen</span></h1>
     <p>Eén hoofdspeler speelt in zijn eigen gekozen thema tegen de hele groep aan de muur.
        Meerkeuzevragen met drie opties: de groep antwoordt geheim op de telefoon, de hoofdspeler
        antwoordt hardop. Wie van de groep fout zit, valt af. Zit de hoofdspeler fout, dan is hij
@@ -400,7 +458,7 @@
       </div>
       <div>
         <div class="qr-frame" id="joinQr" aria-label="QR-code om mee te spelen"></div>
-        <p id="joinQrText">Scan om de spelpagina te openen; zodra de spelkamer open is, zit de spelcode in de QR-code<br /><span class="qr-url">sdelr85.github.io/quiz-time/1-tegen-100</span></p>
+        <p id="joinQrText">Scan om de spelpagina te openen; zodra de spelkamer open is, zit de spelcode in de QR-code<br /><span class="qr-url">sdelr85.github.io/quiz-time/1-tegen-allen</span></p>
       </div>
     </div>
     <div class="lobby-roster" id="lobbyRoster" aria-live="polite"></div>
@@ -434,7 +492,7 @@
         Terug naar <strong>Quiz Time</strong> · alle spellen
       </a>
     </div>
-    <h1>1 <span class="vs">tegen</span> <span class="accent">100</span></h1>
+    <h1>1 <span class="vs">tegen</span> <span class="accent">allen</span></h1>
   </header>
   <div class="phone-card" id="phoneApp" aria-live="polite"></div>
   <p style="text-align:center">
@@ -448,7 +506,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
       Terug naar <strong>Quiz Time</strong> · alle spellen
     </a>
-    <span class="round-label" id="roundLabel">1 tegen 100</span>
+    <span class="round-label" id="roundLabel">1 tegen allen</span>
     <span class="badge theme hidden" id="themeBadge"></span>
     <span class="badge hidden" id="questionBadge"></span>
     <span class="spacer"></span>
@@ -515,9 +573,9 @@ function configProblems(){
       "Verminder het aantal spelers tot 6 of zet de virtuele spelers terug op “Echt”.");
   return problems;
 }
-var PLAYER_COLORS=["#ff6a1a","#22d3ee","#4ade80","#ffb020","#a78bfa","#fb4d6d",
-  "#38bdf8","#a3e635","#f472b6","#2dd4bf","#facc15","#818cf8","#34d399",
-  "#fb923c","#e879f9","#60a5fa","#f87171","#4ade80","#fbbf24","#93c5fd"];
+var PLAYER_COLORS=["#38bdf8","#2563eb","#7dd3fc","#1d4ed8","#0ea5e9","#60a5fa",
+  "#0284c7","#93c5fd","#0369a1","#bae6fd","#3b82f6","#075985","#a5f3fc",
+  "#1e40af","#67e8f9","#2f7bff","#155e9c","#c7e9ff","#0b3d91","#4cc3ff"];
 function playerColor(i){ return PLAYER_COLORS[i%PLAYER_COLORS.length]; }
 function playerNames(){
   var out=[],seen={},virtualSeen=0;
@@ -620,7 +678,7 @@ function renderRulesNote(){
       ? " Virtuele spelers ("+virtualCount()+") antwoorden aan de muur vanzelf en zeggen als "+
         "hoofdspeler hun antwoord hardop; de jury klikt dan door. Er blijven minstens 2 echte spelers."
       : "")+
-    (problems.length?'<br /><strong style="color:#fecdd3">'+esc(problems[0])+"</strong>":"");
+    (problems.length?'<br /><strong style="color:#fca5a5">'+esc(problems[0])+"</strong>":"");
 }
 
 /* ================= prompt ================= */
@@ -652,7 +710,7 @@ function buildPrompt(){
   var q=config.qPerTheme;
   var easy=Math.round(q/3),mid=Math.round(q/3),hard=q-easy-mid;
   return [
-"Maak de vragen voor een spelletje 1 tegen 100 en lever ze als één JSON-bestand met als bestandsnaam exact: quiz.json",
+"Maak de vragen voor een spelletje 1 tegen allen en lever ze als één JSON-bestand met als bestandsnaam exact: quiz.json",
 "Zet in je antwoord alleen dat bestand (of alleen de JSON-inhoud als een bestand niet kan), geen uitleg erbij en geen vragen of antwoorden in de tekst van je antwoord. De bestandsnaam is neutraal en mag niets verraden; gebruik exact de structuur hieronder.",
 "",
 "HET SPEL",
@@ -673,7 +731,7 @@ themeList,
 "",
 "STRUCTUUR (exact zo, geldige JSON)",
 "{",
-"  \"titel\": \"1 tegen 100\",",
+"  \"titel\": \"1 tegen allen\",",
 "  \"themas\": [",
 "    { \"thema\": \"<exact thema van speler 1>\", \"vragen\": [",
 "      { \"vraag\": \"Welke renner won de Ronde van Frankrijk het vaakst?\", \"opties\": [\"Eddy Merckx\", \"Bernard Hinault\", \"Miguel Indurain\"], \"antwoord\": \"Eddy Merckx\" }",
@@ -732,7 +790,7 @@ function validateQuiz(data){
   var names=playerNames(),themes=playerThemes();
   var byTheme={};
   rawThemes.forEach(function(t){ if(t&&t.thema) byTheme[normalize(t.thema)]=t; });
-  var quiz={titel:String(data.titel||"1 tegen 100"),themas:[]};
+  var quiz={titel:String(data.titel||"1 tegen allen"),themas:[]};
   themes.forEach(function(theme,i){
     var label="Thema “"+(theme||"?")+"” ("+names[i]+")";
     if(!theme){ errors.push("Speler "+(i+1)+" ("+names[i]+") heeft nog geen thema ingevuld."); return; }
@@ -840,7 +898,7 @@ function demoSetup(){
 }
 function demoQuiz(){
   function q(vraag,opties,antwoord){ return {vraag:vraag,opties:opties,antwoord:antwoord}; }
-  return {titel:"1 tegen 100",themas:[
+  return {titel:"1 tegen allen",themas:[
     {thema:"Voetbal",vragen:[
       q("Hoeveel spelers van één ploeg staan er tegelijk op het veld?",["10","11","12"],"11"),
       q("In welk land werd het WK voetbal van 2022 gespeeld?",["Qatar","Rusland","Brazilië"],"Qatar"),
@@ -932,7 +990,7 @@ function renderSoundBtn(){
 }
 function confettiBurst(big){
   if(typeof confetti!=="function") return;
-  var colors=["#ffb020","#ff6a1a","#22d3ee","#4ade80","#fb4d6d","#f6f2ff"];
+  var colors=["#38bdf8","#2563eb","#7dd3fc","#ffffff","#fbbf24"];
   confetti({particleCount:big?220:110,spread:big?100:70,origin:{y:.65},colors:colors});
   if(big) setTimeout(function(){
     confetti({particleCount:140,angle:60,spread:70,origin:{x:0,y:.7},colors:colors});
@@ -1528,7 +1586,7 @@ function loadSaveData(data){
     box.innerHTML="<strong>Bewaarbestand niet geladen:</strong> "+esc(msg);
   }
   if(!data||data.kind!=="1-tegen-100-save"||!data.game||!data.config)
-    return fail("dit is geen bewaarbestand van 1 tegen 100.");
+    return fail("dit is geen bewaarbestand van 1 tegen allen.");
   config=data.config;
   $("groupSeconds").value=String(config.groupSeconds);
   $("qPerTheme").value=String(config.qPerTheme);
@@ -1564,11 +1622,11 @@ function loadSaveData(data){
 
 /* ================= QR & opnieuw inloggen =================
    Alle spellen staan in één repo, Quiz Time; de QR wijst naar
-   sdelr85.github.io/quiz-time/1-tegen-100 met de spelcode in de link,
+   sdelr85.github.io/quiz-time/1-tegen-allen met de spelcode in de link,
    zodat de telefoon meteen met de juiste kamer verbindt. Op het
    pauzescherm staat dezelfde QR: scan, tik je naam aan en je zit weer
    in het spel, zonder bewaarbestand. */
-var JOIN_URL="https://sdelr85.github.io/quiz-time/1-tegen-100/";
+var JOIN_URL="https://sdelr85.github.io/quiz-time/1-tegen-allen/";
 var lastJoinQrText="";
 function joinUrlWithCode(){
   return hostCode?JOIN_URL+"?code="+encodeURIComponent(hostCode):JOIN_URL;
@@ -1576,7 +1634,7 @@ function joinUrlWithCode(){
 function drawQrInto(el,text){
   if(!el) return;
   if(typeof qrcode!=="function"){
-    el.innerHTML='<div style="color:#1d0b52;font-weight:700;padding:14px;line-height:1.4;word-break:break-all;max-width:190px">sdelr85.github.io/quiz-time/1-tegen-100</div>';
+    el.innerHTML='<div style="color:#17181c;font-weight:700;padding:14px;line-height:1.4;word-break:break-all;max-width:190px">sdelr85.github.io/quiz-time/1-tegen-allen</div>';
     return;
   }
   try{
@@ -1586,16 +1644,16 @@ function drawQrInto(el,text){
     var canvas=document.createElement("canvas");
     canvas.width=size; canvas.height=size;
     canvas.setAttribute("role","img");
-    canvas.setAttribute("aria-label","QR-code naar sdelr85.github.io/quiz-time/1-tegen-100");
+    canvas.setAttribute("aria-label","QR-code naar sdelr85.github.io/quiz-time/1-tegen-allen");
     var ctx=canvas.getContext("2d");
     ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,size,size);
-    ctx.fillStyle="#1d0b52";
+    ctx.fillStyle="#17181c";
     for(var r=0;r<n;r++) for(var c=0;c<n;c++)
       if(qr.isDark(r,c)) ctx.fillRect(Math.floor(c*cell),Math.floor(r*cell),
         Math.ceil(cell),Math.ceil(cell));
     el.innerHTML=""; el.appendChild(canvas);
   }catch(e){
-    el.innerHTML='<div style="color:#1d0b52;font-weight:700;padding:14px;line-height:1.4;word-break:break-all;max-width:190px">sdelr85.github.io/quiz-time/1-tegen-100</div>';
+    el.innerHTML='<div style="color:#17181c;font-weight:700;padding:14px;line-height:1.4;word-break:break-all;max-width:190px">sdelr85.github.io/quiz-time/1-tegen-allen</div>';
   }
 }
 function updateJoinQr(){
@@ -1605,8 +1663,8 @@ function updateJoinQr(){
   drawQrInto($("joinQr"),text);
   var label=$("joinQrText");
   if(label) label.innerHTML=hostCode
-    ? 'Scan om mee te spelen — spelcode <strong>'+esc(hostCode)+'</strong> zit al in de link<br /><span class="qr-url">sdelr85.github.io/quiz-time/1-tegen-100</span>'
-    : 'Scan om de spelpagina te openen; zodra de spelkamer open is, zit de spelcode in de QR-code<br /><span class="qr-url">sdelr85.github.io/quiz-time/1-tegen-100</span>';
+    ? 'Scan om mee te spelen — spelcode <strong>'+esc(hostCode)+'</strong> zit al in de link<br /><span class="qr-url">sdelr85.github.io/quiz-time/1-tegen-allen</span>'
+    : 'Scan om de spelpagina te openen; zodra de spelkamer open is, zit de spelcode in de QR-code<br /><span class="qr-url">sdelr85.github.io/quiz-time/1-tegen-allen</span>';
 }
 function rejoinStatus(){
   if(!G) return {ok:true,text:""};
@@ -1627,7 +1685,7 @@ function wallHTML(){
   var tiles=G.players.map(function(p){
     if(p.name===G.challenger){
       var flash=G.drawFlash===p.name;
-      return '<div class="tile'+(flash?" draw-flash":"")+'" style="border-color:var(--orange);background:linear-gradient(180deg,#b45309,#7c2d12)">'+
+      return '<div class="tile'+(flash?" draw-flash":"")+'" style="border-color:var(--cyan-soft);background:linear-gradient(180deg,rgba(56,189,248,.55),rgba(37,99,235,.5))">'+
         '<span class="tname">'+esc(p.name)+'</span>'+
         '<span class="ttheme">'+esc(p.theme)+'</span>'+
         '<span class="tstate">★ hoofdspeler</span></div>';
@@ -1643,7 +1701,7 @@ function wallHTML(){
     else if(G.phase==="question") stateText=answered?"✓ geantwoord":"… denkt na";
     else if(G.phase==="reveal"&&G.reveal)
       stateText="antwoordde "+(G.reveal.answers[p.name]!=null?LETTERS[G.reveal.answers[p.name]]:"—");
-    var inner='<span class="tname">'+esc(p.name)+(p.virtual?' <span style="color:#a5f3fc">virtueel</span>':"")+'</span>'+
+    var inner='<span class="tname">'+esc(p.name)+(p.virtual?' <span style="color:#7dd3fc">virtueel</span>':"")+'</span>'+
       '<span class="ttheme">'+esc(p.theme)+'</span>'+
       (stateText?'<span class="tstate">'+esc(stateText)+'</span>':"");
     /* Zonder telefoons antwoordt de groep op dit scherm: tik een vak aan
@@ -1675,7 +1733,7 @@ function challengerCardHTML(){
   if(!ch) return "";
   var eliminated=G.wallStart-wallIn().length;
   return '<div class="challenger-card">'+
-    '<div><div class="who">'+esc(ch.name)+(ch.virtual?' <span style="color:#a5f3fc;font-size:.6em">virtueel · '+esc(ch.skill)+'</span>':"")+'</div>'+
+    '<div><div class="who">'+esc(ch.name)+(ch.virtual?' <span style="color:#7dd3fc;font-size:.6em">virtueel · '+esc(ch.skill)+'</span>':"")+'</div>'+
     '<div class="theme">hoofdspeler · thema: '+esc(ch.theme)+'</div></div>'+
     '<div class="score"><b>1 tegen '+wallIn().length+'</b>'+
     eliminated+' uitgeschakeld</div></div>';
@@ -1710,7 +1768,7 @@ function judgeHintHTML(){
 function renderGame(){
   if(!G) return;
   var stage=$("stage");
-  $("roundLabel").textContent="1 tegen 100 · ronde "+G.round;
+  $("roundLabel").textContent="1 tegen allen · ronde "+G.round;
   var ch=challenger();
   var themeBadge=$("themeBadge"),qBadge=$("questionBadge");
   if(ch&&(G.phase==="question"||G.phase==="challenger"||G.phase==="reveal")){
@@ -1840,7 +1898,7 @@ function pauseHTML(){
     '<h2>Pauze</h2>'+
     '<p class="phone-note">Het spel staat stil. Opnieuw inloggen? Scan de QR-code: spelcode '+
     '<strong>'+esc(hostCode||"—")+'</strong> zit al in de link, tik je eigen naam aan en je zit '+
-    'weer in dezelfde spelkamer.<br /><span class="qr-url">sdelr85.github.io/quiz-time/1-tegen-100</span></p>'+
+    'weer in dezelfde spelkamer.<br /><span class="qr-url">sdelr85.github.io/quiz-time/1-tegen-allen</span></p>'+
     '<div class="qr-frame" id="pauseQr" aria-label="QR-code om opnieuw in te loggen"></div>'+
     '<p class="rejoin-status'+(st.ok?" ok":"")+'" id="rejoinStatus" aria-live="polite">'+esc(st.text)+'</p>'+
     '<div class="stage-actions" style="justify-content:center">'+
@@ -2438,7 +2496,7 @@ function renderPhone(){
     html='<h2>Meespelen</h2>'+
       '<p class="phone-note">Vul de spelcode in die op het tv-scherm staat. '+
       'Je telefoon hoeft niet op hetzelfde wifi-netwerk te zitten.</p>'+
-      (playerError?'<p class="phone-note" style="color:#fecdd3"><strong>'+esc(playerError)+'</strong></p>':"")+
+      (playerError?'<p class="phone-note" style="color:#fca5a5"><strong>'+esc(playerError)+'</strong></p>':"")+
       '<label class="field">Spelcode'+
       '<input type="text" id="joinCode" class="code-input" maxlength="6" autocomplete="off" '+
       'autocapitalize="characters" placeholder="ABC123" /></label>'+
@@ -2471,8 +2529,8 @@ function renderPhone(){
   if(!playerName||!claims[playerName]){
     html='<h2>Wie ben jij?</h2>'+
       '<p class="phone-note">Tik je eigen naam aan. Virtuele spelers spelen zelf en hebben geen telefoon.</p>'+
-      (playerClaimError?'<p class="phone-note" style="color:#fecdd3"><strong>'+esc(playerClaimError)+'</strong></p>':"")+
-      (playerDisconnected?'<p class="phone-note" style="color:#fde68a">Verbinding even weg; we verbinden automatisch opnieuw…</p>':"")+
+      (playerClaimError?'<p class="phone-note" style="color:#fca5a5"><strong>'+esc(playerClaimError)+'</strong></p>':"")+
+      (playerDisconnected?'<p class="phone-note" style="color:#fcd34d">Verbinding even weg; we verbinden automatisch opnieuw…</p>':"")+
       '<div class="name-grid">'+
       st.roster.map(function(name,i){
         var virtual=(st.virtuals||[]).indexOf(name)>=0;
@@ -2502,7 +2560,7 @@ function renderPhone(){
     (iAmAdmin?"Jij bent de beheerder en speelt gewoon mee. ":"")+
     (st.phase==="lobby"?"Wachten tot het spel start op het tv-scherm."
       :"Ronde "+st.round+" · hoofdspeler: <strong>"+esc(st.challenger||"—")+"</strong>")+
-    (playerDisconnected?' <span style="color:#fde68a">Verbinding even weg; automatisch opnieuw verbinden…</span>':"")+
+    (playerDisconnected?' <span style="color:#fcd34d">Verbinding even weg; automatisch opnieuw verbinden…</span>':"")+
     '</p>';
   var body="";
   var isChallenger=st.challenger===playerName;
@@ -2733,7 +2791,7 @@ $("saveFileInput").addEventListener("change",function(){
 $("testSoundBtn").addEventListener("click",function(){
   soundOn=true; renderSoundBtn();
   beep(880,.14,"square");
-  speakText("Welkom bij 1 tegen 100. De hoofdspeler speelt in zijn eigen thema tegen de hele groep aan de muur.","presenter");
+  speakText("Welkom bij 1 tegen allen. De hoofdspeler speelt in zijn eigen thema tegen de hele groep aan de muur.","presenter");
 });
 $("startBtn").addEventListener("click",function(){
   if(resumePending&&G){

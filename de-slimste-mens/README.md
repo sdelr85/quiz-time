@@ -1,0 +1,18 @@
+# De Slimste Mens
+
+Multiplayer quiz in de stijl van De Slimste Mens, voor maximaal 12 spelers. Iedereen start met basisseconden, seconden zijn de score en telkens valt de speler met de laagste seconden af.
+
+## Verloop
+- Altijd eerst 3-6-9: iedereen kan drukken, snelste antwoordt, 10 seconden per juist antwoord en 30 bonus bij vraag 3, 6, 9 en 12, niemand valt af
+- Middenrondes naar keuze als afvalronde of extra ronde zonder afvaller: De Lijst, Geluidsfragment, Waar ben ik (4 foto's, stad zeggen), Verbind de duo's, Wat zit erin (4 hoofdingrediënten), Krantenkop (Vlaams, cruciaal woord ontbreekt), Logo (merk zeggen)
+- Vanaf ronde 2 krijgt elke speler een eigen vraag met deelantwoorden, alleen seconden winnen terwijl de klok afloopt, aanvullen door de laagste score
+- Einde altijd: Puzzel met 5 spelers, Foto-ronde met 4, Collectief Geheugen met 3, Finale met 2
+- Het aantal afvalrondes in het midden is spelers min 5
+
+## Kenmerken
+- Aanvullen met virtuele spelers tot maximaal 6 (altijd minstens 2 echte spelers)
+- Telefoons via QR-code en spelcode, beheerder speelt mee en is jury, met vervanger tijdens zijn eigen vraag of aanvullen
+- Vragen genereren via kopieerbare AI-prompt, voorbeeldquiz ingebouwd
+
+## Starten
+Open `index.html` op tv of laptop, stel spelers en rondes in, laad vragen of gebruik de voorbeeldquiz, maak een spelkamer en laat spelers de QR-code scannen.

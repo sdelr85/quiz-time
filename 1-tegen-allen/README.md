@@ -1,4 +1,4 @@
-# 1 tegen 100
+# 1 tegen allen
 
 Multiplayer quiz in de stijl van 1 tegen 100. De gelote hoofdspeler speelt in zijn eigen gekozen thema tegen de hele groep en moet iedereen uitschakelen om te winnen.
 
