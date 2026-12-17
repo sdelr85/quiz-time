@@ -68,21 +68,19 @@
   .wrap.wide{max-width:1320px}
 
   /* ---------- intro ---------- */
+  /* Teruglink naar de hoofdpagina: op elke spelpagina identiek
+     (zelfde opmaak en tekst als op de Switch-pagina). */
+  .home-row{display:flex;justify-content:flex-start;margin-bottom:6px}
+  .home-link{
+    display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;
+    padding:9px 16px;border:1px solid var(--line);border-radius:999px;
+    background:rgba(6,18,56,.72);color:var(--muted);
+    font-size:1rem;line-height:1.35;font-weight:700;text-align:left;text-decoration:none
+  }
+  .home-link svg{width:18px;height:18px;flex:0 0 auto}
+  .home-link strong{color:var(--gold)}
+  .home-link:hover,.home-link:focus-visible{border-color:var(--teal);color:var(--ink)}
   .intro{text-align:center;padding:18px 0 8px}
-  /* Quiz Time: de naam van de spelcollectie, als klein studiologo
-     boven de speltitel. */
-  .collection-mark{
-    display:inline-flex;align-items:center;gap:10px;margin:0 0 16px;
-    padding:7px 18px 7px 14px;border:1px solid rgba(255,165,31,.55);
-    border-radius:999px;background:rgba(6,18,56,.72);color:#ffe1a1;
-    font-family:"Bricolage Grotesque","Outfit",sans-serif;font-weight:800;
-    font-size:.98rem;letter-spacing:.14em;text-transform:uppercase;
-    box-shadow:0 0 18px rgba(255,165,31,.18)
-  }
-  .collection-mark i{
-    width:9px;height:9px;flex:0 0 auto;background:var(--gold);
-    transform:rotate(45deg);box-shadow:0 0 10px rgba(255,165,31,.9)
-  }
   .intro h1{font-size:clamp(2.6rem,9vw,4.6rem);line-height:1;margin:0 0 12px;font-weight:800;
     letter-spacing:.015em;text-transform:uppercase;color:#fff;
     text-shadow:0 0 26px rgba(34,211,238,.55),0 4px 0 rgba(3,10,46,.9)}
@@ -820,7 +818,7 @@
   }
   /* ---------- foto- en geluidsvragen ---------- */
   .cast-status{font-weight:700;color:var(--ink);min-height:1.4em;margin:6px 0 0}
-  body.tv-receiver .gamebar .btn,body.tv-receiver .gamebar .iconbtn{display:none}
+  body.tv-receiver .gamebar .btn,body.tv-receiver .gamebar .iconbtn,body.tv-receiver .gamebar .home-link{display:none}
   body.tv-receiver #stage{pointer-events:none}
   .q-foto{margin:clamp(8px,1.8vh,16px) auto 2px;line-height:0}
   .q-foto img{
@@ -887,45 +885,57 @@
     .names li .type-select,.names li .skill-select{flex:1 1 42%}
   }
 
-  /* ---------- The Floor: de vloer ---------- */
+  /* ---------- The Floor: de vloer ----------
+     Vakken van dezelfde speler smelten samen tot één geometrische
+     figuur (een SVG-vorm zonder binnenlijnen), met één label: de naam
+     en alleen het thema dat overblijft, dat van de eigenaar. */
   .floor{
-    display:grid;gap:clamp(5px,.9vw,10px);width:100%;max-width:1180px;margin:0 auto;
+    position:relative;width:min(1180px,100%,calc(var(--floor-ratio,1.5)*44vh));
+    margin:0 auto;container-type:inline-size;
   }
-  .floor-cell{
-    position:relative;border-radius:14px;border:2px solid rgba(255,255,255,.35);
-    min-height:clamp(64px,13vh,128px);padding:8px 6px;color:#fff;text-align:center;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    font:inherit;overflow:hidden;
-    box-shadow:inset 0 -18px 26px rgba(0,0,0,.28),0 8px 20px rgba(0,0,0,.35);
-    transition:transform .15s ease,box-shadow .15s ease,opacity .2s ease;
+  .floor svg{display:block;width:100%;height:auto;overflow:visible}
+  .floor .territory{
+    stroke:rgba(255,255,255,.6);stroke-width:3;stroke-linejoin:round;
+    filter:drop-shadow(0 8px 14px rgba(0,0,0,.35));
+    transition:opacity .2s ease;
   }
-  .floor-cell .fc-name{
+  .floor .territory.challenger{stroke:var(--gold);stroke-width:6;
+    filter:drop-shadow(0 0 16px rgba(255,165,31,.8))}
+  .floor .territory.drawn{stroke:#fff;stroke-width:7;
+    filter:drop-shadow(0 0 20px rgba(255,255,255,.85))}
+  .floor .territory.targetable{cursor:pointer;animation:targetPulse .9s ease-in-out infinite alternate}
+  .floor .territory.targetable:hover,.floor .territory.targetable:focus{stroke:#fff;stroke-width:7;outline:none}
+  .floor .territory.dim{opacity:.42}
+  .floor .floor-empty{fill:rgba(6,18,56,.35);stroke:rgba(125,156,201,.35);
+    stroke-width:2;stroke-dasharray:7 7}
+  @keyframes targetPulse{
+    from{stroke:rgba(255,255,255,.55);stroke-width:3}
+    to{stroke:#fff;stroke-width:6}
+  }
+  .floor-label{
+    position:absolute;transform:translate(-50%,-50%);pointer-events:none;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    text-align:center;color:#fff;padding:2px 4px;
+  }
+  .floor-label .fc-name{
     font-family:"Bricolage Grotesque",sans-serif;font-weight:800;line-height:1.05;
-    font-size:clamp(.95rem,2.1vw,1.5rem);text-shadow:0 2px 6px rgba(0,0,0,.55);
-    overflow-wrap:anywhere;
+    font-size:clamp(.82rem,calc(17cqw/var(--cols,3)),1.65rem);
+    text-shadow:0 2px 6px rgba(0,0,0,.6);overflow-wrap:anywhere;
   }
-  .floor-cell .fc-theme{
-    font-weight:700;font-size:clamp(.72rem,1.35vw,1rem);line-height:1.15;
-    background:rgba(3,10,46,.55);border-radius:999px;padding:2px 10px;overflow-wrap:anywhere;
+  .floor-label .fc-theme{
+    font-weight:700;line-height:1.15;max-width:100%;overflow-wrap:anywhere;
+    font-size:clamp(.68rem,calc(11cqw/var(--cols,3)),1.05rem);
+    background:rgba(3,10,46,.55);border-radius:999px;padding:2px 10px;
   }
-  .floor-cell .fc-virtual{
-    font-weight:800;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;
+  .floor-label .fc-virtual{
+    font-weight:800;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;
     background:rgba(255,255,255,.92);color:#0a1a44;border-radius:999px;padding:1px 8px;
   }
-  .floor-cell .fc-count{
-    position:absolute;top:6px;right:8px;font-weight:800;font-size:.85rem;
-    background:rgba(3,10,46,.6);border-radius:999px;padding:1px 8px;
+  .floor-label .fc-count{
+    font-weight:800;font-size:.78rem;background:rgba(3,10,46,.6);
+    border-radius:999px;padding:1px 8px;
   }
-  .floor-cell.mine{outline:3px solid #fff;outline-offset:-3px}
-  .floor-cell.challenger{box-shadow:0 0 0 3px var(--gold),0 0 30px rgba(255,165,31,.75),inset 0 -18px 26px rgba(0,0,0,.28)}
-  .floor-cell.targetable{cursor:pointer;animation:targetPulse .9s ease-in-out infinite alternate}
-  .floor-cell.targetable:hover{transform:scale(1.045)}
-  .floor-cell.dim{opacity:.45}
-  .floor-cell.drawn{box-shadow:0 0 0 4px #fff,0 0 38px rgba(255,255,255,.8),inset 0 -18px 26px rgba(0,0,0,.28);transform:scale(1.05);z-index:2}
-  @keyframes targetPulse{
-    from{box-shadow:0 0 0 2px rgba(255,255,255,.55),inset 0 -18px 26px rgba(0,0,0,.28)}
-    to{box-shadow:0 0 0 4px #fff,0 0 26px rgba(255,255,255,.75),inset 0 -18px 26px rgba(0,0,0,.28)}
-  }
+  .floor-label.dim{opacity:.5}
   .floor-legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
   .floor-legend span{border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--muted);font-weight:600;font-size:.92rem;background:rgba(6,18,56,.6)}
   .floor-legend b{color:var(--ink)}
@@ -993,7 +1003,7 @@
     .duel-vs{grid-column:1/-1;order:-1;flex-direction:row;min-width:0}
     .duel-vs .vs-theme b{display:inline}
     .mc-options{grid-template-columns:1fr}
-    .floor-cell{min-height:58px;border-radius:11px}
+    .floor{width:min(100%,calc(var(--floor-ratio,1.5)*40vh))}
     .judge-bar .btn{flex:1 1 30%;padding:14px 10px;font-size:1.1rem}
   }
   .virtual-answer{
@@ -1023,7 +1033,7 @@
   .own-buzz .own-clock{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;
     font-size:clamp(2rem,10vw,3.4rem);line-height:1;font-variant-numeric:tabular-nums}
   @media(prefers-reduced-motion:reduce){
-    .floor-cell.targetable,.duel-card .dc-clock.low{animation:none}
+    .floor .territory.targetable,.duel-card .dc-clock.low{animation:none}
   }
 </style>
 </head>
@@ -1031,11 +1041,16 @@
 <div class="wrap" id="setupWrap">
 
   <header class="intro">
-    <p class="collection-mark"><i aria-hidden="true"></i>Quiz Time</p>
+    <div class="home-row">
+      <a class="home-link" href="https://sdelr85.github.io/quiz-time/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Terug naar <strong>Quiz Time</strong> · alle spellen
+      </a>
+    </div>
     <h1>The <span class="accent">Floor</span></h1>
     <p>Iedereen staat op een eigen vak met een thema waarin hij sterk is. Wie geloot wordt,
        daagt een buur uit — in het thema van die buur. Om beurten antwoorden, elk met een eigen klok:
-       wie zijn tijd opgebruikt, valt af en de winnaar neemt al zijn vakken over.
+       wie zijn tijd opgebruikt, valt af en de winnaar neemt al zijn vakken over: die smelten samen tot één figuur met alleen het thema van de winnaar.
        Projecteer dit scherm op de tv en laat iedereen meespelen met zijn eigen telefoon.</p>
     <div class="mode-switch" role="group" aria-label="Kies je rol">
       <button type="button" class="mode-btn active" id="modeHostBtn" aria-pressed="true">
@@ -1230,10 +1245,13 @@
     </div>
     <div class="lobby-roster" id="lobbyRoster" aria-live="polite"></div>
     <p class="sub" style="margin:16px 0 0"><strong style="color:var(--ink)">Beheerder:</strong> één echte speler kiest
-       “Ik ben beheerder”, speelt gewoon mee en beoordeelt in elk duel juist of fout op zijn telefoon,
-       waar hij ook het juiste antwoord ziet staan. Speelt de beheerder zelf het duel, dan neemt een andere
-       echte speler dat over — een virtuele speler is nooit beheerder. Zijn er nog maar twee echte spelers
-       over in het duel, dan zijn die om beurten beheerder voor elkaar. Een virtuele speler denkt even na
+       “Ik ben beheerder”, speelt gewoon mee en is altijd de jury: hij beoordeelt in elk duel juist of fout
+       op zijn telefoon, waar hij ook het juiste antwoord ziet staan — ook als hij zelf al afgevallen is.
+       Alleen voor zijn eigen duels neemt iemand anders het over: altijd iemand van de afgevallen spelers
+       zodra er iemand afgevallen is — zo ziet geen enkele speler die nog meedoet de antwoorden vooraf.
+       Is er nog niemand afgevallen, dan neemt een andere echte speler het voor dat duel over.
+       Een virtuele speler is nooit beheerder. Zijn de twee duelisten de enige echte spelers, dan zijn die
+       noodgedwongen om beurten jury voor elkaar. Een virtuele speler denkt even na
        (reactietijd volgens zijn niveau), zegt dan zijn antwoord hardop via de stem en toont het op de tv en
        bij de beheerder, zonder dat erbij staat of het juist is: de beheerder vergelijkt met het juiste
        antwoord op zijn telefoon en tikt juist of fout. Zonder telefoon beoordeelt de beheerder op dit scherm.</p>
@@ -1263,7 +1281,12 @@
 <!-- ============ TELEFOON: MEESPELEN ============ -->
 <div class="wrap phone-wrap hidden" id="joinWrap">
   <header class="intro">
-    <p class="collection-mark"><i aria-hidden="true"></i>Quiz Time</p>
+    <div class="home-row">
+      <a class="home-link" href="https://sdelr85.github.io/quiz-time/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Terug naar <strong>Quiz Time</strong> · alle spellen
+      </a>
+    </div>
     <h1>The <span class="accent">Floor</span></h1>
     <p>Je ziet straks alleen je eigen knop en status. De vloer, de vragen en de klokken staan op de tv:
        antwoord hardop als jij aan de beurt bent.</p>
@@ -1277,6 +1300,10 @@
 <!-- ============ SPEL ============ -->
 <div class="wrap wide" id="game">
   <div class="gamebar">
+    <a class="home-link" href="https://sdelr85.github.io/quiz-time/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      Terug naar <strong>Quiz Time</strong> · alle spellen
+    </a>
     <span class="round-label" id="roundLabel">The Floor</span>
     <span class="badge question-count hidden" id="questionBadge"></span>
     <span class="badge theme hidden" id="themeBadge"></span>
@@ -1553,11 +1580,12 @@ themeList,
 "- Bouw binnen elk thema op van eenvoudig naar moeilijk: eerst "+easy+" eenvoudige vragen, dan "+mid+" middelmatige, dan "+hard+" moeilijke. De volgorde in de JSON is de speelvolgorde, dus zet ze echt in die opbouw.",
 "- "+ageCalibration(),
 "- Antwoorden zijn kort en eenduidig (één woord of een korte naam), zodat de beheerder ze snel kan beoordelen. Zet aanvaardbare varianten in \"alternatieven\" (bv. alleen de familienaam, met of zonder lidwoord).",
+"- FOTO'S MOETEN REALISTISCH ZIJN: op de foto staat het antwoord zelf, letterlijk en herkenbaar. Nooit iets dat er alleen mee te maken heeft: geen trofee of beker van een toernooi dat naar het antwoord genoemd is, geen persoon die naar het antwoord genoemd is of ernaar vernoemd is, geen stadion, logo alleen, evenement of oprichter. Voorbeeld: bij het thema \"chips\" zijn de antwoorden soorten of merken chips zelf, met een foto van die chips (of de herkenbare zak), en de vraag luidt \"Welke chips zie je hier?\". Een beker van de Croky Cup of een persoon met een chipsnaam is dus altijd fout, ook als het Wikipedia-artikel zo heet. Kan je van een antwoord geen foto vinden waarop het antwoord zelf staat, kies dan een ander antwoord binnen het thema.",
 "- Geen enkele vraag of antwoord mag twee keer voorkomen, ook niet verdeeld over thema's. Controleer dat zelf voor je het bestand maakt.",
 "- De vraagtekst mag het antwoord nooit verraden of bevatten.",
 "",
 "DE ZES VRAAGSOORTEN (veld \"soort\" per thema, exact één van deze waarden; \"foto\" is de standaardkeuze, de andere vijf alleen als uitzondering voor een thema dat zich echt niet leent tot foto's)",
-"1. \"foto\" — foto benoemen, de standaard voor vrijwel elk thema. Vraag bv. \"Wie herken je op deze foto?\" of \"Wat zie je hier?\". Voeg per vraag \"wikipedia\" toe: de exacte titel van het Nederlandstalige Wikipedia-artikel over het antwoord, zodat de app zelf een herkenbare foto ophaalt (bv. \"Eddy Merckx\", \"Atomium\"). Vermijd doorverwijspagina's: zet er zo nodig een toevoeging tussen haakjes bij. Kies alleen onderwerpen waarvan je zeker weet dat er een herkenbare foto bestaat. Een \"foto\"-veld met een rechtstreekse https-url mag alleen als je die url exact en zeker weet; verzin nooit een url.",
+"1. \"foto\" — foto benoemen, de standaard voor vrijwel elk thema. De vraagtekst past bij het thema en benoemt de categorie, zodat duidelijk is wat er te zien is: \"Welke chips zie je hier?\" bij chips, \"Welk dier zie je hier?\" bij dieren, \"Wie herken je op deze foto?\" alleen als het antwoord echt een persoon is. Gebruik geen algemene \"Wat zie je hier?\" als de categorie in de vraag kan staan, en verraad het antwoord niet. Voeg per vraag \"wikipedia\" toe: de exacte titel van het Nederlandstalige Wikipedia-artikel over het antwoord zelf, zodat de app zelf een herkenbare foto ophaalt (bv. \"Eddy Merckx\", \"Atomium\"). De hoofdfoto van dat artikel moet het antwoord zelf tonen: controleer dat in je hoofd voor elk antwoord. Toont de hoofdfoto een trofee, een toernooi, een persoon die naar het antwoord genoemd is, een gebouw of alleen een logo, dan is dat artikel fout en kies je een ander artikel over het antwoord zelf of een ander antwoord. De titel in \"wikipedia\" is dus nooit een toernooi, beker of naamgenoot van het antwoord. Vermijd doorverwijspagina's: zet er zo nodig een toevoeging tussen haakjes bij. Kies alleen antwoorden die op een foto echt herkenbaar en van elkaar te onderscheiden zijn: smaken of varianten die je aan het losse product niet kan zien (bv. welke smaak chips er in een schaaltje ligt) zijn geen goede antwoorden, tenzij vorm of herkenbare verpakking het echt verraadt. Een \"foto\"-veld met een rechtstreekse https-url mag alleen als je die url exact en zeker weet; verzin nooit een url.",
 "2. \"meerkeuze\" — korte vraag met exact 4 opties in \"opties\"; het juiste antwoord staat ook in \"antwoord\" en is letterlijk één van de opties. De foute opties zijn geloofwaardig maar duidelijk fout voor wie het weet. Varieer de plaats van het juiste antwoord.",
 "3. \"vierwoorden\" — vier aanwijzingen in \"woorden\" (exact 4 korte woorden of woordgroepen) die samen naar één object of begrip leiden, bv. [\"wiel\",\"ketting\",\"stuur\",\"zadel\"] met antwoord \"fiets\". De vraagtekst is bv. \"Welk woord hoort bij deze vier woorden?\". Maak de aanwijzingen in het begin herkenbaar en later subtieler.",
 "4. \"geluid\" — geluidsfragment. Voeg per vraag \"liedje\" toe met de zoekterm \"Artiest - Titel\" van een liedje dat zeker op iTunes/Apple Music staat; de app zoekt en speelt zelf een fragment af. Vraag bv. \"Van welk liedje hoor je een fragment?\" (antwoord = de titel, zet ook \"Artiest - Titel\" in \"alternatieven\") of \"Wie zingt dit fragment?\" (antwoord = de artiest). Kies alleen heel herkenbare fragmenten. Een \"geluid\"-veld met een rechtstreekse https-url naar een mp3 mag alleen als je die url exact en zeker weet; verzin nooit een url.",
@@ -1586,6 +1614,7 @@ themeList,
 "- Zijn minstens drie op de vier thema's fotothema's, en is elk niet-fotothema echt ongeschikt voor herkenbare foto's? Zo niet, zet dat thema alsnog om naar \"foto\".",
 "- Bouwt elk thema echt op van eenvoudig naar moeilijk, passend bij de leeftijd?",
 "- Komt geen vraag of antwoord twee keer voor en verraadt geen vraagtekst het antwoord?",
+"- Staat bij elke fotovraag het antwoord zelf op de foto van het Wikipedia-artikel — geen trofee, toernooi, naamgenoot, stadion of logo alleen — en benoemt de vraagtekst de categorie van het thema (bv. \"Welke chips zie je hier?\")?",
 "Klopt iets niet, pas het aan tot het wel klopt. Lever daarna alleen het bestand floor.json."
   ].join("\n");
 }
@@ -1648,6 +1677,29 @@ function validateQuiz(data){
     else if(vragen.length<config.qPerTheme&&!quizQuietCounts) warnings.push(label+" heeft "+vragen.length+" vragen in plaats van "+config.qPerTheme+". Dat kan volstaan, maar als het thema vaak uitgedaagd wordt, raken de vragen op.");
     quiz.themas.push({thema:theme,speler:names[i],soort:soort,vragen:vragen});
   });
+  /* Fotoverwijzingen die niet over het antwoord zelf gaan (een beker,
+     toernooi of naamgenoot in plaats van bv. de chips zelf) waarschuwen:
+     de app slaat die verwijzing over en zoekt op het antwoord zelf. */
+  var suspect=[],genericFoto=0;
+  quiz.themas.forEach(function(t){
+    if(t.soort!=="foto") return;
+    t.vragen.forEach(function(q){
+      if(q.wikipedia&&suspiciousFotoTerm(q.wikipedia,q))
+        suspect.push("“"+q.antwoord+"” → "+q.wikipedia);
+      if(/^wat zie je hier\??$/i.test(q.vraag.trim())) genericFoto++;
+    });
+  });
+  if(suspect.length)
+    warnings.push("Let op: "+suspect.length+" fotovraag"+(suspect.length===1?"":"en")+
+      " verwijst naar een artikel dat niet over het antwoord zelf lijkt te gaan ("+
+      suspect.slice(0,3).join(", ")+(suspect.length>3?", …":"")+
+      "). De app slaat die verwijzing over en zoekt een foto van het antwoord zelf; "+
+      "genereer opnieuw met de prompt als je zeker wil zijn van realistische foto's.");
+  if(genericFoto)
+    warnings.push("Let op: "+genericFoto+" fotovraag"+(genericFoto===1?" heeft":"en hebben")+
+      " de algemene vraagtekst “Wat zie je hier?”. Beter is de categorie in de vraag, "+
+      "bv. “Welke chips zie je hier?” bij het thema chips. Genereer opnieuw met de prompt "+
+      "als je dat wil aanpassen.");
   /* Foto's zijn de norm in The Floor: waarschuw als de quiz vooral uit
      andere vraagsoorten bestaat, zodat opnieuw genereren een keuze is. */
   var fotoThemes=quiz.themas.filter(function(t){return t.soort==="foto";}).length;
@@ -1874,10 +1926,48 @@ function clearMediaPromise(q,key){
   var entry=mediaPromises.get(q);
   if(entry) delete entry[key];
 }
-/* Kandidaten om op te zoeken: eerst de zoekterm uit de JSON, daarna het
-   antwoord en de alternatieven (de prompt zet daar de volledige naam). */
+/* Gaat een fotoverwijzing echt over het antwoord zelf? Een artikel over
+   een beker, toernooi of naamgenoot (bv. "Croky Cup" bij het antwoord
+   Croky, of een persoon die naar een chip genoemd is) levert een foto
+   van een trofee of een persoon op in plaats van van de chips zelf.
+   Zulke verwijzingen zijn verdacht en worden overgeslagen; de app zoekt
+   dan op het antwoord zelf. Een preciezer soort van het antwoord
+   ("Afrikaanse olifant" bij "olifant") is wel goed. */
+var FOTO_BAD_WORDS={cup:1,beker:1,trofee:1,trophy:1,stadion:1,stadium:1,
+  arena:1,prijs:1,award:1,festival:1,competitie:1,toernooi:1,
+  kampioenschap:1,league:1,bekertoernooi:1,voetballer:1,wielrenner:1,
+  acteur:1,actrice:1,zanger:1,zangeres:1,politicus:1,ondernemer:1,
+  oprichter:1,uitvinder:1,tennisser:1,atleet:1,schrijver:1};
+function suspiciousFotoTerm(term,q){
+  var raw=cleanSearchTerm(term);
+  if(!raw||!q) return false;
+  var termKey=normalize(raw.replace(/\s*\([^)]*\)\s*$/,""));
+  var answers=[q.antwoord].concat(q.alternatieven||[]).map(function(v){
+    return normalize(cleanSearchTerm(v).replace(/\s*\([^)]*\)\s*$/,""));
+  }).filter(Boolean);
+  if(!termKey||answers.indexOf(termKey)>=0) return false;
+  var paren=(raw.match(/\(([^)]*)\)\s*$/)||[])[1]||"";
+  var parenWords=normalize(paren).split(" ");
+  var termWords=termKey.split(" ");
+  var answerWords={};
+  answers.forEach(function(a){ a.split(" ").forEach(function(w){ answerWords[w]=true; }); });
+  var badWord=termWords.concat(parenWords).some(function(w){
+    return FOTO_BAD_WORDS[w]&&!answerWords[w];
+  });
+  if(badWord) return true;
+  var overlap=answers.some(function(a){
+    return a.split(" ").some(function(w){
+      return w.length>2&&(termKey.indexOf(w)>=0||w.indexOf(termKey)>=0);
+    });
+  });
+  return !overlap;
+}
+/* Kandidaten om op te zoeken: eerst de zoekterm uit de JSON (als die
+   echt over het antwoord zelf gaat), daarna het antwoord en de
+   alternatieven (de prompt zet daar de volledige naam). */
 function fotoCandidates(q){
-  var raw=[q.wikipedia,q.antwoord].concat(q.alternatieven||[]);
+  var wiki=q.wikipedia&&!suspiciousFotoTerm(q.wikipedia,q)?q.wikipedia:"";
+  var raw=[wiki,q.antwoord].concat(q.alternatieven||[]);
   var out=[], seen={};
   raw.forEach(function(v){
     var t=cleanSearchTerm(v);
@@ -1931,16 +2021,14 @@ function wikidataFoto(term,lang){
   }),7000).then(function(data){
     var hits=(data && data.search) || [];
     if(!hits.length) return "";
-    var termKey=normalize(term);
-    hits.sort(function(a,b){
-      function score(h){
-        var label=normalize(h.label||""), alias=normalize(h.match&&h.match.text||"");
-        if(label===termKey || alias===termKey) return 0;
-        if(label.indexOf(termKey)===0) return 1;
-        return 2;
-      }
-      return score(a)-score(b);
+    /* Alleen een onderwerp dat exact zo heet als de zoekterm: "Croky"
+       mag niet uitkomen bij de Croky Cup met een foto van de beker. */
+    var termKey=normalize(term.replace(/\s*\([^)]*\)\s*$/,""));
+    hits=hits.filter(function(h){
+      return normalize(h.label||"")===termKey||
+        normalize(h.match&&h.match.text||"")===termKey;
     });
+    if(!hits.length) return "";
     var chain=Promise.resolve("");
     hits.slice(0,3).forEach(function(hit){
       chain=chain.then(function(found){
@@ -1974,16 +2062,24 @@ function wikiSearchFoto(term,lang){
     var bad=/(film|televisie|tv-serie|lijst van|doorverwijs|album|single|boek|roman)/;
     var scored=pages.filter(function(pg){ return pageFotoUrl(pg); })
       .map(function(pg){
-        var title=normalize(pg.title||"");
+        var title=normalize(String(pg.title||"").replace(/\s*\([^)]*\)\s*$/,""));
         var score=pg.index||99;
         if(title===termKey) score-=50;
-        else if(title.indexOf(termKey)===0) score-=30;
-        else if(title.indexOf(termKey)>=0) score-=15;
-        else score+=50;
-        if(bad.test(title)) score+=40;
+        /* Een preciezer soort mag ("Afrikaanse olifant" bij "olifant"),
+           maar een artikel dat met de zoekterm begint en er iets achter
+           zet ("Croky Cup" bij "Croky") gaat over iets anders: een
+           toernooi, beker of naamgenoot, met een foto daarvan. */
+        else if(title.slice(-(termKey.length+1))===" "+termKey) score-=12;
+        else if(title.indexOf(termKey)===0) score+=60;
+        else if(title.indexOf(termKey)>=0) score+=40;
+        else score+=60;
+        if(bad.test(title)) score+=60;
+        if(title.split(" ").some(function(w){
+          return FOTO_BAD_WORDS[w]&&termKey.split(" ").indexOf(w)<0;
+        })) score+=60;
         return {url:pageFotoUrl(pg),score:score};
       }).sort(function(a,b){ return a.score-b.score; });
-    return (scored.length && scored[0].score<60) ? scored[0].url : "";
+    return (scored.length && scored[0].score<20) ? scored[0].url : "";
   }).catch(function(){ return ""; });
 }
 /* Alleen een foto die echt laadt telt als gevonden. */
@@ -2772,57 +2868,86 @@ function skillOf(name){
 function realPlayers(){
   return G?G.players.filter(function(p){return !p.virtual;}):[];
 }
-/* Wie beoordeelt juist/fout?
+/* Wie beoordeelt juist/fout? De beheerder is altijd de jury, tenzij
+   voor zijn eigen duels: dan neemt een andere speler of een afvaller
+   het voor dat hele duel over.
    - Een virtuele speler is nooit beheerder.
-   - Staat er een echte speler buiten het duel, dan beoordeelt die:
-     eerst de gekozen beheerder (of de gekozen scheidsrechter als de
-     beheerder zelf duelleert), daarna een verbonden echte speler,
-     levend vóór afgevallen. Zo kan virtueel tegen echt altijd door de
-     andere echte speler beoordeeld worden (er zijn er minstens 2), en
-     virtueel tegen virtueel door een echte speler aan de kant, ook als
-     alle echte spelers al afgevallen zijn.
-   - Zijn de twee duelisten de enige echte spelers (bv. echt tegen echt
-     met alleen virtuele spelers ernaast, of de laatste twee echte
-     spelers), dan zijn ze om beurten beheerder voor elkaar: wie niet
-     aan de beurt is, ziet het antwoord en beoordeelt.
+   - Speelt de beheerder niet zelf het duel, dan beoordeelt hij altijd
+     zelf — ook als hij al afgevallen is en ook in het duel van de
+     laatste twee spelers.
+   - Speelt de gekozen beheerder zelf het duel en doen er meer spelers
+     mee, dan is altijd iemand van de afgevallen spelers jury voor dat
+     duel, zodra er iemand afgevallen is. Zo ziet geen enkele speler
+     die nog op de vloer staat de antwoorden van een thema dat hij later
+     zelf nog kan uitdagen. Is er nog niemand afgevallen (eerste duel),
+     dan neemt een andere echte speler het noodgedwongen over.
+   - Is er geen beheerder gekozen, dan gaat een verbonden afgevallen
+     speler vóór een speler die nog meedoet.
+   - Zo kan virtueel tegen echt altijd door een echte speler buiten het
+     duel beoordeeld worden (er zijn er minstens 2), en virtueel tegen
+     virtueel door een echte speler aan de kant, ook als alle echte
+     spelers al afgevallen zijn.
+   - Alleen als de twee duelisten de enige echte spelers zijn (bv. echt
+     tegen echt met alleen virtuele spelers ernaast, of de laatste twee
+     echte spelers zonder afgevallen echte speler erbij) is er niemand
+     om over te nemen; dan zijn ze noodgedwongen om beurten jury voor
+     elkaar: wie niet aan de beurt is, ziet het antwoord en beoordeelt.
    - Zonder telefoon beoordeelt de beheerder met de knoppen op de tv. */
+function outsideRealPlayers(){
+  if(!G) return [];
+  var pair=[G.challenger,G.opponent];
+  return realPlayers().filter(function(pl){ return pair.indexOf(pl.name)<0; });
+}
+function adminInDuel(){
+  return !!(hostAdminName&&G&&[G.challenger,G.opponent].indexOf(hostAdminName)>=0);
+}
+/* Kandidaten om de beheerder te vervangen als hij zelf duelleert:
+   alleen afgevallen spelers zodra die er zijn, anders de andere echte
+   spelers buiten het duel. Verbonden spelers eerst. */
+function refereeCandidates(){
+  var outside=outsideRealPlayers();
+  var eliminated=outside.filter(function(pl){ return !pl.alive; });
+  var pool=(adminInDuel()&&eliminated.length)?eliminated:outside;
+  return pool.slice().sort(function(a,b){
+    return (hostClaims[b.name]?1:0)-(hostClaims[a.name]?1:0);
+  }).map(function(pl){ return pl.name; });
+}
+function proposeReferee(){
+  var cands=refereeCandidates();
+  return cands[0]||"";
+}
 function judgeName(){
   if(!G||!G.challenger||!G.opponent) return hostAdminName||"";
   var pair=[G.challenger,G.opponent];
   var turn=G.duel?G.duel.turn:G.challenger;
-  var bothReal=!isVirtualPlayer(G.challenger)&&!isVirtualPlayer(G.opponent);
-  if(finalTwoDuel()&&bothReal)
-    return turn===G.challenger?G.opponent:G.challenger;
-  var outside=realPlayers().filter(function(pl){ return pair.indexOf(pl.name)<0; });
+  var outside=outsideRealPlayers();
+  /* De beheerder is altijd de jury, tenzij hij zelf duelleert: ook als
+     hij al afgevallen is en ook bij de laatste twee spelers. */
+  if(hostAdminName&&pair.indexOf(hostAdminName)<0&&
+     outside.some(function(pl){return pl.name===hostAdminName;}))
+    return hostAdminName;
   if(outside.length){
-    if(hostAdminName&&pair.indexOf(hostAdminName)>=0&&G.refereeName&&
-       outside.some(function(pl){return pl.name===G.refereeName;}))
-      return G.refereeName;
+    if(adminInDuel()){
+      /* Eigen duel van de beheerder: een afvaller neemt over (of een
+         andere echte speler als er nog niemand afgevallen is), ook als
+         er nog een verouderde keuze naar een levende speler staat. */
+      var cands=refereeCandidates();
+      if(G.refereeName&&cands.indexOf(G.refereeName)>=0) return G.refereeName;
+      return cands[0]||"";
+    }
     outside.sort(function(a,b){
       function score(pl){
-        return (pl.name===hostAdminName?8:0)+(hostClaims[pl.name]?4:0)+(pl.alive?2:0);
+        return (hostClaims[pl.name]?4:0)+(pl.alive?0:2);
       }
       return score(b)-score(a);
     });
     return outside[0].name;
   }
+  /* Niemand buiten het duel om over te nemen: de duelisten zijn dan
+     noodgedwongen om beurten jury voor elkaar. */
   var other=turn===G.challenger?G.opponent:G.challenger;
   return isVirtualPlayer(other)?"":other;
 }
-function refereeCandidates(){
-  if(!G) return [];
-  var pair=[G.challenger,G.opponent];
-  return realPlayers().map(function(pl){return pl.name;}).filter(function(n){
-    return pair.indexOf(n)<0;
-  });
-}
-function proposeReferee(){
-  var cands=refereeCandidates();
-  var alive=cands.filter(function(n){ var pl=playerByName(n); return pl&&pl.alive; });
-  var claimed=alive.filter(function(n){ return hostClaims[n]; });
-  return claimed[0]||alive[0]||cands[0]||"";
-}
-
 /* ================= spel starten/stoppen ================= */
 function startGame(){
   if(!loadedQuiz) return;
@@ -3233,7 +3358,10 @@ function endDuelByExhaustion(){
 function endDuel(winner,loser,reason){
   stopClock(); cancelSpeech(); clearVirtualTimer();
   var loserTiles=tilesOf(loser);
-  G.cells.forEach(function(c){ if(c.owner===loser) c.owner=winner; });
+  var winnerTheme=playerByName(winner)?playerByName(winner).theme:"";
+  G.cells.forEach(function(c){
+    if(c.owner===loser){ c.owner=winner; c.theme=winnerTheme; }
+  });
   var lp=playerByName(loser); if(lp) lp.alive=false;
   if(G.eliminated.indexOf(loser)<0) G.eliminated.push(loser);
   G.lastDuel={winner:winner,loser:loser,reason:reason,tiles:loserTiles,
@@ -3425,30 +3553,119 @@ function readSaveFile(file){
 }
 
 /* ================= tv-scherm ================= */
+/* De vloer als samengevoegde figuren: alle vakken van een speler vormen
+   één geometrische vorm (de omtrek van zijn vakken, zonder binnenlijnen)
+   met één label in het midden: naam + alleen het thema van de eigenaar,
+   het thema dat overblijft. Het thema van een afgevallen speler verdwijnt
+   dus mee met zijn vakken. */
+function territoryPath(cells,cols){
+  var mine={};
+  cells.forEach(function(idx){ mine[idx]=true; });
+  function has(x,y){ return x>=0&&x<cols&&y>=0&&!!mine[y*cols+x]; }
+  var edges=[];
+  cells.forEach(function(idx){
+    var x=idx%cols,y=Math.floor(idx/cols);
+    if(!has(x,y-1)) edges.push([x,y,x+1,y]);
+    if(!has(x+1,y)) edges.push([x+1,y,x+1,y+1]);
+    if(!has(x,y+1)) edges.push([x+1,y+1,x,y+1]);
+    if(!has(x-1,y)) edges.push([x,y+1,x,y]);
+  });
+  var byStart={};
+  edges.forEach(function(e,i){
+    var k=e[0]+","+e[1];
+    (byStart[k]=byStart[k]||[]).push(i);
+  });
+  var used={},paths=[];
+  edges.forEach(function(e,i){
+    if(used[i]) return;
+    var pts=[],cur=i,guard=0;
+    while(cur!=null&&!used[cur]&&guard++<edges.length+2){
+      used[cur]=true;
+      var ed=edges[cur];
+      pts.push([ed[0]*100,ed[1]*100]);
+      var nexts=(byStart[ed[2]+","+ed[3]]||[]).filter(function(j){ return !used[j]; });
+      if(!nexts.length){ cur=null; break; }
+      if(nexts.length===1){ cur=nexts[0]; continue; }
+      /* Op een knelpunt (figuur raakt zichzelf in één punt) de scherpste
+         rechterbocht nemen, zodat elke omtrek apart gesloten blijft. */
+      var dx=ed[2]-ed[0],dy=ed[3]-ed[1];
+      var pref=[[dy,-dx],[dx,dy],[-dy,dx],[-dx,-dy]];
+      cur=nexts[0];
+      for(var pi=0;pi<pref.length;pi++){
+        var hit=nexts.filter(function(j){
+          return edges[j][2]-edges[j][0]===pref[pi][0]&&
+                 edges[j][3]-edges[j][1]===pref[pi][1];
+        })[0];
+        if(hit!=null){ cur=hit; break; }
+      }
+    }
+    if(pts.length>2)
+      paths.push("M"+pts.map(function(pt){ return pt[0]+" "+pt[1]; }).join("L")+"Z");
+  });
+  return paths.join("");
+}
 function floorHTML(opts){
   opts=opts||{};
   var targets=opts.targets||[];
-  var html='<div class="floor" id="floorGrid" style="grid-template-columns:repeat('+G.cols+',1fr)">';
+  var cols=G.cols,rows=G.rows;
+  var owners=[],byOwner={};
   G.cells.forEach(function(cell,idx){
-    var owner=playerByName(cell.owner);
-    var cls="floor-cell";
-    if(opts.challenger&&cell.owner===opts.challenger) cls+=" challenger";
-    if(opts.highlight&&cell.owner===opts.highlight) cls+=" drawn";
-    if(targets.indexOf(cell.owner)>=0) cls+=" targetable";
-    else if(opts.dimOthers&&cell.owner!==opts.challenger) cls+=" dim";
-    var count=tilesOf(cell.owner);
-    var firstCell=G.cells.findIndex(function(c){return c.owner===cell.owner;})===idx;
-    html+='<button type="button" class="'+cls+'" data-cell="'+idx+'"'+
-      (targets.indexOf(cell.owner)>=0?' data-target="'+esc(cell.owner)+'"':" disabled")+
-      ' style="background:linear-gradient(180deg,'+owner.color+','+owner.color+'cc)"'+
-      ' aria-label="'+esc(cell.owner+", thema "+cell.theme)+'">'+
-      (firstCell&&count>1?'<span class="fc-count">'+count+' vakken</span>':"")+
-      '<span class="fc-name">'+esc(cell.owner)+'</span>'+
-      (owner.virtual?'<span class="fc-virtual">virtueel · '+esc(skillOf(cell.owner))+'</span>':"")+
-      '<span class="fc-theme">'+esc(cell.theme)+'</span></button>';
+    if(!byOwner[cell.owner]){ byOwner[cell.owner]=[]; owners.push(cell.owner); }
+    byOwner[cell.owner].push(idx);
   });
-  html+="</div>";
-  return html;
+  var shapes="",labels="";
+  owners.forEach(function(name){
+    var owner=playerByName(name),cells=byOwner[name];
+    var cls="territory";
+    if(opts.challenger&&name===opts.challenger) cls+=" challenger";
+    if(opts.highlight&&name===opts.highlight) cls+=" drawn";
+    var isTarget=targets.indexOf(name)>=0;
+    if(isTarget) cls+=" targetable";
+    else if(opts.dimOthers&&name!==opts.challenger) cls+=" dim";
+    shapes+='<path class="'+cls+'" d="'+territoryPath(cells,cols)+
+      '" fill="'+owner.color+'"'+
+      (isTarget?' data-target="'+esc(name)+'" tabindex="0" role="button"':"")+
+      ' aria-label="'+esc(name+", thema "+owner.theme+", "+cells.length+" "+
+        plural(cells.length,"vak","vakken"))+'"><title>'+
+      esc(name+" · "+owner.theme)+"</title></path>";
+    /* Label in het zwaartepunt van de figuur; valt dat buiten de figuur
+       (bv. een L-vorm), dan in het vak dat er het dichtst bij ligt. */
+    var cx=0,cy=0,minX=cols,maxX=-1;
+    cells.forEach(function(idx){
+      var x=idx%cols,y=Math.floor(idx/cols);
+      cx+=x+.5; cy+=y+.5;
+      if(x<minX)minX=x; if(x>maxX)maxX=x;
+    });
+    cx/=cells.length; cy/=cells.length;
+    var inside=cells.indexOf(Math.floor(cy)*cols+Math.floor(cx))>=0;
+    if(!inside){
+      var best=cells[0],bestD=1e9;
+      cells.forEach(function(idx){
+        var dx=(idx%cols+.5)-cx,dy=(Math.floor(idx/cols)+.5)-cy,d=dx*dx+dy*dy;
+        if(d<bestD){ bestD=d; best=idx; }
+      });
+      cx=best%cols+.5; cy=Math.floor(best/cols)+.5;
+    }
+    var labelW=Math.max(1,maxX-minX+1)/cols*100;
+    labels+='<div class="floor-label'+
+      (opts.dimOthers&&name!==opts.challenger&&!isTarget?" dim":"")+
+      '" style="left:'+(cx/cols*100)+'%;top:'+(cy/rows*100)+
+      '%;width:calc('+labelW+'% - 10px)">'+
+      '<span class="fc-name">'+esc(name)+"</span>"+
+      (owner.virtual?'<span class="fc-virtual">virtueel · '+esc(skillOf(name))+"</span>":"")+
+      '<span class="fc-theme">'+esc(owner.theme)+"</span>"+
+      (cells.length>1?'<span class="fc-count">'+cells.length+" vakken</span>":"")+
+      "</div>";
+  });
+  var empty="";
+  for(var i=G.cells.length;i<cols*rows;i++){
+    empty+='<rect class="floor-empty" x="'+((i%cols)*100+3)+'" y="'+
+      (Math.floor(i/cols)*100+3)+'" width="94" height="94" rx="12"></rect>';
+  }
+  return '<div class="floor" id="floorGrid" style="--cols:'+cols+
+    ';--floor-ratio:'+(cols/rows)+'">'+
+    '<svg viewBox="0 0 '+(cols*100)+" "+(rows*100)+
+    '" role="group" aria-label="De vloer">'+empty+shapes+"</svg>"+labels+"</div>";
 }
 function floorLegendHTML(){
   var alive=alivePlayers();
@@ -3579,16 +3796,20 @@ function renderGame(){
       esc(G.challenger)+' begint.</p>';
     var virtualDuel=isVirtualPlayer(G.challenger)||isVirtualPlayer(G.opponent);
     var bothRealDuel=!virtualDuel;
-    if(finalTwoDuel()&&bothRealDuel){
-      html+='<p class="hint">Nog twee spelers: jullie zijn om beurten beheerder voor elkaar. '+
-        'Wie niet aan de beurt is, ziet het antwoord op zijn telefoon en tikt daar juist, fout of pas.</p>';
+    if(finalTwoDuel()&&bothRealDuel&&[G.challenger,G.opponent].indexOf(judge)>=0){
+      html+='<p class="hint">Nog twee spelers en niemand om als jury over te nemen: jullie zijn '+
+        'om beurten jury voor elkaar. Wie niet aan de beurt is, ziet het antwoord op zijn telefoon '+
+        'en tikt daar juist, fout of pas.</p>';
     }else if(hostAdminName&&[G.challenger,G.opponent].indexOf(hostAdminName)>=0&&refereeCandidates().length){
       var cands=refereeCandidates();
       html+='<div class="referee-select"><label class="field">Beheerder '+esc(hostAdminName)+
         ' speelt zelf mee — beheerder voor dit duel'+
         '<select id="refereeSelect">'+cands.map(function(n){
           return '<option value="'+esc(n)+'"'+(n===G.refereeName?" selected":"")+">"+esc(n)+"</option>";
-        }).join("")+"</select><small>Altijd een echte speler, nooit een virtuele. "+
+        }).join("")+"</select><small>"+
+        (cands.some(function(n){ var pl=playerByName(n); return pl&&!pl.alive; })
+          ? "Altijd iemand van de afgevallen spelers, nooit een speler die nog meedoet en nooit een virtuele. "
+          : "Er is nog niemand afgevallen, dus neemt voor dit duel een andere echte speler het over. ")+
         "Hij ziet het juiste antwoord op de telefoon en beoordeelt juist of fout.</small></label></div>";
     }else if(judge){
       html+='<p class="hint">Beheerder <strong>'+esc(judge)+'</strong> '+
@@ -3706,6 +3927,11 @@ function bindStageButtons(){
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-target]"),function(btn){
     btn.addEventListener("click",function(){ chooseOpponent(btn.getAttribute("data-target")); });
+    btn.addEventListener("keydown",function(ev){
+      if(ev.key==="Enter"||ev.key===" "){
+        ev.preventDefault(); chooseOpponent(btn.getAttribute("data-target"));
+      }
+    });
   });
 }
 
@@ -4293,7 +4519,7 @@ function phoneStatusText(st){
   var myTiles=st.tiles?st.tiles[me]:null;
   var out=st.eliminated&&st.eliminated.indexOf(me)>=0;
   if(st.phase==="lobby") return "Verbonden — wacht op de start"+(myTheme?" · jouw thema: "+myTheme:"");
-  if(out&&st.phase!=="game-end")
+  if(out&&st.phase!=="game-end"&&!(st.phase==="duel"&&st.judgeName===me))
     return st.adminName===me?"Je bent afgevallen — je bent beheerder":"Je bent afgevallen — je kijkt mee";
   if(st.phase==="floor-intro") return "De vloer staat klaar — kijk naar de tv";
   if(st.phase==="draw") return "Loting… wie moet uitdagen?";
@@ -4311,7 +4537,8 @@ function phoneStatusText(st){
         return "Jij bent beheerder — "+st.duel.turn+" (virtueel) denkt na…";
       if(st.duel.virtualTurn)
         return "Jij bent beheerder — "+st.duel.turn+" zegt: "+st.duel.virtualAnswer+" · juist of fout?";
-      return "Jij bent beheerder voor "+st.duel.turn+" — antwoord hieronder, tik juist of fout";
+      return (out?"Je bent afgevallen, dus jij bent beheerder voor ":"Jij bent beheerder voor ")+
+        st.duel.turn+" — antwoord hieronder, tik juist of fout";
     }
     if(st.duel.turn===me) return "Jij bent aan de beurt — antwoord hardop! Tik hier voor pas (−3)";
     if(st.duel.virtualTurn)
