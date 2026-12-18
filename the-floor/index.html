@@ -113,6 +113,24 @@
     display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;
     background:var(--gold);color:var(--gold-ink);font-size:.85rem
   }
+  /* Vaste opbouw in elk Quiz Time-spel: titel + korte abstract,
+     dan de rolknoppen, dan dit blok spelregels in het kort, dan
+     spelers en thema's, vragen genereren, telefoons verbinden en
+     spelen. Alleen achtergrond en accentkleur zijn per programma
+     eigen. */
+  .game-rules{
+    max-width:860px;margin:24px auto 0;text-align:left;
+    background:linear-gradient(180deg,rgba(14,31,92,.90),rgba(9,20,66,.94));
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 24px;box-shadow:0 18px 44px rgba(0,0,0,.35)
+  }
+  .game-rules h2{margin:0 0 10px;font-size:1.3rem;font-weight:700;color:var(--gold)}
+  .game-rules ul{margin:0;padding-left:22px;color:var(--muted);display:grid;gap:6px}
+  .game-rules li::marker{color:var(--teal)}
+  .game-rules strong{color:var(--ink)}
+  .game-rules .game-rules-note{margin:12px 0 0;color:#ffe1a1}
+  .game-rules .game-rules-note:empty{display:none}
+  @media(max-width:640px){.game-rules{padding:16px 18px;margin-top:18px}}
 
   /* ---------- panels & forms ---------- */
   .panel{
@@ -263,6 +281,7 @@
   .startbar.ready{border-color:var(--green);box-shadow:0 0 26px rgba(74,222,128,.22),0 18px 44px rgba(0,0,0,.45)}
   .startbar.ready p strong{color:#d9ffe6}
   .startbar .grow{flex:1;min-width:220px}
+  .startbar h2{margin:0 0 4px;font-size:1.35rem;font-weight:700}
   .startbar p{margin:0;color:var(--muted)}
   .startbar p strong{color:var(--ink)}
   .copied{color:var(--green);font-weight:700}
@@ -1109,10 +1128,7 @@
       </a>
     </div>
     <h1>The <span class="accent">Floor</span></h1>
-    <p>Iedereen staat op een eigen vak met een thema waarin hij sterk is. Wie geloot wordt,
-       daagt een buur uit — in het thema van die buur. Om beurten antwoorden, elk met een eigen klok:
-       wie zijn tijd opgebruikt, valt af en de winnaar neemt al zijn vakken over: die smelten samen tot één figuur met alleen het thema dat niet werd gespeeld — wint de uitgedaagde buur, dan neemt die dus het thema van de uitdager over.
-       Projecteer dit scherm op de tv en laat iedereen meespelen met zijn eigen telefoon.</p>
+    <p>Verover vak na vak in duels tegen je buren — wie bezit op het einde de hele vloer?</p>
     <div class="mode-switch" role="group" aria-label="Kies je rol">
       <button type="button" class="mode-btn active" id="modeHostBtn" aria-pressed="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
@@ -1123,6 +1139,17 @@
         Ik speel mee (telefoon)
       </button>
     </div>
+    <section class="game-rules" aria-labelledby="h-spelregels">
+      <h2 id="h-spelregels">Spelregels in het kort</h2>
+      <ul>
+        <li>Iedereen start op een <strong>eigen vak</strong> met zijn thema.</li>
+        <li>De loting kiest de uitdager (1 vak = meer kans). Hij kiest een <strong>buur</strong> en speelt in <strong>diens thema</strong>.</li>
+        <li>Om beurten antwoorden, elk <strong><span id="rulesSeconds">45</span> seconden</strong> op de klok. Fout of pas: <strong>−3 seconden</strong>.</li>
+        <li>Klok op = <strong>afgevallen</strong>. De winnaar neemt alle vakken over; het overblijvende thema is dat van de uitdager.</li>
+        <li>De winnaar daagt opnieuw uit of gaat terug naar de vloer, tot <strong>één speler alles bezit</strong>.</li>
+      </ul>
+      <p class="game-rules-note" id="rulesVirtual"></p>
+    </section>
     <div class="steps">
       <span><b>1</b> Spelers &amp; thema's</span>
       <span><b>2</b> Vragen genereren</span>
@@ -1134,13 +1161,8 @@
   <!-- ============ 1. SPELERS & THEMA'S ============ -->
   <section class="panel" aria-labelledby="h-spelers">
     <h2 id="h-spelers">1 · Spelers &amp; thema's</h2>
-    <p class="sub">Kies het aantal spelers (2 tot 20). Iedereen geeft zijn naam en exact één thema waarin
-       hij sterk is — dat thema komt op zijn vak en daarover krijgt hij vragen als hij uitgedaagd wordt.
-       Thema's mogen niet dubbel zijn. De vloer krijgt evenveel vakken als spelers en de plaatsen worden geloot.
-       Met een kleine groep kan je aanvullen met <strong>virtuele spelers tot maximaal
-       6 spelers in totaal</strong>; er moeten altijd <strong>minstens 2 echte spelers</strong>
-       zijn, zodat er in elk duel een echte beheerder kan beoordelen — ook als een virtuele speler tegen een
-       echte speler duelleert.</p>
+    <p class="sub">2 tot 20 spelers. Vul per speler een naam en één eigen thema in (niet dubbel).
+       Virtuele spelers vullen aan tot <strong>max. 6 totaal</strong>; <strong>minstens 2 echt</strong>.</p>
 
     <div class="grid2">
       <div>
@@ -1165,7 +1187,6 @@
             <option value="60">60 seconden — haalbaarder</option>
             <option value="75">75 seconden — ontspannen</option>
           </select>
-          <small>Elk heeft een eigen klok. Juist: beurt naar de ander. Fout of pas: 3 seconden eraf en een nieuwe vraag.</small>
         </label>
         <label class="field">Vragen per thema
           <select id="qPerTheme">
@@ -1173,9 +1194,7 @@
             <option value="30" selected>30 vragen — aanbevolen</option>
             <option value="40">40 vragen — lang spel, groot bestand</option>
           </select>
-          <small>Per thema één vraagsoort, opbouwend van eenvoudig naar moeilijk. Foto's benoemen is de norm,
-          zoals in The Floor; alleen een thema dat zich echt niet leent tot foto's krijgt een andere soort
-          (meerkeuze, vier woorden, geluid, omschrijving of aanvullen). Vragen komen nooit twee keer terug.</small>
+          <small>Eén vraagsoort per thema, meestal foto's. Vragen herhalen niet.</small>
         </label>
         <div class="age-row" style="margin-top:14px">
           <label class="field">Jongste speler (jaar)
@@ -1185,31 +1204,25 @@
             <input type="number" id="ageTo" value="70" min="4" max="99" inputmode="numeric" />
           </label>
         </div>
-        <small style="display:block;color:var(--faint);margin-top:-6px">De leeftijden bepalen de moeilijkheid in de vragenprompt hieronder:
-        alleen volwassenen (jongste 18+) geeft stevige pubquizvragen; met kinderen erbij wordt het niveau over de leeftijden gespreid.</small>
-        <div class="finale-note" id="rulesNote"></div>
+        <small style="display:block;color:var(--faint);margin-top:-6px">Bepaalt de moeilijkheid van de vragen.</small>
+        <div class="finale-note hidden" id="configProblem" aria-live="polite"></div>
       </div>
     </div>
     <label class="field" style="margin-top:22px">Naam en thema per speler
-      <small>Bijvoorbeeld: Emma — wielrennen. Het thema wordt letterlijk overgenomen in de prompt.
-      Zet een speler op “Virtueel” om een kleine groep aan te vullen (maximaal 6 in totaal, minstens
-      2 echt) en kies per virtuele speler hoe slim hij is: zwak, gemiddeld of sterk. Dat bepaalt hoe
-      vaak hij juist antwoordt en hoe snel hij antwoordt. Een virtuele speler heeft een eigen thema,
-      kiest zelf een buur zodra de beheerder op Volgende klikt, zegt zijn antwoord hardop en wordt beoordeeld door de echte beheerder.</small>
+      <small>Bv. Emma — wielrennen. Virtueel? Kies ook het niveau: zwak, gemiddeld of sterk.</small>
     </label>
     <ol class="names" id="nameList"></ol>
   </section>
 
   <!-- ============ 2. VRAGEN ============ -->
   <section class="panel" aria-labelledby="h-vragen">
-    <h2 id="h-vragen">2 · Vragen</h2>
-    <p class="sub">Laat Gemini, ChatGPT of een ander model de vragen maken — per thema, zonder dat iemand ze vooraf ziet.
-       De prompt hieronder past zich automatisch aan de spelers, thema's en instellingen aan.</p>
+    <h2 id="h-vragen">2 · Vragen genereren</h2>
+    <p class="sub">Kopieer de prompt naar Gemini, ChatGPT of een ander model. Lees de vragen niet vooraf.</p>
 
     <div class="howto">
       <div><b>1</b><p><strong>Kopieer de prompt</strong> hieronder.</p></div>
-      <div><b>2</b><p><strong>Plak hem</strong> in Gemini, ChatGPT of een ander AI-model.</p></div>
-      <div><b>3</b><p><strong>Download het JSON-bestand</strong> dat het model maakt. Lees de vragen niet!</p></div>
+      <div><b>2</b><p><strong>Plak hem</strong> in het AI-model.</p></div>
+      <div><b>3</b><p><strong>Download het JSON-bestand</strong>. Niet lezen!</p></div>
       <div><b>4</b><p><strong>Laad het bestand hier op</strong> en start het spel.</p></div>
     </div>
 
@@ -1229,14 +1242,11 @@
       <button type="button" class="btn ghost" id="soundSetupBtn" aria-pressed="true">Geluid: aan</button>
       <span id="copyFeedback" aria-live="polite"></span>
     </div>
-    <p class="sub" id="demoNote" style="margin:12px 0 0">Het voorbeeld zet 6 spelers met eigen thema's klaar
-       (dieren, muziek, sport, eten, film en geschiedenis) — bijna allemaal fotothema's zoals in The Floor,
-       met muziek als geluidsthema — zodat je het spel meteen kan testen. Wil je de virtuele spelers testen,
-       zet dan hierboven tot vier van de zes op “Virtueel” (laat minstens twee echte spelers over) en kies
-       per virtuele speler zwak, gemiddeld of sterk.</p>
+    <p class="sub" id="demoNote" style="margin:12px 0 0">Voorbeeld: 6 spelers met thema's, klaar om te testen.
+       Zet er gerust tot 4 op “Virtueel” (minstens 2 echt).</p>
 
     <div class="dropzone" id="dropzone">
-      <p style="margin:0 0 12px"><strong>Sleep het JSON-bestand hierheen</strong><br />of kies het van je toestel — de vragen blijven verborgen tot ze in het spel verschijnen.</p>
+      <p style="margin:0 0 12px"><strong>Sleep het JSON-bestand hierheen</strong> of kies het. Vragen blijven verborgen.</p>
       <label class="btn" for="fileInput">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
         Kies bestand
@@ -1247,11 +1257,11 @@
     <details style="margin-top:18px">
       <summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">JSON plakken</summary>
       <label class="field" style="margin-top:10px">JSON plakken
-        <textarea id="pasteJson" rows="5" class="masked" placeholder="Plak hier de volledige JSON. De tekst blijft verborgen zodat niemand de vragen ziet."></textarea>
+        <textarea id="pasteJson" rows="5" class="masked" placeholder="Plak hier de volledige JSON (blijft verborgen)."></textarea>
       </label>
       <label class="switch">
         <input type="checkbox" id="showPaste" />
-        <span>Toon geplakte tekst<small>Alleen aanzetten als je de vragen toch wil nakijken.</small></span>
+        <span>Toon geplakte tekst<small>Alleen om na te kijken.</small></span>
       </label>
       <div class="btnrow">
         <button type="button" class="btn teal" id="processPasteBtn">Geplakte vragen laden</button>
@@ -1266,14 +1276,12 @@
   <!-- ============ 3. TELEFOONS ============ -->
   <section class="panel" aria-labelledby="h-telefoons">
     <h2 id="h-telefoons">3 · Telefoons verbinden</h2>
-    <p class="sub">Maak een spelkamer en laat spelers de QR-code scannen: die brengt hen meteen naar
-       <strong>sdelr85.github.io/quiz-time/the-floor</strong> met de spelcode al ingevuld. Daarna tikken ze hun naam aan.
-       Iedereen ziet alleen zijn eigen knop en status; de vloer, de vragen en de klokken staan op dit tv-scherm.
-       Hetzelfde wifi-netwerk is niet nodig. Zonder telefoons speel je gewoon op dit scherm.</p>
+    <p class="sub">Maak een spelkamer; spelers scannen de QR en tikken hun naam aan.
+       Zonder telefoons speel je op dit scherm.</p>
     <div class="room-box">
       <div class="room-code"><small>Spelcode</small><span id="roomCode">······</span></div>
       <div class="room-meta">
-        <p><span class="status-dot" id="roomDot"></span><span id="roomStatus">Nog geen spelkamer. Maak er een zodra de spelersnamen hierboven kloppen.</span></p>
+        <p><span class="status-dot" id="roomDot"></span><span id="roomStatus">Nog geen spelkamer.</span></p>
         <p id="lobbyCount"></p>
         <div class="btnrow" style="margin-top:10px">
           <button type="button" class="btn teal" id="roomBtn">Maak spelkamer</button>
@@ -1285,15 +1293,10 @@
       </div>
     </div>
     <div class="save-box">
-      <h3>Pauzeren en later verder spelen</h3>
-      <p><strong>Scherm blijft aan?</strong> Dan is er geen bewaarbestand nodig.
-         Pauzeer het spel op het tv-scherm: de spelkamer blijft open met dezelfde spelcode.
-         Iedereen logt opnieuw in via de QR-code op het pauzescherm en bij elke nieuwe loting —
-         scan, tik je eigen naam aan, klaar. Wie al afgevallen was, blijft afgevallen.</p>
-      <p style="margin-top:8px"><strong>Tabblad sluiten?</strong> Download dan bij
-         het pauzeren het bewaarbestand en laad het hier later opnieuw in. Maak daarna een nieuwe spelkamer
-         en iedereen verbindt opnieuw met zijn naam. Het bewaarbestand bevat de vragen: deel het niet met
-         de spelers en open het niet zelf.</p>
+      <h3>Pauzeren</h3>
+      <p><strong>Tabblad blijft open?</strong> Pauzeer en hervat hier; opnieuw inloggen kan via de QR.</p>
+      <p style="margin-top:8px"><strong>Tabblad sluiten?</strong> Download bij pauze het bewaarbestand
+         en laad het hier later in. Deel het niet: de vragen staan erin.</p>
       <div class="btnrow">
         <label class="btn" for="saveFileInput">Laad bewaarbestand</label>
         <input type="file" id="saveFileInput" accept=".json,application/json,text/plain" class="hidden" />
@@ -1301,29 +1304,18 @@
       <div class="feedback" id="saveFeedback" aria-live="polite"></div>
     </div>
     <div class="lobby-roster" id="lobbyRoster" aria-live="polite"></div>
-    <p class="sub" style="margin:16px 0 0"><strong>Beheerder:</strong> één echte speler kiest
-       “Ik ben beheerder”, speelt gewoon mee en is altijd de jury: hij beoordeelt in elk duel juist of fout
-       op zijn telefoon, waar hij ook het juiste antwoord ziet staan — ook als hij zelf al afgevallen is.
-       Alleen voor zijn eigen duels neemt iemand anders het over: altijd iemand van de afgevallen spelers
-       zodra er iemand afgevallen is — zo ziet geen enkele speler die nog meedoet de antwoorden vooraf.
-       Is er nog niemand afgevallen, dan neemt een andere echte speler het voor dat duel over.
-       Een virtuele speler is nooit beheerder. Zijn de twee duelisten de enige echte spelers, dan zijn die
-       noodgedwongen om beurten jury voor elkaar. Is een virtuele speler aan de beurt om te kiezen,
-       dan klikt de beheerder eerst op “Volgende” zodra de presentator uitgesproken is; pas dan kiest
-       de virtuele speler zelf, zodat geen enkele zin van de presentator wordt afgebroken.
-       Een virtuele speler denkt even na
-       (reactietijd volgens zijn niveau), zegt dan zijn antwoord hardop via de stem en toont het op de tv en
-       bij de beheerder, zonder dat erbij staat of het juist is: de beheerder vergelijkt met het juiste
-       antwoord op zijn telefoon en tikt juist of fout. Zonder telefoon beoordeelt de beheerder op dit scherm.</p>
+    <p class="sub" style="margin:16px 0 0"><strong>Beheerder:</strong> één echte speler speelt mee en
+       beoordeelt elk duel op zijn telefoon (daar staat het juiste antwoord). Bij zijn eigen duels neemt
+       een afgevallen speler over, of anders een andere echte speler.</p>
     <p class="cast-status" id="castStatus" aria-live="polite"></p>
-    <p class="sub" style="margin:10px 0 0">Laat dit tabblad open tijdens het spel. Telefoon weggevallen
-       of opnieuw inloggen na een pauze? Scan de QR-code op het pauzescherm of bij de volgende loting
-       en tik je eigen naam aan.</p>
+    <p class="sub" style="margin:10px 0 0">Laat dit tabblad open. Telefoon weg? Scan de QR bij de
+       volgende loting en tik je naam aan.</p>
   </section>
 
   <div class="startbar">
     <div class="grow">
-      <p id="startSummary" aria-live="polite"><strong>Nog geen vragen geladen.</strong><br />Genereer ze met de prompt hierboven, of start met het voorbeeld.</p>
+      <h2 id="h-spelen">4 · Spelen</h2>
+      <p id="startSummary" aria-live="polite"><strong>Nog geen vragen geladen.</strong></p>
     </div>
     <button type="button" class="btn primary big" id="startBtn" disabled>
       <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
@@ -1343,8 +1335,7 @@
       </a>
     </div>
     <h1>The <span class="accent">Floor</span></h1>
-    <p>Je ziet straks alleen je eigen knop en status. De vloer, de vragen en de klokken staan op de tv:
-       antwoord hardop als jij aan de beurt bent.</p>
+    <p>Antwoord hardop als jij aan de beurt bent; de rest staat op de tv.</p>
   </header>
   <div class="phone-card" id="phoneApp" aria-live="polite"></div>
   <div class="btnrow back-row" style="justify-content:center;margin-top:22px">
@@ -1460,11 +1451,9 @@ function virtualCount(){ return config.players-realCount(); }
 function configProblems(){
   var problems=[];
   if(realCount()<MIN_REAL)
-    problems.push("Er moeten minstens 2 echte spelers zijn, zodat er in elk duel een echte "+
-      "beheerder kan beoordelen — ook als een virtuele speler tegen een echte speler duelleert.");
+    problems.push("Minstens 2 echte spelers nodig.");
   if(virtualCount()>0&&config.players>MAX_WITH_VIRTUAL)
-    problems.push("Virtuele spelers vullen alleen aan tot maximaal 6 spelers in totaal. "+
-      "Verminder het aantal spelers tot 6 of zet de virtuele spelers terug op “Echt”.");
+    problems.push("Virtuele spelers: max. 6 spelers totaal. Verminder het aantal of zet ze op “Echt”.");
   return problems;
 }
 var PLAYER_COLORS=["#e11d48","#2563eb","#059669","#d97706","#7c3aed","#0891b2","#db2777",
@@ -1503,8 +1492,8 @@ function renderPlayerMix(){
   el.innerHTML="<strong>"+realCount()+" echte</strong> en <strong>"+virtualCount()+
     " virtuele</strong> "+plural(config.players,"speler","spelers")+" · "+config.players+" in totaal."+
     (virtualCount()
-      ? " Virtuele spelers duelleren zelf, zeggen hun antwoord en worden beoordeeld door de beheerder."
-      : " Zet spelers op “Virtueel” om aan te vullen tot maximaal 6 in totaal.")+
+      ? " Virtuele spelers antwoorden hardop; de beheerder beoordeelt."
+      : " Aanvullen met virtueel kan tot max. 6 totaal.")+
     (problems.length?' <span class="warn">'+esc(problems[0])+"</span>":"");
   var fill=$("fillVirtualBtn");
   if(fill) fill.disabled=config.players>=MAX_WITH_VIRTUAL||realCount()<MIN_REAL;
@@ -1559,22 +1548,19 @@ function renderNames(){
   renderRulesNote();
 }
 function renderRulesNote(){
-  var el=$("rulesNote"); if(!el) return;
+  /* De spelregels staan bovenaan in het blok "Spelregels in het kort";
+     hier houden we alleen de duelklok, de virtuele-spelersnoot en een
+     eventuele instellingenwaarschuwing bij paneel 1 actueel. */
+  var sec=$("rulesSeconds"); if(sec) sec.textContent=config.duelSeconds;
+  var virt=$("rulesVirtual");
+  if(virt) virt.textContent=virtualCount()
+    ? "Virtuele spelers ("+virtualCount()+") kiezen zelf een buur en antwoorden hardop; "+
+      "de beheerder beoordeelt. Minstens 2 echte spelers."
+    : "";
+  var warn=$("configProblem"); if(!warn) return;
   var problems=configProblems().concat(themeProblems());
-  el.innerHTML="<b>Zo werkt het:</b> de loting kiest wie moet uitdagen — wie maar 1 vak heeft, maakt "+
-    "meer kans dan wie er al veel bezit. De uitdager kiest een aangrenzend vak en speelt in het thema "+
-    "van die buur, om beurten, elk met "+config.duelSeconds+" seconden. Fout of pas kost 3 seconden. "+
-    "Wiens klok op is, valt af; de winnaar neemt al zijn vakken over. Het thema dat "+
-    "overblijft is het thema dat niet gespeeld werd, dat van de uitdager: wint de "+
-    "uitgedaagde buur, dan neemt die het thema van de uitdager over. De winnaar mag "+
-    "opnieuw uitdagen of terug naar de vloer. Door tot één speler de hele vloer bezit."+
-    (virtualCount()
-      ? " Virtuele spelers ("+virtualCount()+") hebben een eigen thema en niveau, kiezen zelf een buur "+
-        "zodra de beheerder op Volgende klikt, "+
-        "antwoorden na een reactietijd hardop en worden door de echte beheerder beoordeeld; "+
-        "er blijven minstens 2 echte spelers, zodat dat ook kan als virtueel tegen echt duelleert."
-      : "")+
-    (problems.length?'<br /><strong style="color:#fecdd3">'+esc(problems[0])+"</strong>":"");
+  warn.textContent=problems.length?problems[0]:"";
+  warn.classList.toggle("hidden",!problems.length);
 }
 
 /* ================= vraagsoorten ================= */
@@ -1706,7 +1692,7 @@ function validateQuiz(data){
     var label="Thema “"+(theme||"?")+"” ("+names[i]+")";
     if(!theme){ errors.push("Speler "+(i+1)+" ("+names[i]+") heeft nog geen thema ingevuld."); return; }
     var t=byTheme[normalize(theme)];
-    if(!t){ errors.push(label+" ontbreekt in de JSON. De thema's in het bestand moeten exact overeenkomen met de thema's hierboven."); return; }
+    if(!t){ errors.push(label+" ontbreekt in de JSON (thema moet exact kloppen)."); return; }
     var rawQ=Array.isArray(t.vragen)?t.vragen:(Array.isArray(t.questions)?t.questions:[]);
     var vragen=[],seen={};
     rawQ.forEach(function(v,qi){
@@ -1731,8 +1717,8 @@ function validateQuiz(data){
       if(soort==="geluid"&&!hasAudio(q)) q.liedje=q.antwoord;
       return true;
     });
-    if(vragen.length<8) errors.push(label+" heeft maar "+vragen.length+" bruikbare vragen; een duel heeft er minstens 8 nodig. Genereer opnieuw met de prompt.");
-    else if(vragen.length<config.qPerTheme&&!quizQuietCounts) warnings.push(label+" heeft "+vragen.length+" vragen in plaats van "+config.qPerTheme+". Dat kan volstaan, maar als het thema vaak uitgedaagd wordt, raken de vragen op.");
+    if(vragen.length<8) errors.push(label+": maar "+vragen.length+" vragen (min. 8). Genereer opnieuw.");
+    else if(vragen.length<config.qPerTheme&&!quizQuietCounts) warnings.push(label+": "+vragen.length+" i.p.v. "+config.qPerTheme+" vragen; ze kunnen opraken.");
     quiz.themas.push({thema:theme,speler:names[i],soort:soort,vragen:vragen});
   });
   /* Fotoverwijzingen die niet over het antwoord zelf gaan (een beker,
@@ -1751,24 +1737,20 @@ function validateQuiz(data){
     warnings.push("Let op: "+suspect.length+" fotovraag"+(suspect.length===1?"":"en")+
       " verwijst naar een artikel dat niet over het antwoord zelf lijkt te gaan ("+
       suspect.slice(0,3).join(", ")+(suspect.length>3?", …":"")+
-      "). De app slaat die verwijzing over en zoekt een foto van het antwoord zelf; "+
-      "genereer opnieuw met de prompt als je zeker wil zijn van realistische foto's.");
+      "). De app zoekt zelf een foto van het antwoord.");
   if(genericFoto)
-    warnings.push("Let op: "+genericFoto+" fotovraag"+(genericFoto===1?" heeft":"en hebben")+
-      " de algemene vraagtekst “Wat zie je hier?”. Beter is de categorie in de vraag, "+
-      "bv. “Welke chips zie je hier?” bij het thema chips. Genereer opnieuw met de prompt "+
-      "als je dat wil aanpassen.");
+    warnings.push("Let op: "+genericFoto+" fotovraag"+(genericFoto===1?"":"en")+
+      " met alleen “Wat zie je hier?” — beter met categorie, bv. “Welke chips zie je hier?”.");
   /* Foto's zijn de norm in The Floor: waarschuw als de quiz vooral uit
      andere vraagsoorten bestaat, zodat opnieuw genereren een keuze is. */
   var fotoThemes=quiz.themas.filter(function(t){return t.soort==="foto";}).length;
   if(quiz.themas.length>=3&&fotoThemes<Math.ceil(quiz.themas.length*3/4))
-    warnings.push("Let op: maar "+fotoThemes+" van de "+quiz.themas.length+" thema's zijn fotothema's. "+
-      "In The Floor zijn foto's de norm en horen andere vraagsoorten alleen bij thema's die zich echt "+
-      "niet lenen tot foto's. Genereer opnieuw met de prompt als je meer foto's wil.");
+    warnings.push("Let op: maar "+fotoThemes+" van de "+quiz.themas.length+
+      " thema's zijn fotothema's. Genereer opnieuw voor meer foto's.");
   var extra=rawThemes.filter(function(t){
     return t&&t.thema&&themes.map(normalize).indexOf(normalize(t.thema))<0;
   });
-  if(extra.length) warnings.push("Extra thema's in het bestand die niet meespelen: "+extra.map(function(t){return t.thema;}).join(", ")+".");
+  if(extra.length) warnings.push("Extra thema's (spelen niet mee): "+extra.map(function(t){return t.thema;}).join(", ")+".");
   if(errors.length) return {errors:errors,warnings:warnings,quiz:null};
   return {errors:[],warnings:warnings,quiz:quiz};
 }
@@ -1799,8 +1781,7 @@ function markQuizLoaded(source,fresh){
       ok=document.createElement("div"); ok.className="dz-ok";
       dz.insertBefore(ok,dz.firstChild);
     }
-    ok.textContent="✓ Ingeladen: "+(source||"JSON")+
-      " — sleep een ander JSON-bestand hierheen om te vervangen";
+    ok.textContent="✓ Ingeladen: "+(source||"JSON")+" — sleep een ander bestand om te vervangen";
   }
   if(fresh) scrollToQuizFeedback();
 }
@@ -1844,7 +1825,7 @@ function showFeedback(result,sourceLabel,fresh){
     box.innerHTML=loadedBannerHTML(sourceLabel,
       result.quiz.themas.length+" thema's, "+total+" vragen ("+esc(soortText)+")."+
       mediaSummaryText(result.quiz)+
-      " De vragen zelf blijven verborgen tot ze in het spel verschijnen.",
+      "",
       result.warnings,fresh);
     markQuizLoaded(sourceLabel,fresh);
   }
@@ -1865,7 +1846,7 @@ function processQuizText(text,sourceLabel){
   try{ data=JSON.parse(String(text||"").replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"")); }
   catch(e){
     loadedQuiz=null; rawQuiz=null;
-    showFeedback({errors:["De JSON kon niet gelezen worden. Controleer of je het volledige bestand oplaadt, of genereer opnieuw met de prompt."],warnings:[],quiz:null},sourceLabel,true);
+    showFeedback({errors:["JSON niet leesbaar. Laad het volledige bestand of genereer opnieuw."],warnings:[],quiz:null},sourceLabel,true);
     broadcastState(); return;
   }
   processQuizData(data,sourceLabel,false);
@@ -1884,7 +1865,7 @@ function updateStartBar(){
   if(resumePending&&G){
     btn.disabled=false; btn.lastChild.textContent=" Hervat het spel";
     if(bar) bar.classList.add("ready");
-    sum.innerHTML="<strong>Bewaard spel klaar om te hervatten.</strong><br />Maak een spelkamer, laat iedereen opnieuw verbinden en klik op Hervat.";
+    sum.innerHTML="<strong>Bewaard spel klaar.</strong> Verbind iedereen opnieuw en klik op Hervat.";
     return;
   }
   btn.lastChild.textContent=" Start het spel";
@@ -1897,7 +1878,7 @@ function updateStartBar(){
   }
   if(!loadedQuiz){
     btn.disabled=true;
-    sum.innerHTML="<strong>Nog geen vragen geladen.</strong><br />Genereer ze met de prompt hierboven, of start met het voorbeeld.";
+    sum.innerHTML="<strong>Nog geen vragen geladen.</strong>";
     return;
   }
   btn.disabled=false;
@@ -1908,7 +1889,7 @@ function updateStartBar(){
     realCount()+" echt"+(virtualCount()?", "+virtualCount()+" virtueel":"")+"), "+
     loadedQuiz.themas.length+" thema's, "+config.duelSeconds+" seconden per duel."+
     (hostRoomOpen?"<br />"+claimed+" van "+realCount()+" echte spelers verbonden"+(hostAdminName?", beheerder: "+esc(hostAdminName):", nog geen beheerder")+"."
-      :"<br />Zonder spelkamer speel je op dit scherm; met telefoons verbindt elke echte speler via de QR-code hierboven.");
+      :"<br />Zonder spelkamer speel je op dit scherm.");
 }
 
 var fotoCache={};         /* zoekterm -> foto-URL */
@@ -2358,7 +2339,7 @@ function resolveQuizMedia(quiz){
     if(hasAudio(q) && !q.geluidVerified) jobs.push(resolveLiedje(q));
   });
   if(!jobs.length){ updateMediaFeedback(); return; }
-  updateMediaFeedback("Foto's en liedjesfragmenten worden opgezocht en getest (foto moet echt laden, fragment moet echt spelen)…");
+  updateMediaFeedback("Foto's en fragmenten worden gecontroleerd…");
   Promise.all(jobs).then(function(){
     if(token!==mediaResolveToken) return;
     updateMediaFeedback(); updateStartBar();
@@ -2421,7 +2402,7 @@ function playFragment(q,maxSec){
     setFragmentNote(q,"Fragment wordt opgezocht…",false);
     resolveLiedje(q).then(function(ok){
       if(ok && isCurrentMediaQuestion(q)) playFragment(q,maxSec);
-      else if(!ok) setFragmentNote(q,"Fragment kon niet gevonden worden via iTunes — controleer de internetverbinding en probeer opnieuw, of beoordeel fout/pas.",false);
+      else if(!ok) setFragmentNote(q,"Fragment niet gevonden — probeer opnieuw of beoordeel fout/pas.",false);
     });
     return;
   }
@@ -2472,14 +2453,14 @@ function fotoHTML(q,cls){
       '" alt="Foto bij de vraag" /></figure>';
   if(!q.fotoError)
     return '<div class="q-media-note" id="fotoNote">Foto wordt opgezocht…</div>';
-  return '<div class="q-media-note" id="fotoNote">De foto kon niet gevonden worden. '+
+  return '<div class="q-media-note" id="fotoNote">Foto niet gevonden. '+
     '<button type="button" class="btn ghost" id="fotoRetryBtn">Probeer opnieuw</button> '+
-    'de beheerder beoordeelt dan fout of pas.</div>';
+    'Anders: fout of pas.</div>';
 }
 function fragmentHTML(q){
   if(!hasAudio(q)) return "";
   var note=(fragmentNoteQ===q && fragmentNoteText) ? fragmentNoteText
-    : (q.fragmentError) ? "Fragment kon niet gevonden worden via iTunes — probeer opnieuw of beoordeel fout/pas."
+    : (q.fragmentError) ? "Fragment niet gevonden — probeer opnieuw of beoordeel fout/pas."
     : (!q.geluid) ? "Fragment wordt opgezocht…"
     : "Luister naar het fragment.";
   var playing=fragmentPlaying && fragmentQuestion===q;
@@ -2786,9 +2767,7 @@ function makeUtterance(text, style){
 function synthSpeak(chunks, style, token, done){
   voiceFallbackUsed=true;
   if(typeof setCastStatus==="function" && !isTvReceiver)
-    setCastStatus("Let op: de stemdienst was even onbereikbaar, dus deze zin valt terug op de "+
-      "computerstem van dit toestel; die gaat niet mee met casten. De volgende zin probeert "+
-      "automatisch opnieuw als paginageluid. Blijft dit gebeuren, controleer dan de internetverbinding.");
+    setCastStatus("Stemdienst even onbereikbaar: computerstem van dit toestel (cast niet mee). Controleer je internet als dit blijft.");
   if(!("speechSynthesis" in window) ||
      typeof SpeechSynthesisUtterance==="undefined"){ done(); return; }
   if(typeof chunks==="string") chunks=[chunks];
@@ -3672,7 +3651,7 @@ function loadSaveData(data){
   if(!data||data.app!=="the-floor-quiz-save"||!data.quiz||!data.game||
      !Array.isArray(data.game.players)||!data.game.players.length||
      !Array.isArray(data.game.cells)||!data.game.cells.length){
-    fail("dit is geen bewaarbestand van The Floor. Kies het bestand dat je bij het pauzeren gedownload hebt.");
+    fail("geen bewaarbestand van The Floor.");
     return;
   }
   var cfg=data.config||{},gm=data.game;
@@ -3730,9 +3709,8 @@ function loadSaveData(data){
   renderNames(); refreshPrompt();
   box.className="feedback show ok";
   box.innerHTML="<strong>Bewaard spel geladen:</strong> nog "+alivePlayers().length+
-    " spelers op de vloer"+
-    (G.eliminated.length?" — "+esc(G.eliminated.join(", "))+" was al afgevallen en blijft afgevallen":"")+
-    ". Maak een spelkamer, laat iedereen opnieuw verbinden en zijn naam kiezen, en klik onderaan op “Hervat het spel”.";
+    " spelers"+(G.eliminated.length?" ("+esc(G.eliminated.join(", "))+" afgevallen)":"")+
+    ". Verbind iedereen opnieuw en klik op “Hervat het spel”.";
   updateLobbyUI(); updateStartBar(); broadcastState();
   resolveQuizMedia(data.quiz);
   window.scrollTo(0,0);
@@ -3744,7 +3722,7 @@ function readSaveFile(file){
     catch(e){
       var box=$("saveFeedback");
       box.className="feedback show err";
-      box.innerHTML="<strong>Bewaarbestand niet geladen:</strong> het bestand kon niet gelezen worden. Kies het JSON-bestand dat je bij het pauzeren gedownload hebt.";
+      box.innerHTML="<strong>Bewaarbestand niet geladen:</strong> bestand niet leesbaar.";
     }
   };
   reader.readAsText(file);
@@ -3953,16 +3931,14 @@ function renderGame(){
     html='<p class="kicker">De vloer</p>'+
       '<p class="question" style="margin-bottom:18px">Iedereen op zijn vak, met zijn eigen thema</p>'+
       floorHTML({})+floorLegendHTML()+
-      '<p class="hint">De loting kiest wie moet uitdagen. Wie maar 1 vak heeft, maakt meer kans. '+
-      'De uitdager kiest een buur en speelt in het thema van die buur.</p>'+
+      '<p class="hint">De loting kiest de uitdager; 1 vak = meer kans.</p>'+
       '<div class="btnrow" style="justify-content:center"><button type="button" class="btn primary big" id="drawBtn">Loting starten</button></div>'+
       rejoinBarHTML();
   }
   else if(G.phase==="draw"){
     html='<p class="kicker">Loting</p>'+
       '<p class="question" style="margin-bottom:18px">Wie moet uitdagen?</p>'+
-      floorHTML({highlight:G.drawHighlight})+floorLegendHTML()+
-      '<p class="hint">Wie maar 1 vak heeft, maakt meer kans om geloot te worden.</p>';
+      floorHTML({highlight:G.drawHighlight})+floorLegendHTML();
   }
   else if(G.phase==="choose"){
     var targets=opponentsOf(G.challenger);
@@ -3976,16 +3952,15 @@ function renderGame(){
         ? '<div class="btnrow" style="justify-content:center">'+
           '<button type="button" class="btn primary big" id="virtualNextBtn">Volgende</button></div>'
         : "")+
-      '<p class="hint">Alleen aangrenzende vakken kunnen uitgedaagd worden. Je speelt in het thema van je tegenstander: '+
+      '<p class="hint">Speel in het thema van je buur: '+
       targets.map(function(t){
         var p=playerByName(t);
         return "<strong>"+esc(t)+"</strong>"+(p.virtual?" (virtueel, "+esc(p.skill)+")":"")+
           " ("+esc(p.theme)+", "+soortLabel(G.quiz.themas[p.themeIdx].soort)+")";
       }).join(" · ")+
       (isVirtualPlayer(G.challenger)
-        ? "<br />Beheerder: klik op <strong>Volgende</strong> zodra de presentator uitgesproken is; "+
-          "dan kiest "+esc(G.challenger)+" zelf een buur. Je kan ook hier op de tv een buur aanklikken."
-        : hostRoomOpen?"<br />"+esc(G.challenger)+" kan ook op zijn telefoon kiezen.":"")+"</p>"+
+        ? "<br />Beheerder: klik <strong>Volgende</strong> na de presentator."
+        : hostRoomOpen?"<br />Kiezen kan ook op de telefoon.":"")+"</p>"+
       rejoinBarHTML();
   }
   else if(G.phase==="duel-intro"){
@@ -3993,16 +3968,13 @@ function renderGame(){
     var judge=judgeName();
     html='<p class="kicker">Duel</p>'+duelHeadHTML()+
       '<p class="hint"><strong>'+esc(G.challenger)+'</strong> daagt <strong>'+esc(G.opponent)+
-      '</strong> uit in het thema <strong>'+esc(opp.theme)+'</strong> ('+soortLabel(theme.soort)+
-      ', opbouwend van eenvoudig naar moeilijk). Om beurten antwoorden, elk '+
-      config.duelSeconds+' seconden. Juist: beurt naar de ander. Fout of pas: 3 seconden eraf en een nieuwe vraag. '+
+      '</strong> uit · <strong>'+esc(opp.theme)+'</strong> ('+soortLabel(theme.soort)+
+      '). Om beurten antwoorden, elk '+config.duelSeconds+' sec. Fout/pas: −3 sec. '+
       esc(G.challenger)+' begint.</p>';
     var virtualDuel=isVirtualPlayer(G.challenger)||isVirtualPlayer(G.opponent);
     var bothRealDuel=!virtualDuel;
     if(finalTwoDuel()&&bothRealDuel&&[G.challenger,G.opponent].indexOf(judge)>=0){
-      html+='<p class="hint">Nog twee spelers en niemand om als jury over te nemen: jullie zijn '+
-        'om beurten jury voor elkaar. Wie niet aan de beurt is, ziet het antwoord op zijn telefoon '+
-        'en tikt daar juist, fout of pas.</p>';
+      html+='<p class="hint">Jullie zijn om beurten jury: wie wacht, ziet het antwoord op zijn telefoon.</p>';
     }else if(hostAdminName&&[G.challenger,G.opponent].indexOf(hostAdminName)>=0&&refereeCandidates().length){
       var cands=refereeCandidates();
       html+='<div class="referee-select"><label class="field">Beheerder '+esc(hostAdminName)+
@@ -4010,22 +3982,13 @@ function renderGame(){
         '<select id="refereeSelect">'+cands.map(function(n){
           return '<option value="'+esc(n)+'"'+(n===G.refereeName?" selected":"")+">"+esc(n)+"</option>";
         }).join("")+"</select><small>"+
-        (cands.some(function(n){ var pl=playerByName(n); return pl&&!pl.alive; })
-          ? "Altijd iemand van de afgevallen spelers, nooit een speler die nog meedoet en nooit een virtuele. "
-          : "Er is nog niemand afgevallen, dus neemt voor dit duel een andere echte speler het over. ")+
-        "Hij ziet het juiste antwoord op de telefoon en beoordeelt juist of fout.</small></label></div>";
+        "Hij ziet het antwoord op zijn telefoon en beoordeelt.</small></label></div>";
     }else if(judge){
-      html+='<p class="hint">Beheerder <strong>'+esc(judge)+'</strong> '+
-        (hostClaims[judge]
-          ? 'ziet het juiste antwoord op zijn telefoon en beoordeelt daar juist of fout.'
-          : 'beoordeelt zodra hij verbonden is op zijn telefoon, of met de knoppen op dit scherm.')+
-        (virtualDuel
-          ? ' De virtuele speler zegt zijn antwoord hardop; er staat nergens bij of het juist is — '+
-            'de beheerder beslist.'
-          : '')+'</p>';
+      html+='<p class="hint">Beheerder <strong>'+esc(judge)+'</strong> beoordeelt '+
+        (hostClaims[judge]?'op zijn telefoon.':'op telefoon of dit scherm.')+
+        (virtualDuel?' De virtuele speler antwoordt hardop.':'')+'</p>';
     }else{
-      html+='<p class="hint">Beoordeel met de knoppen op dit scherm.'+
-        (virtualDuel?' De virtuele speler zegt zijn antwoord hardop; de beheerder aan dit scherm beslist juist of fout.':'')+'</p>';
+      html+='<p class="hint">Beoordeel met de knoppen hier.</p>';
     }
     html+='<div class="btnrow" style="justify-content:center">'+
       '<button type="button" class="btn primary big" id="startDuelBtn">Start het duel</button></div>';
@@ -4061,11 +4024,10 @@ function renderGame(){
         : (virtualTurn&&!virtualAnswered
           ? '<p class="answer-reveal">'+
             (judgeName()
-              ? esc(judgeName())+' ziet het juiste antwoord op de telefoon en beoordeelt zodra '+
-                esc(G.duel.turn)+' geantwoord heeft.'
-              : 'De beheerder beoordeelt zodra '+esc(G.duel.turn)+' geantwoord heeft.')+"</p>"
+              ? esc(judgeName())+' beoordeelt na het antwoord.'
+              : 'Beoordelen na het antwoord.')+"</p>"
           : '<p class="answer-reveal"><button type="button" class="btn ghost" id="showAnswerBtn">Toon antwoord op dit scherm</button>'+
-            (judgeName()?' <span>('+esc(judgeName())+' ziet het antwoord op de telefoon en beoordeelt daar)</span>':"")+"</p>"));
+            (judgeName()?' <span>('+esc(judgeName())+' beoordeelt op de telefoon)</span>':"")+"</p>"));
   }
   else if(G.phase==="duel-end"){
     var ld=G.lastDuel;
@@ -4074,16 +4036,11 @@ function renderGame(){
     html='<p class="kicker">Duel beslist</p>'+
       '<p class="big-name">'+esc(ld.winner)+' wint!</p>'+
       '<p class="move-note">'+esc(ld.loser)+' valt af'+
-      (ld.reason==="vragen-op"?" (de vragen van het thema zijn op; wie de meeste tijd over had, wint)":
-       ld.reason==="pas"?" na een pas op het einde":
-       ld.reason==="fout"?" na een fout antwoord op het einde":" omdat zijn klok op is")+
-      '. '+esc(ld.winner)+' neemt '+ld.tiles+' '+plural(ld.tiles,"vak","vakken")+
-      ' over en bezit nu '+tilesOf(ld.winner)+' van de '+G.cells.length+' vakken. '+
-      'Het thema dat overblijft is <strong>'+esc(remainingTheme)+'</strong>, '+
-      'het thema dat niet gespeeld werd'+
-      (ld.challenger&&ld.winner!==ld.challenger
-        ? ', dat van '+esc(ld.challenger)+'; '+esc(ld.winner)+' neemt het over'
-        : '')+'.</p>'+
+      (ld.reason==="vragen-op"?" (vragen op)":
+       ld.reason==="pas"?" (pas)":
+       ld.reason==="fout"?" (fout)":" (klok op)")+
+      '. '+esc(ld.winner)+' bezit nu '+tilesOf(ld.winner)+' van de '+G.cells.length+
+      ' vakken. Thema: <strong>'+esc(remainingTheme)+'</strong>.</p>'+
       floorHTML({challenger:ld.winner})+floorLegendHTML()+
       '<div class="btnrow" style="justify-content:center">'+
       (isVirtualPlayer(ld.winner)
@@ -4092,9 +4049,8 @@ function renderGame(){
       '<button type="button" class="btn '+(isVirtualPlayer(ld.winner)?"":"primary ")+'big" id="againBtn">'+esc(ld.winner)+' daagt opnieuw uit</button>'+
       '<button type="button" class="btn big" id="backFloorBtn">Terug naar de vloer (nieuwe loting)</button></div>'+
       (isVirtualPlayer(ld.winner)
-        ? '<p class="hint">Beheerder: klik op <strong>Volgende</strong> zodra de presentator uitgesproken is; '+
-          'dan beslist '+esc(ld.winner)+' (virtueel) zelf. Je kan ook hier op de tv kiezen.</p>'
-        : hostRoomOpen?'<p class="hint">'+esc(ld.winner)+' kan ook op zijn telefoon kiezen.</p>':"");
+        ? '<p class="hint">Beheerder: klik <strong>Volgende</strong> na de presentator.</p>'
+        : hostRoomOpen?'<p class="hint">Kiezen kan ook op de telefoon.</p>':"");
   }
   else if(G.phase==="game-end"){
     html='<p class="kicker">Winnaar</p>'+
@@ -4108,8 +4064,7 @@ function renderGame(){
     html='<p class="kicker">Pauze</p>'+
       '<p class="big-name">Even pauze</p>'+
       floorHTML({})+floorLegendHTML()+
-      '<p class="hint">De klokken staan stil. Iedereen kan opnieuw inloggen via de QR-code; '+
-      'wie al afgevallen was, blijft afgevallen.</p>'+
+      '<p class="hint">Opnieuw inloggen kan via de QR.</p>'+
       '<div class="btnrow" style="justify-content:center">'+
       '<button type="button" class="btn primary big" id="resumeBtn">Hervat het spel</button>'+
       '<button type="button" class="btn" id="downloadSaveBtn">Download bewaarbestand</button></div>'+
@@ -4219,11 +4174,11 @@ function rejoinStatus(){
   var needed=rejoinNeededNames();
   var missing=needed.filter(function(n){ return !hostClaims[n]; });
   if(hostRoomOpen && !hostConnected)
-    return {ok:false, text:"Verbinding van dit scherm wordt hersteld… even geduld, de spelcode blijft dezelfde."};
+    return {ok:false, text:"Verbinding wordt hersteld…"};
   if(!missing.length)
-    return {ok:true, text:"Iedereen is verbonden — klaar om te spelen."};
+    return {ok:true, text:"Iedereen verbonden."};
   return {ok:false, text:"Nog niet verbonden: "+missing.join(", ")+
-    " ("+(needed.length-missing.length)+" van "+needed.length+" binnen)."};
+    " ("+(needed.length-missing.length)+"/"+needed.length+")."};
 }
 function rejoinStatusHTML(cls){
   var st=rejoinStatus();
@@ -4233,10 +4188,9 @@ function rejoinBarHTML(){
   if(!hostRoomOpen) return "";
   return '<div class="rejoin-bar">'+
     '<div class="qr-frame" id="roundQr" aria-label="QR-code om opnieuw in te loggen"></div>'+
-    '<div class="rejoin-text"><strong>Opnieuw inloggen? Scan de QR-code</strong>'+
-    '<p>Spelcode <strong style="display:inline;font-size:inherit">'+esc(hostCode)+'</strong> zit al in de link: '+
-    'scan, tik je eigen naam aan en je zit weer in dezelfde spelkamer — ook na een pauze, '+
-    'zonder bewaarbestand.<span class="rejoin-extra"> Wie al afgevallen was, blijft afgevallen.</span></p>'+
+    '<div class="rejoin-text"><strong>Opnieuw inloggen? Scan de QR</strong>'+
+    '<p>Code <strong style="display:inline;font-size:inherit">'+esc(hostCode)+'</strong> zit in de link. '+
+    'Scan en tik je naam aan.</p>'+
     rejoinStatusHTML("rejoin-status")+
     '</div></div>';
 }
@@ -4402,7 +4356,7 @@ function makeRoomCode(){
 function createRoom(){
   if(hostPeer || hostCreating) return;
   if(!mpAvailable()){
-    $("roomStatus").textContent="Verbinden met telefoons lukt niet in deze browser. Controleer je internetverbinding en herlaad de pagina; zonder telefoons kan je op dit scherm spelen.";
+    $("roomStatus").textContent="Verbinden lukt niet. Controleer je internet en herlaad; zonder telefoons speel je hier.";
     return;
   }
   hostCode=makeRoomCode();
@@ -4449,7 +4403,7 @@ function createRoom(){
     });
     client.on("error",function(){
       if(hostPeer!==client || hostEverConnected) return;
-      $("roomStatus").textContent="Verbinden met de verbindingsdienst lukt nog niet. Controleer de internetverbinding van dit scherm; we blijven het automatisch proberen. Lukt het niet, sluit de spelkamer en probeer opnieuw.";
+      $("roomStatus").textContent="Verbinden lukt nog niet; we blijven proberen. Controleer je internet.";
     });
     if(hostSweepTimer) clearInterval(hostSweepTimer);
     hostSweepTick=0;
@@ -4458,7 +4412,7 @@ function createRoom(){
     if(token!==hostRoomToken) return;
     hostCreating=false; hostCode="";
     updateLobbyUI();
-    $("roomStatus").textContent="Een beveiligde spelkamer maken lukte niet in deze browser. Herlaad de pagina en probeer opnieuw; zonder telefoons kan je op dit scherm spelen.";
+    $("roomStatus").textContent="Spelkamer maken lukte niet. Herlaad en probeer opnieuw.";
   });
 }
 function hostSweep(){
@@ -4604,18 +4558,18 @@ function updateLobbyUI(){
   var realRoster=roster.filter(function(n){return !isRosterVirtual(n);});
   var claimed=realRoster.filter(function(n){return hostClaims[n];});
   if(hostRoomOpen&&hostConnected){
-    $("roomStatus").textContent="Spelkamer open. Spelers scannen de QR-code of surfen naar deze pagina, kiezen “Ik speel mee” en vullen de code in. De telefoon hoeft niet op hetzelfde wifi-netwerk te zitten.";
+    $("roomStatus").textContent="Spelkamer open. Spelers scannen de QR of vullen de code in.";
     $("lobbyCount").innerHTML="<strong style='color:var(--ink)'>"+claimed.length+" van "+realRoster.length+
       " echte spelers verbonden</strong>"+(hostAdminName?" · beheerder: <strong style='color:var(--gold)'>"+esc(hostAdminName)+"</strong>"
       :" · nog geen beheerder: één echte speler tikt op zijn telefoon “Ik ben beheerder”");
   }else if(hostRoomOpen){
-    $("roomStatus").textContent="Verbinding met de verbindingsdienst onderbroken; opnieuw verbinden… Laat dit tabblad open staan: zodra de verbinding terug is, verbinden de telefoons vanzelf opnieuw met dezelfde code.";
+    $("roomStatus").textContent="Verbinding weg; opnieuw verbinden… Laat dit tabblad open.";
     $("lobbyCount").innerHTML="<strong style='color:var(--ink)'>"+claimed.length+" van "+realRoster.length+" echte spelers verbonden</strong>";
   }else if(hostPeer||hostCreating){
     $("roomStatus").textContent="Spelkamer wordt gemaakt…";
     $("lobbyCount").textContent="";
   }else{
-    $("roomStatus").textContent="Nog geen spelkamer. Maak er een zodra de spelersnamen hierboven kloppen.";
+    $("roomStatus").textContent="Nog geen spelkamer.";
     $("lobbyCount").textContent="";
   }
   var themes=G?G.players.map(function(p){return p.theme;}):playerThemes();
@@ -4657,8 +4611,8 @@ function handleHostData(peerId,msg){
     }else{
       sendTo(conn,{type:"claim-result",ok:false,name:name,
         reason:isRosterVirtual(name)
-          ? "Dat is een virtuele speler; die speelt zelf en heeft geen telefoon. Kies je eigen naam."
-          : "Die naam is nog verbonden op een ander toestel of tabblad. Ben jij dat zelf, sluit dat tabblad dan eerst, wacht een halve minuut en tik je naam opnieuw aan. Kies anders je eigen naam."});
+          ? "Virtuele speler — kies je eigen naam."
+          : "Die naam is al verbonden. Sluit dat tabblad, wacht even en probeer opnieuw."});
       sendTo(conn,{type:"state",state:publicState()});
     }
   }
@@ -4886,13 +4840,11 @@ function phoneControlsHTML(st,meAdmin){
       /* Virtuele uitdager: pas kiezen als de beheerder op Volgende
          klikt, zodra de presentator uitgesproken is. */
       html+='<button type="button" class="btn primary primary-action" data-admin="virtual-next">Volgende</button>'+
-        '<p class="phone-sub">Klik zodra de presentator uitgesproken is; dan kiest '+
-        esc(st.challenger)+' zelf een buur.</p>';
+        '<p class="phone-sub">Klik na de presentator; '+esc(st.challenger)+' kiest zelf.</p>';
     }else if(st.phase==="duel-end"&&st.lastDuel&&
              (st.virtuals||[]).indexOf(st.lastDuel.winner)>=0){
       html+='<button type="button" class="btn primary primary-action" data-admin="virtual-next">Volgende</button>'+
-        '<p class="phone-sub">Klik zodra de presentator uitgesproken is; dan beslist '+
-        esc(st.lastDuel.winner)+' zelf.</p>';
+        '<p class="phone-sub">Klik na de presentator; '+esc(st.lastDuel.winner)+' beslist zelf.</p>';
     }else if(st.phase==="duel-end"){
       html+='<button type="button" class="btn primary primary-action" disabled>'+
         esc(st.lastDuel?st.lastDuel.winner:"")+' kiest…</button>';
@@ -4925,15 +4877,14 @@ function renderPhone(){
   if(!st){
     app.innerHTML=
       "<h2>Meespelen</h2>"+
-      '<p class="sub">Vul de spelcode in die op het tv-scherm staat. Daarna kies je je eigen naam '+
-      "en wordt je telefoon je eigen knop.</p>"+
+      '<p class="sub">Vul de spelcode van het tv-scherm in en kies daarna je naam.</p>'+
       '<form id="joinForm"><label class="field">Spelcode'+
       '<input type="text" id="joinCode" class="code-input" maxlength="6" autocomplete="off" '+
       'autocapitalize="characters" placeholder="ABC123" value="'+esc(playerCode)+'" aria-label="Spelcode" /></label>'+
       '<div class="btnrow" style="justify-content:center"><button type="submit" class="btn primary big"'+
       (playerConnecting?" disabled":"")+">"+(playerConnecting?"Verbinden…":"Verbind met het spel")+"</button></div></form>"+
       (playerDisconnected&&playerCode
-        ?'<div class="phone-error">De verbinding is weggevallen. '+
+        ?'<div class="phone-error">Verbinding weggevallen. '+
           '<button type="button" class="btn" id="reconnectBtn" style="margin-left:8px">Opnieuw verbinden met '+esc(playerCode)+"</button></div>"
         :"")+
       (playerError?'<div class="phone-error">'+esc(playerError)+"</div>":"");
@@ -4946,8 +4897,7 @@ function renderPhone(){
     return;
   }
   var connBanner=playerDisconnected
-    ?'<div class="phone-error">Verbinding even weggevallen — opnieuw verbinden… '+
-      "Laat deze pagina open staan; je naam en je vakken blijven van jou.</div>"
+    ?'<div class="phone-error">Verbinding weg — opnieuw verbinden… Laat deze pagina open.</div>'
     :"";
   if(!playerName){
     var roster=st.roster||[];
@@ -4955,7 +4905,7 @@ function renderPhone(){
       '<div class="phone-top"><span>Spelkamer <strong>'+esc(playerCode)+"</strong></span></div>"+
       connBanner+
       "<h2 style='margin-top:14px'>Wie ben jij?</h2>"+
-      '<p class="sub">Tik je eigen naam aan. Niemand anders kan die naam dan nog kiezen.</p>'+
+      '<p class="sub">Tik je eigen naam aan.</p>'+
       (playerClaimError?'<div class="phone-error">'+esc(playerClaimError)+"</div>":"")+
       '<div class="claim-list">'+roster.map(function(name,i){
         var virtual=(st.virtuals||[]).indexOf(name)>=0;
@@ -5071,7 +5021,7 @@ function sendClaim(name){
     if(playerPendingClaim===name){
       playerPendingClaim="";
       if(playerName!==name){
-        playerClaimError="Geen reactie van het tv-scherm. Staat de spelkamer daar nog open? Tik je naam opnieuw aan.";
+        playerClaimError="Geen reactie van de tv. Tik je naam opnieuw aan.";
       }
       renderPhone();
     }
@@ -5080,12 +5030,12 @@ function sendClaim(name){
 function connectAsPlayer(code){
   code=String(code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(code.length!==6){
-    playerError="Vul de spelcode van 6 tekens in die op het tv-scherm staat.";
+    playerError="Vul de spelcode van 6 tekens in.";
     renderPhone();
     return;
   }
   if(!mpAvailable()){
-    playerError="Verbinden lukt niet in deze browser. Controleer je internetverbinding en herlaad de pagina.";
+    playerError="Verbinden lukt niet. Controleer je internet en herlaad.";
     renderPhone();
     return;
   }
@@ -5102,7 +5052,7 @@ function connectAsPlayer(code){
     if(token!==playerToken || playerGotState) return;
     if(playerPeer && playerPeer.connected) return;
     playerConnecting=false;
-    playerError="De verbindingsdienst is niet bereikbaar vanaf deze telefoon. Controleer je internetverbinding (wifi of mobiele data) en probeer opnieuw.";
+    playerError="Niet bereikbaar. Controleer je internet en probeer opnieuw.";
     disconnectPlayer();
     playerCode=code;
     renderPhone();
@@ -5129,7 +5079,7 @@ function connectAsPlayer(code){
           roomTimer=setTimeout(function(){
             if(playerPeer!==client || playerGotState) return;
             playerConnecting=false;
-            playerError="Spelkamer "+code+" niet gevonden. Controleer de code, en of op het tv-scherm de spelkamer open staat met precies deze code. Het tv-tabblad moet open blijven staan.";
+            playerError="Spelkamer "+code+" niet gevonden. Controleer de code; het tv-tabblad moet open blijven.";
             disconnectPlayer();
             playerCode=code;
             renderPhone();
@@ -5146,7 +5096,7 @@ function connectAsPlayer(code){
             if(playerGotState){
               playerGotState=false; playerState=null; playerConnOpen=false;
               playerDisconnected=true;
-              playerError="De spelkamer is gesloten of het tv-scherm is weggevallen. Vraag de host om de spelkamer opnieuw te openen en verbind met de nieuwe code.";
+              playerError="Spelkamer gesloten. Verbind met de nieuwe code zodra die op de tv staat.";
               renderPhone();
             }
             return;
@@ -5193,7 +5143,7 @@ function connectAsPlayer(code){
     if(token!==playerToken) return;
     clearTimeout(brokerTimer);
     playerConnecting=false;
-    playerError="Een beveiligde verbinding maken lukte niet in deze browser. Herlaad de pagina en probeer opnieuw.";
+    playerError="Verbinden lukte niet. Herlaad en probeer opnieuw.";
     disconnectPlayer();
     playerCode=code;
     renderPhone();
@@ -5251,7 +5201,7 @@ function handlePlayerData(msg){
     disconnectPlayer();
     playerCode=code;
     playerDisconnected=true;
-    playerError="De host heeft de spelkamer gesloten. Verbind opnieuw zodra er een nieuwe spelcode op het tv-scherm staat.";
+    playerError="Spelkamer gesloten. Verbind met de nieuwe code op de tv.";
     renderPhone();
   }
 }
@@ -5266,14 +5216,13 @@ function setCastStatus(msg){
 }
 function testSound(){
   voiceFallbackUsed=false;
-  setCastStatus("Test loopt: eerst een piep, dan de stem. Hoor je beide op de tv, dan is alles klaar.");
+  setCastStatus("Test: eerst een piep, dan de stem.");
   beep(880,.18,"square");
   setTimeout(function(){
-    speakText("Hallo allemaal, welkom bij The Floor! Als je dit op de tv hoort, komt de Vlaamse stem straks ook uit de tv.",
+    speakText("Hallo allemaal, welkom bij The Floor!",
       "presenter",function(){
         if(!voiceFallbackUsed)
-          setCastStatus("Test klaar. Hoorde je piep én stem op de tv? Dan cast het geluid goed mee. "+
-            "Hoorde je ze alleen op dit toestel, cast dan opnieuw en test nog eens.");
+          setCastStatus("Piep én stem op de tv gehoord? Dan cast het geluid goed mee.");
       });
   },350);
 }
@@ -5290,18 +5239,17 @@ function updateMediaFeedback(busyText){
       plural(c.foto,"foto laadt","foto's laden")+" echt");
     if(c.geluid) checked.push(c.geluidOk+" van "+c.geluid+" "+
       plural(c.geluid,"geluidsfragment speelt","geluidsfragmenten spelen")+" echt");
-    parts.push("Gecontroleerd bij het inladen: "+checked.join(" en ")+".");
+    parts.push(checked.join(" en ")+".");
   }
   if(c.failed&&!busyText)
-    parts.push(c.failed+" "+plural(c.failed,"foto of fragment kon","foto's of fragmenten konden")+
-      " niet gevonden of afgespeeld worden via zoekterm, url of antwoord; "+
-      "controleer de internetverbinding. Bij die vraag probeert de pagina het opnieuw.");
+    parts.push(c.failed+" "+plural(c.failed,"foto/fragment","foto's/fragmenten")+
+      " niet gevonden. Controleer je internet; bij die vraag proberen we opnieuw.");
   else if(c.unresolved&&!busyText)
-    parts.push("Nog "+c.unresolved+" te controleren via de zoekterm of url uit de JSON.");
+    parts.push("Nog "+c.unresolved+" te controleren.");
   else if((c.foto||c.geluid)&&!busyText)
-    parts.push("Alles staat klaar: foto's verschijnen op de tv en fragmenten spelen vanzelf af in het duel.");
+    parts.push("Alles klaar.");
   box.className="feedback show "+(c.failed?"err":"ok");
-  box.innerHTML="<strong>Foto's &amp; geluid gecontroleerd:</strong> "+esc(parts.join(" "));
+  box.innerHTML="<strong>Foto's &amp; geluid:</strong> "+esc(parts.join(" "));
 }
 
 /* ================= setup-events ================= */
@@ -5353,7 +5301,7 @@ $("ageTo").addEventListener("input",function(){
 });
 $("copyPromptBtn").addEventListener("click",function(){
   var text=$("promptText").value,fb=$("copyFeedback");
-  function done(){ fb.innerHTML='<span class="copied">Prompt gekopieerd — plak hem in Gemini of ChatGPT.</span>';
+  function done(){ fb.innerHTML='<span class="copied">Prompt gekopieerd.</span>';
     setTimeout(function(){ fb.innerHTML=""; },5000); }
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(done,function(){ fallbackCopy(); });
@@ -5426,9 +5374,9 @@ $("startBtn").addEventListener("click",function(){
       var unclaimed=needed.filter(function(n){return !hostClaims[n];});
       if(unclaimed.length&&!hostStartingWarned){
         hostStartingWarned=true;
-        $("startSummary").innerHTML="<strong>Nog niet iedereen is opnieuw verbonden:</strong> "+
-          esc(unclaimed.join(", "))+".<br>Laat hen de QR-code scannen of verbinden met code <strong>"+
-          esc(hostCode)+"</strong> en hun naam kiezen, of klik nogmaals op Hervat om toch verder te spelen.";
+        $("startSummary").innerHTML="<strong>Nog niet verbonden:</strong> "+
+          esc(unclaimed.join(", "))+".<br>Scan de QR of gebruik code <strong>"+
+          esc(hostCode)+"</strong> — of klik nogmaals op Hervat.";
         $("startBtn").focus();
         return;
       }

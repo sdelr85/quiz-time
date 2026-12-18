@@ -86,6 +86,18 @@
     box-shadow:0 0 18px rgba(56,189,248,.8);
   }
   .intro p{color:var(--muted);max-width:760px;margin:0 auto;font-size:1.06rem}
+  /* Spelregels in het kort: op elke spelpagina na de rolknoppen, zelfde opmaak. */
+  .rules{
+    max-width:760px;margin:22px auto 0;text-align:left;
+    background:linear-gradient(180deg,rgba(10,26,66,.92),rgba(5,13,38,.95));
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 24px;box-shadow:0 18px 44px rgba(0,0,0,.4)
+  }
+  .rules h2{margin:0 0 10px;font-size:1.3rem;font-weight:700;color:var(--ice)}
+  .rules ul{margin:0;padding-left:22px;color:var(--muted)}
+  .rules li{margin:6px 0}
+  .rules strong{color:var(--ink)}
+  @media(max-width:640px){.rules{padding:16px 18px}}
   .mode-switch{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:24px 0 4px}
   .mode-btn{
     display:inline-flex;align-items:center;gap:9px;padding:12px 20px;border-radius:999px;
@@ -125,10 +137,6 @@
   .stepper .count small{display:block;font-size:.8rem;color:var(--faint);font-family:"Outfit",sans-serif;font-weight:600}
   .hint{color:var(--faint);font-size:.95rem}
   .problem{color:#fda4af;font-weight:600;min-height:1.2em}
-  .round-table{display:grid;gap:8px;margin-top:14px}
-  .round-table div{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:rgba(4,16,44,.6)}
-  .round-table b{display:block;color:var(--ice)}
-  .round-table span{color:var(--muted);font-size:.95rem}
   ol.names{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
   ol.names li{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   ol.names .pos{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
@@ -341,12 +349,8 @@
       <i class="gold" style="height:12px"></i><i style="height:22px"></i><i style="height:38px"></i><i style="height:52px"></i>
     </div>
     <h1>Pointless</h1>
-    <p>Het omgekeerde quizspel: zoek niet het juiste antwoord, maar het juiste antwoord dat
-       bijna niemand geeft. Elk antwoord heeft een score van 0 tot 100 — hoe bekender, hoe
-       hoger. Iedereen voert tegelijk een antwoord in op de telefoon, daarna telt de kolom op
-       tv af van 100 naar jouw score. Fout is 100 punten, een juist antwoord dat niemand gaf
-       is <strong>pointless</strong>: 0 punten. Elke ronde valt de speler met de meeste punten
-       af, tot er 2 finalisten overblijven. Projecteer dit scherm op de tv.</p>
+    <p>Vind het juiste antwoord dat bijna niemand geeft. Hoe obscuurder,
+       hoe lager je score — wie vindt een echte <strong>pointless</strong>?</p>
     <div class="mode-switch" role="group" aria-label="Kies je rol">
       <button type="button" class="mode-btn active" id="modeHostBtn" aria-pressed="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
@@ -357,6 +361,21 @@
         Ik speel mee (telefoon)
       </button>
     </div>
+    <section class="rules" aria-labelledby="h-spelregels">
+      <h2 id="h-spelregels">Spelregels in het kort</h2>
+      <ul>
+        <li><strong>1 tot 12 spelers</strong> — alleen tegen virtuele spelers kan ook.</li>
+        <li><strong>Elke ronde 2 vragen</strong> in een nieuwe categorie. Iedereen antwoordt
+            tegelijk op de telefoon, 45 seconden per vraag.</li>
+        <li><strong>Laagste score wint:</strong> juist is 0 tot 100 punten (bekend = hoog),
+            fout of leeg is 100. Juist maar buiten de lijst? De jury geeft 0 of 5.
+            <strong>Pointless</strong> is 0.</li>
+        <li><strong>Afvallen:</strong> wie over beide vragen de meeste punten heeft, valt af.
+            Gelijk bovenaan? Dan volgt een extra vraag.</li>
+        <li><strong>Finale:</strong> de laatste 2 spelen een finaleronde. De winnaar kiest
+            1 van 3 categorieën en geeft 3 antwoorden in 90 seconden. Geslaagd bij 0 of onder 10.</li>
+      </ul>
+    </section>
     <div class="steps">
       <span><b>1</b> Spelers</span>
       <span><b>2</b> Vragen genereren</span>
@@ -368,13 +387,8 @@
   <div id="hostSetup">
     <section class="panel" aria-labelledby="h-spelers">
       <h2 id="h-spelers">1 · Spelers</h2>
-      <p class="sub">Van 1 tot 12 spelers. Elke ronde bestaat uit 2 vragen in een nieuwe
-         categorie; de punten van beide vragen tellen op en de speler met de meeste punten
-         valt af, tot er 2 finalisten overblijven. Bij hoogstens 6 spelers kan je aanvullen
-         met virtuele spelers. Omdat de antwoordenlijst automatisch scoort en de jury alleen
-         beslist over een antwoord dat niet in de lijst staat, kan je dit ook alleen spelen:
-         1 echte speler tegen 1 tot 5 virtuele spelers (bij je eigen antwoord buiten de
-         lijst ben je dan zelf jury).</p>
+      <p class="sub">Kies het aantal spelers, de namen en per speler echt of virtueel.
+         Virtuele spelers vullen aan tot hoogstens 6; alleen spelen kan met 1 echte speler.</p>
       <div class="grid2">
         <div>
           <label class="field">Aantal spelers
@@ -385,7 +399,6 @@
             </span>
           </label>
           <p class="hint" id="roundInfo"></p>
-          <div class="round-table" id="roundTable"></div>
         </div>
         <div>
           <div class="grid2" style="gap:14px">
@@ -396,32 +409,28 @@
               <input type="number" id="ageMax" min="4" max="99" value="45" />
             </label>
           </div>
-          <p class="hint">De leeftijden bepalen de moeilijkheid in de vragenprompt hieronder.
-             Alleen volwassenen? Dan vraagt de prompt echte pubquiz-niveau vragen.</p>
+          <p class="hint">Bepaalt de moeilijkheid van de vragen.</p>
           <p class="problem" id="configProblem" aria-live="polite"></p>
         </div>
       </div>
       <p class="hint" style="margin:20px 0 0"><strong style="color:var(--ink)">Namen</strong> —
-         per plaats kies je of het een echte speler is of een virtuele speler (zwak, gemiddeld of sterk).</p>
+         virtueel kan zwak, gemiddeld of sterk zijn.</p>
       <ol class="names" id="namesList"></ol>
       <div class="btnrow" style="margin-top:16px">
         <button type="button" class="btn" id="shuffleBtn">Loot volgorde</button>
-        <button type="button" class="btn" id="fillVirtualBtn">Vul aan tot 6 met virtuele spelers</button>
-        <button type="button" class="btn ice" id="soloBtn">Alleen spelen: ik tegen 3 virtuele spelers</button>
+        <button type="button" class="btn" id="fillVirtualBtn">Vul aan tot 6 virtueel</button>
+        <button type="button" class="btn ice" id="soloBtn">Alleen: ik tegen 3 virtueel</button>
       </div>
     </section>
 
     <section class="panel" aria-labelledby="h-vragen">
       <h2 id="h-vragen">2 · Vragen genereren</h2>
-      <p class="sub">Kopieer de prompt naar je favoriete AI, bewaar het antwoord als
-         <strong>vragen.json</strong> en laad dat bestand hieronder. Per vraag zit er een
-         lijst mogelijke juiste antwoorden in met geschatte scores, zodat ook de beheerder
-         vooraf niets weet. Of laad meteen de ingebouwde voorbeeldquiz om te testen.</p>
+      <p class="sub">Genereer vragen met een AI, of laad de voorbeeldquiz.</p>
       <div class="howto">
-        <div><b>1</b><p><strong>Kopieer de prompt</strong> en plak hem in een AI-chat.</p></div>
-        <div><b>2</b><p>De AI geeft <strong>alleen JSON</strong> terug, zonder de vragen of antwoorden in gewone tekst te tonen.</p></div>
-        <div><b>3</b><p>Bewaar dat als <strong>vragen.json</strong> op dit toestel.</p></div>
-        <div><b>4</b><p><strong>Laad het bestand</strong> hieronder en start het spel.</p></div>
+        <div><b>1</b><p><strong>Kopieer de prompt</strong> naar een AI-chat.</p></div>
+        <div><b>2</b><p>De AI geeft <strong>alleen JSON</strong> terug.</p></div>
+        <div><b>3</b><p>Bewaar dat als <strong>vragen.json</strong>.</p></div>
+        <div><b>4</b><p><strong>Laad het bestand</strong> hieronder.</p></div>
       </div>
       <label class="field">AI-prompt
         <textarea id="promptText" rows="9" readonly></textarea>
@@ -445,18 +454,15 @@
         <label class="field">Plak hier de JSON
           <textarea id="pasteText" rows="6" placeholder='{"vragen":[{"categorie":"Landen","vraag":"Noem een land dat begint met een B.","antwoorden":[{"antwoord":"België","score":85}]}]}'></textarea>
         </label>
-        <button type="button" class="btn ice" id="pasteLoadBtn">Verwerk geplakte JSON</button>
+        <button type="button" class="btn ice" id="pasteLoadBtn">Verwerk JSON</button>
       </div>
       <div class="feedback" id="quizFeedback" aria-live="polite"></div>
     </section>
 
     <section class="panel" aria-labelledby="h-telefoons">
       <h2 id="h-telefoons">3 · Telefoons verbinden</h2>
-      <p class="sub">Maak een spelkamer en laat iedereen de QR-code scannen. Op de telefoon
-         kiezen spelers hun naam; één echte speler tikt &ldquo;Ik ben beheerder&rdquo;.
-         De beheerder speelt gewoon mee: antwoorden en scores worden pas getoond nadat
-         iedereen heeft ingevoerd. Alleen bij een antwoord dat niet in de lijst staat,
-         beslist de jury. Laat dit tabblad open staan: het is de spelserver.</p>
+      <p class="sub">Maak een spelkamer, laat spelers de QR-code scannen en hun naam kiezen.
+         Eén speler tikt &ldquo;Ik ben beheerder&rdquo;. Laat dit tabblad open staan.</p>
       <div class="room-grid">
         <div>
           <div class="qr-frame" id="joinQr" aria-label="QR-code om mee te spelen"></div>
@@ -552,14 +558,13 @@ function configProblems(){
   var problems=[],names=playerNames(),seen={};
   names.forEach(function(n){
     var k=n.toLowerCase();
-    if(seen[k])problems.push("De naam \u201C"+n+"\u201D komt twee keer voor.");
+    if(seen[k])problems.push("\u201C"+n+"\u201D komt twee keer voor.");
     seen[k]=1;
   });
   if(virtualCount()>0&&config.players>MAX_WITH_VIRTUAL)
-    problems.push("Virtuele spelers kunnen alleen aanvullen tot hoogstens "+
-      MAX_WITH_VIRTUAL+" spelers in totaal.");
+    problems.push("Virtuele spelers: hoogstens "+MAX_WITH_VIRTUAL+" spelers in totaal.");
   if(realCount()<MIN_REAL)
-    problems.push("Er moet minstens 1 echte speler zijn; de rest mag virtueel zijn.");
+    problems.push("Minstens 1 echte speler nodig.");
   return problems;
 }
 function renderNames(){
@@ -604,23 +609,9 @@ function renderNames(){
   });
   $("countNum").textContent=config.players;
   var rounds=eliminationRounds(config.players);
-  $("roundInfo").textContent=(rounds
-    ? rounds+" afvalrondes van telkens 2 vragen in een nieuwe categorie, daarna de finaleronde tussen de 2 finalisten en de echte finale."
-    : "Met 2 spelers gaat het meteen naar de finaleronde tussen de 2 finalisten en daarna de echte finale.")+
-    " Er zijn "+neededQuestions(config.players)+" vragen nodig, plus 3 finalecategorieën.";
-  var table=$("roundTable");
-  if(table){
-    table.innerHTML=
-      '<div><b>Elke ronde: 2 vragen</b><span>Iedereen voert tegelijk op de telefoon een antwoord in (45 seconden). '+
-      "Daarna worden de antwoorden één voor één onthuld en telt de kolom af van 100 naar je score. "+
-      "Staat je antwoord in de lijst, dan krijg je die score. Een juist antwoord dat niet in de lijst staat, "+
-      "beslist de jury: 0 of 5 punten. Fout of leeg is 100 punten.</span></div>"+
-      '<div><b>Afvallen</b><span>De punten van beide vragen tellen op. Wie de meeste punten heeft, valt af — '+
-      "je wil dus zo laag mogelijk scoren. Bij gelijke stand bovenaan spelen de gelijke spelers een extra vraag.</span></div>"+
-      '<div><b>Finale</b><span>De 2 finalisten spelen nog één ronde tegen elkaar; de laagste wint en speelt de echte finale: '+
-      "kies uit 3 categorieën, 90 seconden, 3 antwoorden. De finale is geslaagd met een pointless antwoord (0) "+
-      "of met een laagste score onder de 10 punten.</span></div>";
-  }
+  $("roundInfo").textContent=(rounds?rounds+" afvalrondes + finaleronde + finale"
+    :"Finaleronde + finale")+" · "+neededQuestions(config.players)+
+    " vragen + 3 finalecategorieën nodig.";
   var problems=configProblems();
   $("configProblem").textContent=problems.join(" ");
   refreshPrompt();updateStartBar();
@@ -779,7 +770,7 @@ function validateQuiz(data){
     seenQ[k]=1;vragen.push(q);
   });
   if(!vragen.length)
-    errors.push("Geen bruikbare vragen gevonden. Elke vraag heeft een \"vraag\" en minstens 4 \"antwoorden\" met een score nodig.");
+    errors.push("Geen bruikbare vragen. Elke vraag heeft een \"vraag\" en minstens 4 antwoorden met score nodig.");
   var rawFinale=Array.isArray(data.finale)?data.finale:[];
   var finale=[];
   rawFinale.forEach(function(v){
@@ -787,9 +778,9 @@ function validateQuiz(data){
     if(q)finale.push(q);
   });
   if(vragen.length&&finale.length<3)
-    warnings.push("Er zijn maar "+finale.length+" finalecategorieën in de lijst; de rest wordt aangevuld uit de gewone vragen.");
+    warnings.push("Maar "+finale.length+" finalecategorieën; aangevuld uit de gewone vragen.");
   var dun=vragen.filter(function(q){return q.antwoorden.length<8;}).length;
-  if(dun)warnings.push(dun+" vraag/vragen hebben minder dan 8 antwoorden in de lijst; de jury beslist dan vaker.");
+  if(dun)warnings.push(dun+" vragen hebben minder dan 8 antwoorden; de jury beslist dan vaker.");
   if(errors.length)return {errors:errors,warnings:warnings,quiz:null};
   return {errors:[],warnings:warnings,quiz:{
     titel:String(data.titel||"Algemene kennis"),
@@ -888,17 +879,15 @@ function startMediaCheck(quiz){
 }
 function mediaCheckHTML(){
   if(!mediaCheck.total)
-    return "Media: geen foto's, filmpjes of geluidsfragmenten in deze lijst.";
+    return "Media: geen in deze lijst.";
   if(mediaCheck.pending>0)
-    return "Media controleren… "+(mediaCheck.total-mediaCheck.pending)+" van "+
-      mediaCheck.total+" getest ("+mediaCheck.ok+" in orde"+
-      (mediaCheck.fail?", "+mediaCheck.fail+" niet bereikbaar":"")+").";
+    return "Media controleren: "+(mediaCheck.total-mediaCheck.pending)+"/"+
+      mediaCheck.total+" getest ("+mediaCheck.ok+" ok"+
+      (mediaCheck.fail?", "+mediaCheck.fail+" mislukt":"")+").";
   if(mediaCheck.fail)
-    return "Media gecontroleerd: "+mediaCheck.ok+" van "+mediaCheck.total+
-      " in orde. Niet bereikbaar bij: "+esc(mediaCheck.failed.join(", "))+
-      " — die vragen spelen zonder media verder.";
-  return "Media gecontroleerd: alle "+mediaCheck.total+
-    " foto's/filmpjes/geluidsfragmenten laden correct.";
+    return "Media: "+mediaCheck.ok+"/"+mediaCheck.total+" ok. Mislukt bij: "+
+      esc(mediaCheck.failed.join(", "))+" — die vragen spelen zonder media.";
+  return "Media: alle "+mediaCheck.total+" laden.";
 }
 function updateMediaLine(){
   var el=$("mediaCheckLine");
@@ -912,9 +901,8 @@ function showFeedback(result,sourceLabel){
     el.className="feedback show";
     el.innerHTML='<div class="error-banner"><div class="check" aria-hidden="true">✗</div><div>'+
       "<h3>Niet ingeladen</h3>"+
-      "<p><strong>"+esc(sourceLabel)+"</strong> kon niet als vragenlijst gelezen worden:"+
-      (loadedQuiz?" De eerder ingeladen vragen ("+esc(quizSource)+
-        ") blijven geladen en klaar om te spelen.":"")+"</p>"+
+      "<p><strong>"+esc(sourceLabel)+"</strong> kon niet gelezen worden."+
+      (loadedQuiz?" Eerdere vragen blijven geladen.":"")+"</p>"+
       "<ul>"+result.errors.map(function(e){return "<li>"+esc(e)+"</li>";}).join("")+"</ul>"+
       "</div></div>";
     el.scrollIntoView({behavior:"smooth",block:"center"});
@@ -924,9 +912,8 @@ function showFeedback(result,sourceLabel){
   el.className="feedback show";
   el.innerHTML='<div class="loaded-banner pulse"><div class="check" aria-hidden="true">✓</div><div>'+
     "<h3>Vragen ingeladen!</h3>"+
-    "<p><strong>"+esc(sourceLabel)+"</strong> is ingelezen"+
-    (quizLoadedAt?" om "+esc(quizLoadedAt):"")+
-    " — klaar om te starten. De vragen en antwoorden blijven verborgen, ook voor de beheerder.</p>"+
+    "<p><strong>"+esc(sourceLabel)+"</strong> ingelezen"+
+    (quizLoadedAt?" om "+esc(quizLoadedAt):"")+" — klaar om te starten.</p>"+
     '<div class="counts"><span id="loadedCountChip" class="'+(count<need?"short":"")+'">'+
       count+" vragen"+(count<need?" (ongeveer "+need+" nodig)":"")+"</span>"+
     "<span>"+config.players+" spelers</span>"+
@@ -939,9 +926,9 @@ function showFeedback(result,sourceLabel){
   if(dz)dz.classList.add("loaded");
   var dzText=$("dropzoneText");
   if(dzText)dzText.innerHTML='<span class="dz-ok">✓ Ingeladen: '+esc(sourceLabel)+"</span>"+
-    "<br />Sleep een ander JSON-bestand hierheen om te vervangen, of";
+    "<br />Ander bestand? Sleep het hierheen, of";
   var pick=$("pickFileLabel");
-  if(pick)pick.textContent="Kies een ander vragenbestand";
+  if(pick)pick.textContent="Kies ander bestand";
   if(typeof sndGood==="function")sndGood();
   var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
@@ -965,7 +952,7 @@ function processQuizText(text,sourceLabel){
     if(m){try{data=JSON.parse(m[0]);}catch(e2){}}
   }
   if(!data){
-    showFeedback({errors:["Dit bestand bevat geen leesbare JSON. Vraag de AI om alleen JSON terug te geven."]},sourceLabel);
+    showFeedback({errors:["Geen leesbare JSON. Vraag de AI om alleen JSON."]},sourceLabel);
     return;
   }
   processQuizData(data,sourceLabel);
@@ -1377,10 +1364,10 @@ function startRound(){
   var alive=alivePlayers().length;
   G.message={
     title:"Ronde "+G.round,
-    sub:alive+" spelers, 2 vragen. Wie na deze ronde de meeste punten heeft, valt af."
+    sub:alive+" spelers · 2 vragen · hoogste score valt af."
   };
   renderGame();broadcastState();
-  speakGame("Ronde "+G.round+". Nog "+alive+" spelers. Twee vragen, en wie de meeste punten heeft, valt af.",
+  speakGame("Ronde "+G.round+". "+alive+" spelers, twee vragen. Hoogste score valt af.",
     "presenter",function(){nextQuestion();});
 }
 function startDuel(){
@@ -1390,11 +1377,11 @@ function startDuel(){
   G.phase="duel-intro";
   G.message={
     title:"De finaleronde",
-    sub:G.finalists.join(" tegen ")+". Twee vragen: wie het laagst scoort, speelt de echte finale."
+    sub:G.finalists.join(" tegen ")+" · laagste score speelt de finale."
   };
   renderGame();broadcastState();
   speakGame("De finaleronde. "+G.finalists.join(" tegen ")+
-    ". Twee vragen. Wie het laagst scoort, speelt de echte finale.",
+    ". Laagste score speelt de finale.",
     "presenter",function(){nextQuestion();});
 }
 function participantsForQuestion(){
@@ -1413,8 +1400,7 @@ function nextQuestion(){
   renderGame();broadcastState();
   var q=G.question;
   var intro=(G.context==="tiebreak"?"Extra vraag. ":"")+
-    "Categorie: "+q.categorie+". "+q.vraag+
-    " Je hebt 45 seconden. Hoe origineler je antwoord, hoe lager je score.";
+    "Categorie: "+q.categorie+". "+q.vraag+" Je hebt 45 seconden.";
   prefetchVoice(intro);
   speakGame(intro,"question",function(){openInput();});
 }
@@ -1482,7 +1468,7 @@ function finishInput(){
   G.reveal={queue:shuffle(G.participants),idx:-1,stage:"waiting",
     current:100,target:100,lastTick:100};
   renderGame();broadcastState();
-  speakGame("De tijd is om. We onthullen de antwoorden.","presenter",function(){
+  speakGame("Tijd om. We onthullen de antwoorden.","presenter",function(){
     revealNext();
   });
 }
@@ -1502,7 +1488,7 @@ function revealNext(){
     G.juryName=juryFor(name);
     judgeSentSerial=-1;
     renderGame();broadcastState();
-    speakGame(name+" gaf een antwoord dat niet in de lijst staat. De jury beslist.",
+    speakGame("Antwoord buiten de lijst. De jury beslist.",
       "presenter",null);
     return;
   }
@@ -1545,7 +1531,7 @@ function countdownDone(){
   var text;
   if(a.verdict==="empty"){
     sndBad();
-    text=name+" gaf geen antwoord. Dat is 100 punten.";
+    text=name+": geen antwoord. 100 punten.";
   }else if(a.score===0){
     sndPointless();confettiBurst(false);
     text=name+": "+a.text+". Pointless! Nul punten!";
@@ -1565,8 +1551,7 @@ function afterReveal(){
   if(G.context==="tiebreak"){resolveTiebreak();return;}
   if(G.questionInRound<2){
     G.phase="message";
-    G.message={title:"Tussenstand",sub:standingsText()+
-      " Nog één vraag in deze ronde."};
+    G.message={title:"Tussenstand",sub:standingsText()+" Nog één vraag."};
     renderGame();broadcastState();
     speakGame("Tussenstand. "+standingsText()+" Nog één vraag.",
       "presenter",function(){nextQuestion();});
@@ -1588,11 +1573,9 @@ function roundResult(){
     G.tieAttempts=0;
     G.phase="message";
     G.message={title:"Gelijke stand bovenaan",
-      sub:G.tied.join(" en ")+" hebben allebei "+max+
-        " punten. Zij spelen een extra vraag: wie daar het hoogst scoort, valt af."};
+      sub:G.tied.join(" en ")+": allebei "+max+" punten. Extra vraag — hoogste score valt af."};
     renderGame();broadcastState();
-    speakGame("Gelijke stand bovenaan. "+G.tied.join(" en ")+
-      " spelen een extra vraag. Wie het hoogst scoort, valt af.",
+    speakGame("Gelijke stand. Extra vraag: hoogste score valt af.",
       "presenter",function(){startTiebreak();});
     return;
   }
@@ -1614,7 +1597,7 @@ function resolveTiebreak(){
       G.tied=highest.map(function(s){return s.name;});
       G.phase="message";
       G.message={title:"Nog altijd gelijk",
-        sub:"Nog een extra vraag voor "+G.tied.join(" en ")+"."};
+        sub:"Extra vraag voor "+G.tied.join(" en ")+"."};
       renderGame();broadcastState();
       speakGame("Nog altijd gelijk. Nog een extra vraag.","presenter",
         function(){startTiebreak();});
@@ -1633,12 +1616,11 @@ function eliminate(name){
   var remaining=alivePlayers().length;
   G.message={
     title:name+" valt af",
-    sub:"Met "+(p?p.scoreRound:0)+" punten in deze ronde. "+
-      (remaining>2?("Nog "+remaining+" spelers over.")
-        :"De 2 finalisten zijn bekend!")
+    sub:(p?p.scoreRound:0)+" punten. "+
+      (remaining>2?("Nog "+remaining+" spelers over."):"De 2 finalisten zijn bekend!")
   };
   renderGame();broadcastState();
-  speakGame(name+" valt af met "+(p?p.scoreRound:0)+" punten. "+
+  speakGame(name+" valt af. "+
     (remaining>2?("Nog "+remaining+" spelers over."):"De twee finalisten zijn bekend!"),
     "presenter",function(){
       if(alivePlayers().length<=2)startDuel();
@@ -1650,9 +1632,9 @@ function duelResult(){
   if(a.scoreRound===b.scoreRound){
     G.phase="message";
     G.message={title:"Gelijke stand in de finaleronde",
-      sub:"Allebei "+a.scoreRound+" punten. Nog één vraag beslist wie de finale speelt."};
+      sub:"Allebei "+a.scoreRound+" punten. Nog één vraag."};
     renderGame();broadcastState();
-    speakGame("Gelijke stand. Nog één vraag beslist wie de finale speelt.",
+    speakGame("Gelijke stand. Nog één vraag.",
       "presenter",function(){nextQuestion();});
     return;
   }
@@ -1681,8 +1663,8 @@ function startFinaleChoice(){
   G.finaleQuestion=null;G.finaleAnswers=[];
   G.phase="finale-choice";
   renderGame();broadcastState();
-  speakGame(G.duelWinner+" wint de finaleronde en speelt de echte finale. "+
-    "Kies een categorie: "+G.finaleChoices.map(function(q){return q.categorie;}).join(", ")+".",
+  speakGame(G.duelWinner+" speelt de finale. Kies een categorie: "+
+    G.finaleChoices.map(function(q){return q.categorie;}).join(", ")+".",
     "presenter",function(){
       if(isVirtualPlayer(G.duelWinner))
         schedule(1600,function(){
@@ -1699,8 +1681,7 @@ function chooseFinaleCategory(idx){
   G.phase="finale-intro";
   renderGame();broadcastState();
   speakGame("Categorie: "+q.categorie+". "+q.vraag+
-    " Je hebt 90 seconden en mag drie antwoorden geven. "+
-    "Eén pointless antwoord, of een score onder de tien, en de finale is geslaagd.",
+    " 90 seconden, drie antwoorden. Nul of onder tien is geslaagd.",
     "question",function(){openFinaleInput();});
 }
 function openFinaleInput(){
@@ -1736,7 +1717,7 @@ function finishFinaleInput(){
   G.phase="finale-reveal";
   G.reveal={queue:[0,1,2],idx:-1,stage:"waiting",current:100,target:100,lastTick:100};
   renderGame();broadcastState();
-  speakGame("De antwoorden zijn binnen. We tellen af.","presenter",function(){
+  speakGame("Antwoorden binnen. We tellen af.","presenter",function(){
     finaleRevealNext();
   });
 }
@@ -1754,7 +1735,7 @@ function finaleRevealNext(){
     G.juryName=juryFor(G.duelWinner);
     judgeSentSerial=-1;
     renderGame();broadcastState();
-    speakGame("Dit antwoord staat niet in de lijst. De jury beslist.","presenter",null);
+    speakGame("Antwoord buiten de lijst. De jury beslist.","presenter",null);
     return;
   }
   startFinaleCountdown();
@@ -1793,12 +1774,12 @@ function finaleResult(){
   if(G.finaleSuccess){
     sndFanfare();confettiBurst(true);
     speakGame(lowest===0
-      ? "Pointless! "+G.winner+" wint Pointless met een pointless antwoord in de finale!"
-      : "Geslaagd! Met "+lowest+" punten wint "+G.winner+" de finale van Pointless!",
+      ? "Pointless! "+G.winner+" wint!"
+      : "Geslaagd! "+G.winner+" wint met "+lowest+" punten!",
       "presenter",null);
   }else{
-    speakGame("Helaas, het laagste antwoord was "+lowest+
-      " punten. "+G.winner+" wint het spel, maar de finale is niet geslaagd.",
+    speakGame("Laagste antwoord: "+lowest+" punten. "+G.winner+
+      " wint, maar de finale is niet geslaagd.",
       "presenter",null);
   }
 }
@@ -2031,7 +2012,7 @@ function verdictHTML(a){
   if(a.verdict==="empty")return '<div class="verdict bad">Geen antwoord — 100 punten</div>';
   if(a.score===0)return '<div class="verdict gold">POINTLESS! 0 punten</div>';
   if(a.score===100)return '<div class="verdict bad">Fout antwoord — 100 punten</div>';
-  if(a.verdict==="jury-good")return '<div class="verdict good">Juist, stond niet in de lijst — '+a.score+' punten</div>';
+  if(a.verdict==="jury-good")return '<div class="verdict good">Juist (buiten lijst) — '+a.score+' punten</div>';
   return '<div class="verdict good">'+a.score+' punten</div>';
 }
 function juryButtonsHTML(finale){
@@ -2064,7 +2045,7 @@ function stageMainHTML(){
       questionMediaHTML(q)+
       '<p class="question">'+esc(q.vraag)+"</p>";
     if(G.phase==="question-intro"){
-      html+='<p class="sub-message">Luister naar de vraag… daarna heb je 45 seconden.</p>';
+      html+='<p class="sub-message">Luister… daarna 45 seconden.</p>';
     }else{
       html+=cardsHTML();
       var tvNames=tvInputNames();
@@ -2076,9 +2057,9 @@ function stageMainHTML(){
             'placeholder="Antwoord van '+esc(name)+'" '+
             (a&&a.locked?'value="••••••" disabled':"")+" /></label>";
         }).join("")+
-        '<button type="button" class="btn ice" id="tvSubmitBtn">Antwoorden op dit scherm vastleggen</button></div>';
+        '<button type="button" class="btn ice" id="tvSubmitBtn">Antwoorden vastleggen</button></div>';
       }else{
-        html+='<p class="sub-message">Voer je antwoord in op je telefoon. Hoe origineler, hoe lager je score.</p>';
+        html+='<p class="sub-message">Voer je antwoord in op je telefoon.</p>';
       }
     }
     return html;
@@ -2091,11 +2072,9 @@ function stageMainHTML(){
       '<p class="sub-message">'+esc(q.vraag)+"</p>";
     if(r&&r.stage==="jury"){
       html2+='<div class="reveal-wrap">'+columnHTML()+
-        '<div class="reveal-info"><div class="who">'+esc(name)+
-        " gaf een antwoord dat niet in de lijst staat</div>"+
+        '<div class="reveal-info"><div class="who">'+esc(name)+" — antwoord buiten de lijst</div>"+
         '<div class="what">'+esc(a?a.text:"")+"</div>"+
-        '<div class="verdict">Jury'+(G.juryName?" ("+esc(G.juryName)+")":"")+
-        " beslist: is dit juist?</div>"+
+        '<div class="verdict">Jury'+(G.juryName?" ("+esc(G.juryName)+")":"")+": juist?</div>"+
         juryButtonsHTML(false)+"</div></div>";
     }else if(name){
       html2+='<div class="reveal-wrap">'+columnHTML()+
@@ -2110,8 +2089,7 @@ function stageMainHTML(){
   if(G.phase==="finale-choice"){
     return '<div class="round-name">Finale</div>'+
       '<p class="big-message gold">'+esc(G.duelWinner)+" speelt de finale!</p>"+
-      '<p class="sub-message">Kies een categorie. Daarna: 90 seconden, 3 antwoorden. '+
-      "Eén pointless antwoord of een score onder de 10 is genoeg.</p>"+
+      '<p class="sub-message">Kies een categorie: 90 seconden, 3 antwoorden, 0 of onder 10 wint.</p>'+
       '<div class="cat-grid">'+G.finaleChoices.map(function(c,i){
         return '<button type="button" class="cat-btn" data-finale-cat="'+i+'">'+
           esc(c.categorie)+"</button>";
@@ -2123,12 +2101,11 @@ function stageMainHTML(){
       questionMediaHTML(fq)+
       '<p class="question">'+esc(fq.vraag)+"</p>";
     if(G.phase==="finale-intro"){
-      html3+='<p class="sub-message">Luister naar de vraag… daarna 90 seconden voor 3 antwoorden.</p>';
+      html3+='<p class="sub-message">Luister… daarna 90 seconden voor 3 antwoorden.</p>';
     }else if(isVirtualPlayer(G.duelWinner)){
       html3+='<p class="sub-message">'+esc(G.duelWinner)+" denkt na over 3 antwoorden…</p>";
     }else if(hostClaims[G.duelWinner]){
-      html3+='<p class="sub-message">'+esc(G.duelWinner)+
-        " voert 3 antwoorden in op de telefoon.</p>";
+      html3+='<p class="sub-message">'+esc(G.duelWinner)+" voert 3 antwoorden in.</p>";
     }else{
       html3+='<div class="tv-inputs">'+[0,1,2].map(function(i){
         return "<label><span>Antwoord "+(i+1)+'</span>'+
@@ -2146,11 +2123,9 @@ function stageMainHTML(){
       '<p class="sub-message">'+esc(G.finaleQuestion.vraag)+"</p>";
     if(fr&&fr.stage==="jury"){
       html4+='<div class="reveal-wrap">'+columnHTML()+
-        '<div class="reveal-info"><div class="who">Antwoord '+(fr.idx+1)+
-        " staat niet in de lijst</div>"+
+        '<div class="reveal-info"><div class="who">Antwoord '+(fr.idx+1)+" — buiten de lijst</div>"+
         '<div class="what">'+esc(fa?fa.text:"")+"</div>"+
-        '<div class="verdict">Jury'+(G.juryName?" ("+esc(G.juryName)+")":"")+
-        " beslist: is dit juist?</div>"+
+        '<div class="verdict">Jury'+(G.juryName?" ("+esc(G.juryName)+")":"")+": juist?</div>"+
         juryButtonsHTML(true)+"</div></div>";
     }else if(fa){
       html4+='<div class="reveal-wrap">'+columnHTML()+
@@ -2177,9 +2152,9 @@ function stageMainHTML(){
       '<p class="big-message gold">'+esc(G.winner)+" wint!</p>"+
       '<p class="sub-message">'+(G.finaleSuccess
         ? (lowest===0
-            ? "Met een pointless antwoord in de finale. Perfect gespeeld!"
-            : "De finale is geslaagd met "+lowest+" punten als laagste antwoord.")
-        : "Het laagste finaleantwoord was "+lowest+" punten, dus de finale is net niet geslaagd.")+
+            ? "Pointless in de finale!"
+            : "Finale geslaagd: laagste antwoord "+lowest+" punten.")
+        : "Finale niet geslaagd: laagste antwoord "+lowest+" punten.")+
       "</p>"+
       '<div class="cards">'+G.players.slice().sort(function(a,b){
           return a.scoreTotal-b.scoreTotal;
@@ -2198,8 +2173,7 @@ function cardsOrStrip(){
 function pauseOverlayHTML(){
   return '<div class="pause-overlay"><div class="pause-card">'+
     '<div class="big-message">Pauze</div>'+
-    '<p class="sub-message">Even ademhalen. Scan de QR-code om opnieuw '+
-    "verbinding te maken met je telefoon.</p>"+
+    '<p class="sub-message">Scan de QR-code om opnieuw te verbinden.</p>'+
     (hostCode?'<p class="qr-label" style="margin:0 auto">Spelcode <strong>'+esc(hostCode)+"</strong></p>":"")+
     '<div class="qr-frame mini-qr" id="pauseQr"></div>'+
     '<p class="qr-label" style="margin:6px auto 14px">sdelr85.github.io/quiz-time/pointless</p>'+
@@ -2464,8 +2438,8 @@ function makeRoomCode(){
 function createRoom(){
   if(hostPeer||hostCreating)return;
   if(!mpAvailable()){
-    $("roomStatus").textContent="Verbinden met telefoons lukt niet in deze browser. "+
-      "Controleer je internetverbinding en herlaad de pagina; zonder telefoons kan je op dit scherm spelen.";
+    $("roomStatus").textContent="Telefoons verbinden lukt niet in deze browser. "+
+      "Controleer internet en herlaad, of speel op dit scherm.";
     return;
   }
   hostCode=makeRoomCode();
@@ -2505,8 +2479,7 @@ function createRoom(){
     });
     client.on("error",function(){
       if(hostPeer!==client||hostEverConnected)return;
-      $("roomStatus").textContent="Verbinden met de verbindingsdienst lukt nog niet. "+
-        "Controleer de internetverbinding van dit scherm; we blijven het automatisch proberen.";
+      $("roomStatus").textContent="Verbinden lukt nog niet — we blijven proberen. Controleer internet.";
     });
     if(hostSweepTimer)clearInterval(hostSweepTimer);
     hostSweepTick=0;
@@ -2514,8 +2487,8 @@ function createRoom(){
   }).catch(function(){
     if(token!==hostRoomToken)return;
     hostCreating=false;hostCode="";updateLobbyUI();
-    $("roomStatus").textContent="Een beveiligde spelkamer maken lukte niet in deze browser. "+
-      "Herlaad de pagina en probeer opnieuw; zonder telefoons kan je op dit scherm spelen.";
+    $("roomStatus").textContent="Spelkamer maken lukte niet. Herlaad en probeer opnieuw, "+
+      "of speel op dit scherm.";
   });
 }
 function hostSweep(){
@@ -2681,8 +2654,8 @@ function updateJoinQr(){
   drawQrInto($("joinQr"),text);
   var label=$("joinQrText");
   if(label)label.innerHTML=hostCode
-    ?'Scan om mee te spelen — spelcode <strong>'+esc(hostCode)+'</strong> zit al in de link<br /><span class="qr-url">sdelr85.github.io/quiz-time/pointless</span>'
-    :'Scan met je telefoon om mee te spelen<br /><span class="qr-url">sdelr85.github.io/quiz-time/pointless</span>';
+    ?'Scan om mee te spelen · code <strong>'+esc(hostCode)+'</strong><br /><span class="qr-url">sdelr85.github.io/quiz-time/pointless</span>'
+    :'Scan om mee te spelen<br /><span class="qr-url">sdelr85.github.io/quiz-time/pointless</span>';
 }
 function updateLobbyUI(){
   updateJoinQr();
@@ -2694,20 +2667,20 @@ function updateLobbyUI(){
   var realRoster=roster.filter(function(n){return !isRosterVirtual(n);});
   var claimed=realRoster.filter(function(n){return hostClaims[n];});
   if(hostRoomOpen&&hostConnected){
-    $("roomStatus").textContent="Spelkamer open. Spelers scannen de QR-code of surfen naar deze pagina, kiezen \u201CIk speel mee\u201D en vullen de code in. De telefoon hoeft niet op hetzelfde wifi-netwerk te zitten.";
+    $("roomStatus").textContent="Spelkamer open. Laat spelers de QR-code scannen of de code invullen.";
     $("lobbyCount").innerHTML="<strong style='color:var(--ink)'>"+claimed.length+" van "+
       realRoster.length+" echte spelers verbonden</strong>"+
       (hostAdminName?" · beheerder: <strong style='color:var(--gold)'>"+esc(hostAdminName)+"</strong>"
-        :" · nog geen beheerder: één echte speler tikt op zijn telefoon \u201CIk ben beheerder\u201D");
+        :" · nog geen beheerder");
   }else if(hostRoomOpen){
-    $("roomStatus").textContent="Verbinding met de verbindingsdienst onderbroken; opnieuw verbinden… Laat dit tabblad open staan: zodra de verbinding terug is, verbinden de telefoons vanzelf opnieuw met dezelfde code.";
+    $("roomStatus").textContent="Verbinding weggevallen — opnieuw verbinden… Laat dit tabblad open.";
     $("lobbyCount").innerHTML="<strong style='color:var(--ink)'>"+claimed.length+" van "+
       realRoster.length+" echte spelers verbonden</strong>";
   }else if(hostPeer||hostCreating){
     $("roomStatus").textContent="Spelkamer wordt gemaakt…";
     $("lobbyCount").textContent="";
   }else{
-    $("roomStatus").textContent="Nog geen spelkamer. Maak er een zodra de spelersnamen hierboven kloppen.";
+    $("roomStatus").textContent="Nog geen spelkamer.";
     $("lobbyCount").textContent="";
   }
   var skills=rosterSkills();
@@ -2728,28 +2701,27 @@ function updateStartBar(){
   if(!info||!btn)return;
   var problems=configProblems();
   if(problems.length){
-    info.innerHTML="<strong>Nog niet klaar.</strong> "+esc(problems[0]);
+    info.innerHTML="<strong>Nog niet klaar:</strong> "+esc(problems[0]);
     btn.disabled=true;return;
   }
   if(!loadedQuiz){
-    info.innerHTML="<strong>Nog geen vragen.</strong> Laad vragen.json of de voorbeeldquiz hierboven.";
+    info.innerHTML="<strong>Nog geen vragen.</strong> Laad eerst vragen hierboven.";
     btn.disabled=true;return;
   }
   var real=playerNames().filter(function(n,i){return !isVirtualIndex(i);});
   var missing=real.filter(function(n){return !hostClaims[n];});
-  var base="<strong>✓ Vragen ingeladen</strong> ("+esc(quizSource)+") · "+
-    config.players+" spelers · "+loadedQuiz.vragen.length+
-    " vragen · "+loadedQuiz.finale.length+" finalecategorieën";
+  var base="<strong>✓ Vragen ingeladen</strong> · "+config.players+" spelers · "+
+    loadedQuiz.vragen.length+" vragen";
   if(hostRoomOpen&&missing.length){
     info.innerHTML=base+"<br />Nog niet verbonden: "+esc(missing.join(", "))+
-      (startWarned?" — tik nog eens op Start om toch te beginnen.":"");
+      (startWarned?" — tik opnieuw Start om toch te beginnen.":"");
   }else if(hostRoomOpen&&!hostAdminName){
-    info.innerHTML=base+"<br />Nog geen beheerder aangeduid op een telefoon."+
-      (startWarned?" Tik nog eens op Start om toch te beginnen.":"");
+    info.innerHTML=base+"<br />Nog geen beheerder."+
+      (startWarned?" Tik opnieuw Start om toch te beginnen.":"");
   }else if(!hostRoomOpen){
-    info.innerHTML=base+"<br />Zonder spelkamer speel je op dit scherm (antwoorden invoeren en jury kan hier ook).";
+    info.innerHTML=base+"<br />Zonder spelkamer: spelen op dit scherm.";
   }else{
-    info.innerHTML=base+"<br />Iedereen verbonden. Klaar om te spelen.";
+    info.innerHTML=base+"<br />Iedereen verbonden — klaar.";
   }
   btn.disabled=false;
 }
@@ -2777,8 +2749,8 @@ function handleHostData(peerId,msg){
     }else{
       sendTo(conn,{type:"claim-result",ok:false,name:name,
         reason:isRosterVirtual(name)
-          ?"Dat is een virtuele speler; die speelt zelf en heeft geen telefoon. Kies je eigen naam."
-          :"Die naam is nog verbonden op een ander toestel of tabblad. Ben jij dat zelf, sluit dat tabblad dan eerst, wacht een halve minuut en tik je naam opnieuw aan. Kies anders je eigen naam."});
+          ?"Virtuele speler — kies je eigen naam."
+          :"Al verbonden op een ander toestel. Sluit dat tabblad, wacht 30 seconden en probeer opnieuw, of kies je eigen naam."});
       sendTo(conn,{type:"state",state:publicState()});
     }
   }
@@ -2840,9 +2812,9 @@ function playerSend(msg){
 }
 function joinRoom(code){
   code=String(code||"").trim().toUpperCase();
-  if(code.length<4){playerError="Vul de spelcode in die op het tv-scherm staat.";renderPhone();return;}
+  if(code.length<4){playerError="Vul de spelcode van het tv-scherm in.";renderPhone();return;}
   if(!mpAvailable()){
-    playerError="Verbinden lukt niet in deze browser. Controleer je internetverbinding en herlaad de pagina.";
+    playerError="Verbinden lukt niet. Controleer internet en herlaad.";
     renderPhone();return;
   }
   leaveRoom(true);
@@ -2861,8 +2833,7 @@ function joinRoom(code){
     var stateTimer=setTimeout(function(){
       if(token!==playerToken||playerGotState)return;
       playerConnecting=false;
-      playerError="Geen spelkamer gevonden met code "+code+". Controleer de code op het tv-scherm; "+
-        "klopt die, dan is de verbinding met de verbindingsdienst misschien weggevallen — probeer opnieuw.";
+      playerError="Geen spelkamer met code "+code+". Controleer de code en probeer opnieuw.";
       renderPhone();
     },12000);
     client.on("connect",function(){
@@ -2873,8 +2844,7 @@ function joinRoom(code){
       playerPingTimer=setInterval(function(){
         playerSend({type:"ping"});
         if(playerGotState&&Date.now()-playerLastHostSeen>30000){
-          playerError="De verbinding met het tv-scherm is weggevallen. Laat dit scherm open staan; "+
-            "zodra de verbinding terug is, zit je vanzelf weer in het spel.";
+          playerError="Verbinding weggevallen. Laat dit scherm open; herverbinden gebeurt vanzelf.";
           renderPhone();
         }
       },4000);
@@ -2891,7 +2861,7 @@ function joinRoom(code){
         playerLastHostSeen=Date.now();
         if(msg.type==="host-alive")return;
         if(msg.type==="room-closed"){
-          playerError="De spelkamer is gesloten door het tv-scherm.";
+          playerError="Spelkamer gesloten.";
           playerState=null;playerName="";
           renderPhone();return;
         }
@@ -2907,7 +2877,7 @@ function joinRoom(code){
         }
         else if(msg.type==="claim-result"){
           if(msg.ok){playerName=msg.name;playerClaimError="";}
-          else playerClaimError=msg.reason||"Die naam kon niet gekozen worden.";
+          else playerClaimError=msg.reason||"Naam kiezen lukte niet.";
           renderPhone();
         }
         else if(msg.type==="referee-answer"){
@@ -2918,13 +2888,13 @@ function joinRoom(code){
     client.on("error",function(){
       if(playerPeer!==client||playerGotState)return;
       playerConnecting=false;
-      playerError="Verbinden met de verbindingsdienst lukt niet. Controleer je internetverbinding en probeer opnieuw.";
+      playerError="Verbinden lukt niet. Controleer internet en probeer opnieuw.";
       renderPhone();
     });
   }).catch(function(){
     if(token!==playerToken)return;
     playerConnecting=false;
-    playerError="Een beveiligde verbinding maken lukte niet in deze browser. Herlaad de pagina en probeer opnieuw.";
+    playerError="Verbinden lukte niet. Herlaad en probeer opnieuw.";
     renderPhone();
   });
 }
@@ -2993,7 +2963,7 @@ function renderPhone(){
   var html="";
   if(!playerPeer&&!playerConnecting&&!st){
     html="<h2>Meespelen</h2>"+
-      '<p class="phone-sub">Vul de spelcode in die op het tv-scherm staat, of scan de QR-code.</p>'+
+      '<p class="phone-sub">Vul de spelcode van het tv-scherm in, of scan de QR-code.</p>'+
       (playerError?'<p class="problem">'+esc(playerError)+"</p>":"")+
       '<label class="field">Spelcode'+
       '<input type="text" id="joinCode" class="code-input" maxlength="8" '+
@@ -3001,11 +2971,11 @@ function renderPhone(){
       '<button type="button" class="btn primary big" id="joinBtn" style="width:100%">Verbinden</button>';
   }else if(playerConnecting&&!st){
     html="<h2>Verbinden…</h2>"+
-      '<p class="phone-sub">We zoeken de spelkamer met code <strong>'+esc(playerCode)+"</strong>.</p>"+
+      '<p class="phone-sub">Spelkamer <strong>'+esc(playerCode)+"</strong> zoeken…</p>"+
       (playerError?'<p class="problem">'+esc(playerError)+"</p>":"");
   }else if(st&&!playerName){
     html="<h2>Wie ben je?</h2>"+
-      '<p class="phone-sub">Tik je naam aan. Virtuele spelers spelen zelf en hebben geen telefoon.</p>'+
+      '<p class="phone-sub">Tik je naam aan.</p>'+
       (playerClaimError?'<p class="problem">'+esc(playerClaimError)+"</p>":"")+
       '<div class="name-grid">'+st.roster.map(function(name){
         var virtual=st.virtuals.indexOf(name)>=0;
@@ -3013,22 +2983,21 @@ function renderPhone(){
         return '<button type="button" class="name-btn" data-claim="'+esc(name)+'"'+
           (virtual||taken?" disabled":"")+">"+esc(name)+
           "<small>"+(virtual?"virtuele speler · "+esc(st.skills[name]||"gemiddeld")
-            :taken?"al verbonden op een ander toestel"
-            :st.adminName===name?"beheerder":"tik om mee te spelen")+"</small></button>";
+            :taken?"al verbonden"
+            :st.adminName===name?"beheerder":"meespelen")+"</small></button>";
       }).join("")+"</div>"+
       '<button type="button" class="btn ghost" id="leaveBtn">Verbinding verbreken</button>';
   }else if(st&&playerName){
     var isAdmin=st.adminName===playerName;
     var isOut=st.eliminated&&st.eliminated.indexOf(playerName)>=0;
     html="<h2>"+esc(playerName)+"</h2>"+
-      '<p class="phone-sub">'+(isAdmin?"Je bent beheerder en speelt gewoon mee. ":"")+
+      '<p class="phone-sub">'+(isAdmin?"Beheerder · ":"")+
       (st.phase==="lobby"
-        ? (st.quizReady?"Vragen zijn ingeladen. Wachten tot het spel start…"
-            :"Wachten tot de vragen ingeladen zijn en het spel start…")
+        ? (st.quizReady?"Wachten op de start…":"Wachten op vragen en start…")
         : esc(st.roundLabel||""))+"</p>"+
       (playerError?'<p class="problem">'+esc(playerError)+"</p>":"")+
       (st.paused?'<div class="own-card"><div class="big">Pauze</div>'+
-        '<p class="phone-sub">Het spel gaat zo verder. Laat dit scherm open staan.</p></div>':"");
+        '<p class="phone-sub">Laat dit scherm open.</p></div>':"");
     if(st.phase==="lobby"){
       html+='<div class="btnrow">'+
         (isAdmin
@@ -3041,7 +3010,7 @@ function renderPhone(){
       var juryActive=st.juryName===playerName&&refereeData&&
         ((st.phase==="reveal")||(st.phase==="finale-reveal"));
       if(juryActive){
-        html+='<div class="own-card"><div class="phone-sub">Jury — dit antwoord staat niet in de lijst</div>'+
+        html+='<div class="own-card"><div class="phone-sub">Jury — antwoord buiten de lijst</div>'+
           "<p>"+esc(refereeData.question)+"</p>"+
           '<div class="big">'+esc(refereeData.forName)+": "+esc(refereeData.answer)+"</div>"+
           '<div class="judge-row">'+
@@ -3060,13 +3029,13 @@ function renderPhone(){
           '<div class="phone-timer" id="phoneTimer"></div>';
         if(!mine){
           html+='<p class="phone-sub">'+(isOut
-            ? "Je bent afgevallen, maar je blijft jury als dat nodig is."
+            ? "Je bent afgevallen; je blijft jury."
             : "Deze vraag is voor "+esc((st.participants||[]).join(" en "))+".")+"</p>";
         }else if(submitted){
-          html+='<p class="result-good">✓ Antwoord ingevoerd. Wachten op de onthulling…</p>'+
+          html+='<p class="result-good">✓ Ingevoerd. Wachten op onthulling…</p>'+
             '<button type="button" class="btn ghost" id="unlockBtn">Toch wijzigen</button>';
         }else{
-          html+='<label class="field">Jouw antwoord — hoe origineler, hoe lager je score'+
+          html+='<label class="field">Jouw antwoord'+
             '<input type="text" id="answerInput" data-keep="1" class="answer-input" '+
             'maxlength="80" autocomplete="off" placeholder="Typ je antwoord" /></label>'+
             '<button type="button" class="btn primary big" id="answerBtn" style="width:100%">Antwoord vastleggen</button>';
@@ -3075,7 +3044,7 @@ function renderPhone(){
       }else if(st.phase==="question-intro"){
         html+='<div class="own-card"><div class="phone-sub">'+esc(st.category||"")+"</div>"+
           '<div class="big">'+esc(st.question||"")+"</div>"+
-          '<p class="phone-sub">Luister naar de vraag op tv…</p></div>';
+          '<p class="phone-sub">Luister naar de vraag…</p></div>';
       }else if(st.phase==="reveal"){
         var rv=st.reveal;
         html+='<div class="own-card"><div class="phone-sub">Onthulling</div>'+
@@ -3086,9 +3055,9 @@ function renderPhone(){
                 ? '<p class="'+(rv.score===100?"result-bad":"result-good")+'">'+
                   (rv.score===0?"POINTLESS! 0 punten":rv.score+" punten")+"</p>"
                 : rv.stage==="jury"
-                  ? '<p class="phone-sub">Staat niet in de lijst — de jury beslist.</p>'
-                  : '<p class="phone-sub">De kolom op tv telt af…</p>')
-            : '<p class="phone-sub">De antwoorden worden onthuld op tv.</p>')+
+                  ? '<p class="phone-sub">Buiten de lijst — jury beslist.</p>'
+                  : '<p class="phone-sub">Kolom telt af…</p>')
+            : '<p class="phone-sub">Onthulling op tv…</p>')+
           "</div>";
       }else if(st.phase==="finale-choice"){
         if(st.duelWinner===playerName){
@@ -3100,7 +3069,7 @@ function renderPhone(){
             }).join("")+"</div></div>";
         }else{
           html+='<div class="own-card"><div class="big">'+esc(st.duelWinner||"")+
-            ' speelt de finale</div><p class="phone-sub">Hij of zij kiest nu een categorie.</p></div>';
+            ' speelt de finale</div><p class="phone-sub">Kiest een categorie…</p></div>';
         }
       }else if(st.phase==="finale-intro"||st.phase==="finale-input"){
         if(st.duelWinner===playerName&&st.phase==="finale-input"){
@@ -3116,15 +3085,15 @@ function renderPhone(){
         }else{
           html+='<div class="own-card"><div class="phone-sub">Finale · '+esc(st.finaleCategory||"")+"</div>"+
             '<div class="big">'+esc(st.finaleQuestion||"")+"</div>"+
-            '<p class="phone-sub">'+esc(st.duelWinner||"")+" geeft 3 antwoorden.</p></div>";
+            '<p class="phone-sub">'+esc(st.duelWinner||"")+" geeft 3 antwoorden…</p></div>";
         }
       }else if(st.phase==="finale-reveal"){
-        html+='<div class="own-card"><div class="big">De finale telt af op tv…</div></div>';
+        html+='<div class="own-card"><div class="big">Finale telt af op tv…</div></div>';
       }else if(st.phase==="game-end"){
         html+='<div class="own-card"><div class="big">'+esc(st.winner||"")+" wint!</div>"+
           '<p class="phone-sub">'+(st.finaleSuccess
-            ? "En de finale is geslaagd!"
-            : "De finale was net niet geslaagd.")+"</p></div>";
+            ? "Finale geslaagd!"
+            : "Finale niet geslaagd.")+"</p></div>";
       }else if(st.message){
         html+='<div class="own-card"><div class="big">'+esc(st.message.title)+"</div>"+
           '<p class="phone-sub">'+esc(st.message.sub)+"</p></div>";
@@ -3282,7 +3251,7 @@ function init(){
     var file=this.files&&this.files[0];if(!file)return;
     file.text().then(function(text){processQuizText(text,file.name);})
       .catch(function(){
-        showFeedback({errors:["Dit bestand kon niet gelezen worden. Probeer het opnieuw."]},file.name);
+        showFeedback({errors:["Bestand kon niet gelezen worden. Probeer opnieuw."]},file.name);
       });
     this.value="";
   });
@@ -3297,7 +3266,7 @@ function init(){
     var file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
     if(file)file.text().then(function(text){processQuizText(text,file.name);})
       .catch(function(){
-        showFeedback({errors:["Dit bestand kon niet gelezen worden. Probeer het opnieuw."]},file.name);
+        showFeedback({errors:["Bestand kon niet gelezen worden. Probeer opnieuw."]},file.name);
       });
   });
   $("pasteToggle").addEventListener("click",function(){

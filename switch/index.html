@@ -66,6 +66,22 @@
   .intro h1 .swap{color:var(--teal);font-size:.62em;vertical-align:.28em;text-shadow:0 0 18px rgba(34,211,238,.9)}
   .intro h1 .accent{color:var(--gold)}
   .intro p{color:var(--muted);max-width:640px;margin:0 auto;font-size:1.06rem}
+  /* Spelregels in het kort: op elke spelpagina in dezelfde volgorde — titel,
+     abstract, rolknoppen, spelregels, spelers en thema's, vragen genereren,
+     telefoons verbinden, spelen. */
+  .rules{
+    max-width:820px;margin:22px auto 0;text-align:left;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 24px;box-shadow:0 18px 44px rgba(0,0,0,.4)
+  }
+  .rules h2{margin:0 0 10px;font-size:1.3rem;font-weight:700;color:var(--gold)}
+  .rules ul{margin:0;padding:0;list-style:none}
+  .rules li{position:relative;padding-left:20px;margin:6px 0;color:var(--muted)}
+  .rules li::before{content:"";position:absolute;left:0;top:.52em;width:9px;height:9px;
+    border-radius:2px;background:var(--gold);box-shadow:inset 0 -2px 0 rgba(0,0,0,.28)}
+  .rules strong{color:var(--ink)}
+  @media(max-width:640px){.rules{padding:16px 18px}}
   .steps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:26px 0 6px}
   .steps span{
     display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--line);
@@ -909,9 +925,7 @@
       </a>
     </div>
     <h1><span class="accent">Switch</span> <span class="swap" aria-hidden="true">&#8646;</span></h1>
-    <p>Het spel zonder punten: je plaats in de rij is je stand. Wie juist antwoordt schuift op,
-       wie fout zit zakt terug — en wie na elke ronde laatste staat, valt af.
-       Projecteer dit scherm op de tv en laat iedereen drukken met zijn eigen telefoon.</p>
+    <p>Druk als eerste, klim naar voren en duw je tegenstanders richting de afgrond. Wie blijft als laatste overeind?</p>
     <div class="mode-switch" role="group" aria-label="Kies je rol">
       <button type="button" class="mode-btn active" id="modeHostBtn" aria-pressed="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
@@ -922,21 +936,34 @@
         Ik speel mee (telefoon)
       </button>
     </div>
+    <section class="rules" aria-labelledby="h-spelregels">
+      <h2 id="h-spelregels">Spelregels in het kort</h2>
+      <ul>
+        <li><strong>2 tot 20 spelers, geen punten:</strong> je plaats in de rij is je stand.
+            Virtueel aanvullen kan tot 6 spelers (minstens 2 echt).</li>
+        <li><strong>Elke ronde een thema:</strong> raad eerst het anagram (+1 plaats),
+            daarna de vragen. Drukken mag tijdens het voorlezen; 5 seconden om te antwoorden.</li>
+        <li><strong>Schuiven:</strong> juist = plaatsen vooruit, fout = terug of blijven staan
+            (zie tabel bij stap 1). Na de laatste vraag valt de laatste af.</li>
+        <li><strong>Eindrondes:</strong> met 3 spelers duels tussen de plaatsen, met 2 een
+            duwduel op een ladder tot iemand eraf valt.</li>
+        <li><strong>Finale:</strong> de winnaar gaat in 60 seconden van plaats 5 naar 1.
+            Juist = 1 vooruit, fout of “pas” = terug naar 5.</li>
+      </ul>
+    </section>
     <div class="steps">
-      <span><b>1</b> Spelers &amp; regels</span>
+      <span><b>1</b> Spelers en thema's</span>
       <span><b>2</b> Vragen genereren</span>
       <span><b>3</b> Telefoons verbinden</span>
       <span><b>4</b> Spelen</span>
     </div>
   </header>
 
-  <!-- ============ 1. SPELERS & REGELS ============ -->
+  <!-- ============ 1. SPELERS EN THEMA'S ============ -->
   <section class="panel" aria-labelledby="h-spelers">
-    <h2 id="h-spelers">1 · Spelers &amp; regels</h2>
-    <p class="sub">Kies het aantal spelers (2 tot 20) en de startvolgorde. De rondes en de inzet worden automatisch
-       berekend: één afvaller per ronde, tot er één winnaar overblijft voor de finale.
-       Met 2 spelers speel je meteen het duwduel op de ladder, gevolgd door de finale.
-       Zijn jullie met minder dan 6, dan kan je aanvullen met virtuele spelers (zie hieronder).</p>
+    <h2 id="h-spelers">1 · Spelers en thema's</h2>
+    <p class="sub">Kies aantal en startvolgorde. Rondes en inzet worden automatisch berekend;
+       met 2 spelers start je meteen met het duwduel.</p>
 
     <div class="grid2">
       <div>
@@ -949,8 +976,8 @@
         </label>
 
         <label class="field">Namen in startvolgorde
-          <small>Plaats 1 staat vooraan (links), de laatste plaats is de gevarenzone. Gebruik de pijltjes om te wisselen, of loot de volgorde.
-          Per plaats kies je ook of het een echte speler is of een virtuele speler (zwak, gemiddeld of sterk).</small>
+          <small>Plaats 1 vooraan, laatste plaats = gevarenzone. Pijltjes om te wisselen;
+          kies per plaats echt of virtueel.</small>
         </label>
         <ol class="names" id="nameList"></ol>
         <div class="btnrow">
@@ -989,13 +1016,11 @@
               <input type="number" id="ageTo" value="70" min="4" max="99" inputmode="numeric" />
             </label>
           </div>
-          <small style="display:block;color:var(--faint);margin-top:6px">Bepaalt de moeilijkheid in de prompt: alleen volwassenen
-          (jongste 18+) geeft stevige pubquizvragen; met kinderen erbij wordt het niveau over de leeftijden gespreid.</small>
+          <small style="display:block;color:var(--faint);margin-top:6px">Bepaalt de moeilijkheid van de vragen.</small>
         </div>
         <label class="field">Thema-suggesties <span style="color:var(--faint);font-weight:400">(optioneel)</span>
           <input type="text" id="themaWensen" placeholder="bv. films, wielrennen, geschiedenis, natuur…" />
-          <small>Alleen inspiratie: het model kiest er een gelinkt subthema bij (films → Disney),
-          zodat het anagram een verrassing blijft. Leeg laten mag ook.</small>
+          <small>Inspiratie voor het model; het anagram blijft een verrassing. Leeg mag.</small>
         </label>
       </div>
     </div>
@@ -1014,8 +1039,7 @@
   <!-- ============ 2. VRAGEN ============ -->
   <section class="panel" aria-labelledby="h-vragen">
     <h2 id="h-vragen">2 · Vragen genereren</h2>
-    <p class="sub">Laat Gemini, ChatGPT of een ander model de vragen maken — zonder dat iemand ze vooraf ziet.
-       De prompt hieronder past zich automatisch aan je instellingen aan.</p>
+    <p class="sub">Laat een AI-model de vragen maken, zonder dat iemand ze vooraf ziet.</p>
     <label class="switch">
       <input type="checkbox" id="mediaToggle" checked />
       <span>Foto- en geluidsvragen</span>
@@ -1024,8 +1048,8 @@
     <div class="howto">
       <div><b>1</b><p><strong>Kopieer de prompt</strong> hieronder.</p></div>
       <div><b>2</b><p><strong>Plak hem</strong> in Gemini, ChatGPT of een ander AI-model.</p></div>
-      <div><b>3</b><p><strong>Download het JSON-bestand</strong> dat het model maakt. Lees de vragen niet!</p></div>
-      <div><b>4</b><p><strong>Laad het bestand hier op</strong> en start het spel.</p></div>
+      <div><b>3</b><p><strong>Download het JSON-bestand.</strong> Niet lezen!</p></div>
+      <div><b>4</b><p><strong>Laad het hier op</strong> en start.</p></div>
     </div>
 
     <label class="field" style="margin-top:20px">Prompt voor het AI-model
@@ -1041,7 +1065,7 @@
 
     <h3 style="margin:30px 0 12px">JSON opladen</h3>
     <div class="dropzone" id="dropzone">
-      <p style="margin:0 0 12px" id="dropzoneText"><strong>Sleep het JSON-bestand hierheen</strong><br />of kies het van je toestel — de vragen blijven verborgen tot ze in het spel verschijnen.</p>
+      <p style="margin:0 0 12px" id="dropzoneText"><strong>Sleep het JSON-bestand hierheen</strong><br />of kies het van je toestel.</p>
       <label class="btn" for="fileInput" id="pickFileBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
         <span id="pickFileLabel">Kies JSON-bestand</span>
@@ -1052,11 +1076,11 @@
     <details style="margin-top:18px">
       <summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Geen bestand? Plak de JSON hier</summary>
       <label class="field" style="margin-top:10px">JSON plakken
-        <textarea id="pasteJson" rows="5" class="masked" placeholder="Plak hier de volledige JSON. De tekst blijft verborgen zodat niemand de vragen ziet."></textarea>
+        <textarea id="pasteJson" rows="5" class="masked" placeholder="Plak hier de volledige JSON (blijft verborgen)."></textarea>
       </label>
       <label class="switch">
         <input type="checkbox" id="showPaste" />
-        <span>Toon geplakte tekst<small>Alleen aanzetten als je de vragen toch wil nakijken.</small></span>
+        <span>Toon geplakte tekst<small>Alleen als je wil nakijken.</small></span>
       </label>
       <div class="btnrow">
         <button type="button" class="btn" id="processPasteBtn">Verwerk geplakte JSON</button>
@@ -1070,7 +1094,7 @@
     <div class="btnrow" style="margin-top:22px">
       <button type="button" class="btn ghost" id="demoBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
-        Speel meteen met de ingebouwde voorbeeldvragen
+        Speel met voorbeeldvragen
       </button>
     </div>
     <p class="sub" id="demoNote" style="margin:10px 0 0"></p>
@@ -1079,14 +1103,12 @@
   <!-- ============ 3. TELEFOONS ============ -->
   <section class="panel" aria-labelledby="h-telefoons">
     <h2 id="h-telefoons">3 · Telefoons verbinden</h2>
-    <p class="sub">Maak een spelkamer en laat spelers de QR-code scannen: die brengt hen meteen naar
-       <strong>sdelr85.github.io/quiz-time/switch</strong> met de spelcode al ingevuld. Daarna tikken ze hun naam aan.
-       Iedereen ziet alleen zijn eigen drukknop (groen = eerst, rood = te laat); vraag en stand staan op dit tv-scherm.
-       Hetzelfde wifi-netwerk is niet nodig. Zonder telefoons druk je gewoon op de namen hier.</p>
+    <p class="sub">Maak een spelkamer en laat spelers de QR-code scannen en hun naam aantikken.
+       Zonder telefoons druk je op de namen op dit scherm.</p>
     <div class="room-box">
       <div class="room-code"><small>Spelcode</small><span id="roomCode">······</span></div>
       <div class="room-meta">
-        <p><span class="status-dot" id="roomDot"></span><span id="roomStatus">Nog geen spelkamer. Maak er een zodra de spelersnamen hierboven kloppen.</span></p>
+        <p><span class="status-dot" id="roomDot"></span><span id="roomStatus">Nog geen spelkamer.</span></p>
         <p id="lobbyCount"></p>
         <div class="btnrow" style="margin-top:10px">
           <button type="button" class="btn teal" id="roomBtn">Maak spelkamer</button>
@@ -1099,14 +1121,11 @@
     </div>
     <div class="save-box">
       <h3>Pauzeren en later verder spelen</h3>
-      <p><strong style="color:var(--ink)">Scherm blijft aan?</strong> Dan is er geen bewaarbestand nodig.
-         Pauzeer het spel op het tv-scherm (dat kan na elke ronde): de spelkamer blijft open met dezelfde
-         spelcode. Iedereen logt opnieuw in via de QR-code op het pauzescherm en bij de start van elke
-         nieuwe ronde — scan, tik je eigen naam aan, klaar. Wie al afgevallen was, blijft afgevallen.</p>
-      <p style="margin-top:8px"><strong style="color:var(--ink)">Tabblad sluiten?</strong> Download dan bij
-         het pauzeren het bewaarbestand en laad het hier later opnieuw in. Maak daarna een nieuwe spelkamer
-         en iedereen verbindt opnieuw met zijn naam. Het bewaarbestand bevat de vragen: deel het niet met
-         de spelers en open het niet zelf.</p>
+      <p><strong style="color:var(--ink)">Scherm blijft aan?</strong> Pauzeer na een ronde;
+         iedereen logt opnieuw in via de QR-code op het pauzescherm.</p>
+      <p style="margin-top:8px"><strong style="color:var(--ink)">Tabblad sluiten?</strong> Download bij
+         het pauzeren het bewaarbestand en laad het hier later opnieuw in.
+         Het bevat de vragen: niet delen of openen.</p>
       <div class="btnrow">
         <label class="btn" for="saveFileInput">Laad bewaarbestand</label>
         <input type="file" id="saveFileInput" accept=".json,application/json,text/plain" class="hidden" />
@@ -1114,19 +1133,16 @@
       <div class="feedback" id="saveFeedback" aria-live="polite"></div>
     </div>
     <div class="lobby-roster" id="lobbyRoster" aria-live="polite"></div>
-    <p class="sub" style="margin:16px 0 0"><strong style="color:var(--ink)">Beheerder:</strong> één echte speler kiest
-       “Ik ben beheerder” en krijgt naast zijn drukknop vaste knoppen: “Antwoord tonen” en “Juist” / “Fout”.
-       In de finale is hij scheidsrechter; speelt hij die zelf, dan neemt iemand anders het over.
-       Virtuele spelers verbinden niet met een telefoon: zij drukken en antwoorden vanzelf, en bij een duel
-       tussen een virtuele en een echte speler beoordeelt een echte speler die niet in dat duel zit.</p>
+    <p class="sub" style="margin:16px 0 0"><strong style="color:var(--ink)">Beheerder:</strong> één echte speler
+       tikt op zijn telefoon “Ik ben beheerder” en krijgt de knoppen “Antwoord tonen” en “Juist”/“Fout”.
+       In de finale is hij scheidsrechter, tenzij hij die zelf speelt.</p>
     <div class="btnrow" style="margin-top:18px">
       <button type="button" class="btn" id="testSoundBtn">Test stem + piep</button>
       <button type="button" class="btn" id="soundBtn2" aria-pressed="true">Geluid: aan</button>
     </div>
     <p class="cast-status" id="castStatus" aria-live="polite"></p>
-    <p class="sub" style="margin:10px 0 0">Laat dit tabblad open tijdens het spel. Telefoon weggevallen
-       of opnieuw inloggen na een pauze? Scan de QR-code op het pauzescherm of bij de start van de
-       volgende ronde en tik je eigen naam aan.</p>
+    <p class="sub" style="margin:10px 0 0">Laat dit tabblad open. Telefoon weggevallen?
+       Scan de QR-code en tik je naam opnieuw aan.</p>
   </section>
 
   <div class="startbar">
@@ -1151,8 +1167,7 @@
       </a>
     </div>
     <h1><span class="accent">Switch</span> <span class="swap" aria-hidden="true">&#8646;</span></h1>
-    <p>Je ziet straks alleen één grote knop met je eigen naam. Druk als eerste zodra je het
-       antwoord weet: je knop wordt groen als jij eerst was, rood als iemand anders je voor was.</p>
+    <p>Eén grote knop met je naam: druk als eerste. Groen = jij was eerst, rood = te laat.</p>
   </header>
   <div class="phone-card" id="phoneApp" aria-live="polite"></div>
   <div class="btnrow back-row" style="justify-content:center;margin-top:22px">
@@ -1338,18 +1353,12 @@ function roundTitle(r){
 }
 function ruleText(r){
   if(r.type==="duel3")
-    return "Themapuzzelwinnaar gaat naar plaats 1. Daarna de hele ronde duels, om en om per vraag: "+
-      "eerst plaats 1–2, dan plaats 2–3, dan weer plaats 1–2, enzovoort. "+
-      "Wisselen als de laagste juist heeft of de hoogste fout zit; anders blijft alles staan. "+
-      "Slechts 1 afvaller: wie na de laatste vraag op plaats 3 staat.";
+    return "Anagramwinnaar naar plaats 1. Daarna duels om en om (1–2, 2–3): "+
+      "wisselen als de laagste juist heeft of de hoogste fout zit. Laatste valt af.";
   if(r.type==="duel2")
-    return "Duwduel op een ladder van 8 vakken: de speler op plaats 1 start op vak 4, die op plaats 2 op vak 5. "+
-      "Het anagram geeft de winnaar de eerste duw. Daarna per vraag: wie juist antwoordt, schuift één vak "+
-      "richting tegenstander en duwt die mee één vak verder; wie fout antwoordt, wordt zelf één vak "+
-      "teruggeduwd (het paar schuift als geheel) en de andere speler krijgt geen tweede kans op die vraag. "+
-      "Doorspelen tot iemand links of rechts van de ladder valt — zonder vragenlimiet. Zijn de themavragen "+
-      "van deze ronde op, dan verschijnt er een melding en gaat het verder met algemeen thema, zoals in de "+
-      "finale; de app vult dan aan uit de finalevragen. Wie blijft staan, speelt de finale.";
+    return "Duwduel op een ladder van 8 vakken (start op vak 4 en 5). Anagramwinnaar duwt eerst. "+
+      "Juist = de ander 1 vak verder duwen, fout = zelf 1 vak terug, geen tweede kans. "+
+      "Doorspelen tot iemand valt; wie blijft staan, speelt de finale.";
   return "Juist antwoord: +"+r.up+" "+plural(r.up,"plaats","plaatsen")+". Fout antwoord: "+
     (r.down===0 ? "blijven staan." : "−"+r.down+" "+plural(r.down,"plaats","plaatsen")+".");
 }
@@ -1365,18 +1374,13 @@ function updateVirtualNote(warn){
   el.className="virtual-note"+((warn||err)?" warn":"");
   if(warn || err){ el.innerHTML="<strong>Let op:</strong> "+esc(warn||err); return; }
   if(!virtualCount()){
-    el.innerHTML="<strong>Virtuele spelers:</strong> zijn jullie met minder dan "+MAX_WITH_VIRTUAL+
-      ", zet dan een plaats op “Virtueel” om aan te vullen tot maximaal "+MAX_WITH_VIRTUAL+
-      " spelers. Er blijven altijd minstens "+MIN_REAL_PLAYERS+" echte spelers nodig.";
+    el.innerHTML="<strong>Virtuele spelers:</strong> zet een plaats op “Virtueel” om aan te vullen "+
+      "tot maximaal "+MAX_WITH_VIRTUAL+" spelers (minstens "+MIN_REAL_PLAYERS+" echt).";
     return;
   }
   el.innerHTML="<strong>"+realCount()+" echte + "+virtualCount()+" virtuele "+
-    plural(virtualCount(),"speler","spelers")+"</strong> (maximaal "+MAX_WITH_VIRTUAL+
-    " in totaal, minstens "+MIN_REAL_PLAYERS+" echt). Een virtuele speler drukt vanzelf na een "+
-    "reactietijd en zegt zijn antwoord hardop en op de tv; de beheerder toont daarna het juiste "+
-    "antwoord en beslist juist of fout — vooraf wordt niet verklapt of het klopt. "+
-    "Zwak, gemiddeld of sterk bepaalt hoe snel hij drukt en hoe vaak hij juist antwoordt. "+
-    "Virtuele spelers hebben geen telefoon nodig en kunnen geen beheerder of scheidsrechter zijn.";
+    plural(virtualCount(),"speler","spelers")+"</strong>. Virtuele spelers drukken en antwoorden "+
+    "vanzelf; de beheerder beoordeelt. Zwak/gemiddeld/sterk = snelheid en kans op juist.";
 }
 function renderNames(){
   var list=$("nameList"); list.innerHTML="";
@@ -1443,8 +1447,8 @@ function renderRules(){
   var rules=rulesFor(config.players), rounds=roundsCount();
   $("rulesSummary").innerHTML =
     "<strong style='color:var(--ink)'>"+config.players+" spelers \u00b7 "+rounds+" "+plural(rounds,"ronde","rondes")+
-    "</strong> \u00b7 per ronde eerst een anagram (juist: +1 plaats; bij Duel naar plaats 1, bij Duwen de eerste duw), "+
-    "daarna "+config.qPerRound+" vragen \u2014 bij Duwen zonder limiet, tot iemand valt.";
+    "</strong> \u00b7 eerst het anagram, daarna "+config.qPerRound+
+    " vragen per ronde (duwduel: tot iemand valt).";
   var body=$("rulesBody"); body.innerHTML="";
   rules.forEach(function(r,i){
     var playersLeft=config.players-i;
@@ -1465,18 +1469,13 @@ function renderRules(){
     body.appendChild(tr);
   });
   $("finaleNote").innerHTML =
-    "<b>Finale:</b> de winnaar moet in <b>"+config.finaleSeconds+" seconden</b> van <b>plaats 5 naar 1</b>. "+
-    "Juist is één plaats vooruit; fout of “pas” is terug naar 5. "+
-    (config.players===2
-      ? "De vragen zijn een mix van het rondethema en algemene thema's; "
-      : "De vragen zijn een mix van de rondethema's; ")+
-    "alleen de scheidsrechter ziet de antwoorden, op zijn telefoon. "+
-    "Een vraag die al gesteld is, komt nooit terug — niet in het duwduel en niet in de finale.";
+    "<b>Finale:</b> winnaar van <b>plaats 5 naar 1</b> in <b>"+config.finaleSeconds+" seconden</b>. "+
+    "Juist = 1 vooruit, fout of “pas” = terug naar 5. Alleen de scheidsrechter ziet de antwoorden.";
   $("demoNote").textContent = config.players===2
-    ? "Met 2 spelers speel je meteen het duwduel: de voorbeeldvragen geven één themaronde van 6 vragen (met een fotovraag en een liedjesfragment, internet nodig) en vullen daarna aan met algemeen thema tot iemand van de ladder valt, gevolgd door de finale."
+    ? "Voorbeeldvragen: één themaronde (foto + liedje, internet nodig), daarna algemeen thema tot iemand valt, dan de finale."
     : config.players<=7
-    ? "De voorbeeldvragen bevatten 6 thema's met 6 vragen per ronde, waaronder twee fotovragen en één liedjesfragment (internet nodig) — handig om het spel te testen of snel te spelen met maximaal 7 spelers."
-    : "De voorbeeldvragen werken tot 7 spelers. Voor "+config.players+" spelers genereer je vragen met de prompt hierboven.";
+    ? "Voorbeeldvragen: 6 thema's × 6 vragen, met foto's en een liedje (internet nodig). Maximaal 7 spelers."
+    : "Voorbeeldvragen werken tot 7 spelers; genereer voor "+config.players+" spelers vragen met de prompt.";
 }
 
 function buildPrompt(){
@@ -2102,7 +2101,7 @@ function resolveQuizMedia(quiz){
     if(hasAudio(q) && !q.geluidVerified) jobs.push(resolveLiedje(q));
   });
   if(!jobs.length){ updateMediaFeedback(); return; }
-  updateMediaFeedback("Foto's en liedjesfragmenten worden opgezocht via de zoekterm of url uit de JSON en meteen getest: elke foto moet echt laden en elk fragment echt afspeelbaar zijn…");
+  updateMediaFeedback("Foto's en fragmenten worden opgezocht en getest…");
   Promise.all(jobs).then(function(){
     if(token!==mediaResolveToken) return;
     updateMediaFeedback(); updateStartBar();
@@ -2168,7 +2167,7 @@ function playFragment(q,maxSec){
     setFragmentNote(q,"Fragment wordt opgezocht…",false);
     resolveLiedje(q).then(function(ok){
       if(ok && isCurrentMediaQuestion(q) && G.phase!=="answer") playFragment(q,maxSec);
-      else if(!ok) setFragmentNote(q,"Fragment kon niet gevonden worden via iTunes — controleer de internetverbinding en probeer opnieuw, of sla de vraag over.",false);
+      else if(!ok) setFragmentNote(q,"Fragment niet gevonden — controleer internet en probeer opnieuw, of sla over.",false);
     });
     return;
   }
@@ -2345,14 +2344,13 @@ function validateQuiz(data){
   });
   if(stripped.count)
     warnings.push("Foto- en geluidsvragen staan uit: bij "+stripped.count+" "+
-      plural(stripped.count,"vraag","vragen")+" is de foto of het fragment weggelaten. "+
-      "Zet de schakelaar in sectie 2 aan als je ze wel wil zien en horen.");
+      plural(stripped.count,"vraag","vragen")+" is de media weggelaten.");
   if(config.media){
     var mc={foto:0,geluid:0};
     cleanRounds.forEach(function(r){ r.vragen.forEach(function(q){
       if(hasFoto(q)) mc.foto++; if(hasAudio(q)) mc.geluid++; }); });
-    if(!mc.foto) warnings.push("Deze quiz bevat geen enkele fotovraag, terwijl foto- en geluidsvragen aan staan. Genereer opnieuw met de prompt hierboven als je foto's wil zien.");
-    if(!mc.geluid) warnings.push("Deze quiz bevat geen enkele geluidsvraag, terwijl foto- en geluidsvragen aan staan. Genereer opnieuw met de prompt hierboven als je liedjesfragmenten wil horen.");
+    if(!mc.foto) warnings.push("Geen fotovragen in deze quiz.");
+    if(!mc.geluid) warnings.push("Geen geluidsvragen in deze quiz.");
   }
   var seenQ={}, dupCount=0;
   cleanRounds.forEach(function(r){ r.vragen.forEach(function(q){
@@ -2360,13 +2358,11 @@ function validateQuiz(data){
   cleanFinale.forEach(function(q){
     var k=qKey(q); if(seenQ[k]) dupCount++; else seenQ[k]=true; });
   if(dupCount)
-    warnings.push("Deze quiz bevat "+dupCount+" dubbele "+plural(dupCount,"vraag","vragen")+
-      " (dezelfde vraag meer dan één keer, in rondes en/of finale). Dubbele vragen worden in het spel overgeslagen, "+
-      "zodat geen enkele vraag twee keer gesteld wordt; een ronde kan daardoor korter worden.");
+    warnings.push(dupCount+" dubbele "+plural(dupCount,"vraag","vragen")+
+      " worden in het spel overgeslagen.");
   if(cleanFinale.length<finaleNeededCount() && !quizQuietCounts)
-    warnings.push("Er zijn "+cleanFinale.length+" finalevragen; de prompt vraagt er minstens "+finaleNeededCount()+
-      " (seconden/2+20). Let op: gestelde vragen komen nooit terug, ook niet in het duwduel of de finale. "+
-      "Met te weinig finalevragen kan de voorraad opraken voor de finale beslist is; genereer er dan liever meer.");
+    warnings.push("Maar "+cleanFinale.length+" finalevragen (minstens "+finaleNeededCount()+
+      " gevraagd): ze kunnen opraken voor de finale beslist is.");
   if(errors.length) return {errors:errors,warnings:warnings,quiz:null};
   return {errors:[],warnings:warnings,quiz:{
     titel:String(data.titel||"Switch").trim()||"Switch",
@@ -2384,7 +2380,7 @@ function setDropzoneLoaded(sourceLabel){
   if(dz) dz.classList.add("loaded");
   var text=$("dropzoneText");
   if(text) text.innerHTML='<span class="dz-ok">✓ Ingeladen: '+esc(sourceLabel||"vragen")+"</span>"+
-    "<br />Sleep een ander JSON-bestand hierheen om te vervangen, of kies het van je toestel.";
+    "<br />Sleep een ander bestand hierheen om te vervangen.";
   var label=$("pickFileLabel");
   if(label) label.textContent="Kies een ander JSON-bestand";
 }
@@ -2392,7 +2388,7 @@ function resetDropzone(){
   var dz=$("dropzone");
   if(dz) dz.classList.remove("loaded");
   var text=$("dropzoneText");
-  if(text) text.innerHTML="<strong>Sleep het JSON-bestand hierheen</strong><br />of kies het van je toestel — de vragen blijven verborgen tot ze in het spel verschijnen.";
+  if(text) text.innerHTML="<strong>Sleep het JSON-bestand hierheen</strong><br />of kies het van je toestel.";
   var label=$("pickFileLabel");
   if(label) label.textContent="Kies JSON-bestand";
 }
@@ -2428,7 +2424,7 @@ function showFeedback(result, sourceLabel, opts){
       "<h3>Vragen ingeladen!</h3>"+
       "<p><strong>"+esc(sourceLabel||"Vragen")+"</strong> is ingelezen"+
       (quizLoadedAt?" om "+esc(quizLoadedAt):"")+
-      " — klaar voor "+config.players+" spelers. De vragen zelf blijven verborgen, ook voor de beheerder.</p>"+
+      " — klaar voor "+config.players+" spelers.</p>"+
       '<div class="counts">'+counts.map(function(c){return "<span>"+esc(c)+"</span>";}).join("")+"</div>"+
       ((mc.foto||mc.geluid)?'<p class="media-line" id="bannerMediaLine"></p>':"")+
       (result.warnings.length
@@ -2501,13 +2497,12 @@ function updateStartBar(){
   if(resumePending && G){
     btn.disabled=false;
     btn.lastChild.textContent=" Hervat het spel";
-    sum.innerHTML="<strong>Bewaard spel klaar om te hervatten:</strong> ronde "+(G.round+1)+" van "+
-      G.quiz.rondes.length+", nog "+G.order.length+" spelers in het spel"+
-      (G.eliminated.length?" ("+esc(G.eliminated.join(", "))+" al afgevallen en blijft afgevallen)":"")+
+    sum.innerHTML="<strong>Bewaard spel:</strong> ronde "+(G.round+1)+" van "+
+      G.quiz.rondes.length+", nog "+G.order.length+" spelers"+
+      (G.eliminated.length?" ("+esc(G.eliminated.join(", "))+" afgevallen)":"")+
       "."+(hostRoomOpen
-        ? "<br>Spelkamer <strong>"+esc(hostCode)+"</strong>: laat iedereen opnieuw verbinden en zijn naam kiezen, klik daarna op Hervat."
-        : "<br>Maak hierboven een nieuwe spelkamer, laat iedereen opnieuw verbinden en zijn naam kiezen, klik daarna op Hervat.")+
-      "<br>Laat dit tabblad open tijdens het spel.";
+        ? "<br>Spelkamer <strong>"+esc(hostCode)+"</strong>: iedereen opnieuw verbinden, dan Hervat."
+        : "<br>Maak een spelkamer, iedereen opnieuw verbinden, dan Hervat.");
   } else if(loadedQuiz){
     btn.lastChild.textContent=" Start het spel";
     btn.disabled=false;
@@ -2517,8 +2512,7 @@ function updateStartBar(){
       "."+mediaSummaryText(loadedQuiz)+
       (hostRoomOpen ? "<br>Spelkamer <strong>"+esc(hostCode)+"</strong>: "+playerNames().filter(function(n){ return !isVirtualName(n) && hostClaims[n]; }).length+" van "+
         realCount()+" echte spelers verbonden"+(virtualCount()?" ("+virtualCount()+" virtueel speelt vanzelf mee)":"")+(hostAdminName?", beheerder is "+esc(hostAdminName):", nog geen beheerder aangeduid")+"."
-        : "<br>Maak hierboven een spelkamer als iedereen met zijn telefoon wil drukken.")+
-      "<br>Laat dit tabblad open tijdens het spel.";
+        : "<br>Maak hierboven een spelkamer om met telefoons te drukken.");
   } else {
     btn.disabled=true;
     sum.innerHTML="<strong>Nog geen vragen geladen.</strong><br>Genereer ze met de prompt hierboven, of start met de voorbeeldvragen.";
@@ -3166,9 +3160,8 @@ function sendMirrorSoon(){
 function startCast(){
   if(isTvReceiver) return;
   if(!castSupported()){
-    setCastStatus("Deze browser biedt geen casten vanuit de pagina (Presentation API). "+
-      "Gebruik “Cast media to device” in Edge naar Mi Cast — de stem gaat nu mee als paginageluid — "+
-      "of een HDMI-kabel, of open de pagina in de browser van de tv.");
+    setCastStatus("Casten vanuit de pagina kan hier niet. Gebruik “Cast media to device” in Edge, "+
+      "een HDMI-kabel, of de browser van de tv.");
     return;
   }
   if(presentationConnected()){
@@ -3182,12 +3175,10 @@ function startCast(){
     presentationReq=new PresentationRequest([url]);
     if(navigator.presentation) navigator.presentation.defaultRequest=presentationReq;
   }catch(e){
-    setCastStatus("Casten vanuit de pagina lukt hier niet. Gebruik “Cast media to device” in Edge naar Mi Cast, "+
-      "een HDMI-kabel, of de browser van de tv.");
+    setCastStatus("Casten vanuit de pagina lukt hier niet. Gebruik Edge-casten, HDMI, of de tv-browser.");
     return;
   }
-  setCastStatus("Kies je tv… Staat Mi Cast er niet bij? Die heeft geen web-API en verschijnt hier dus niet; "+
-    "gebruik dan “Cast media to device” in Edge.");
+  setCastStatus("Kies je tv… Mi Cast verschijnt hier niet; gebruik daarvoor Edge-casten.");
   presentationReq.start().then(function(conn){
     presentationConn=conn;
     conn.onclose=function(){
@@ -3198,15 +3189,13 @@ function startCast(){
       if(presentationConn===conn) presentationConn=null;
       setCastStatus("Casten gestopt.");
     };
-    setCastStatus("Verbonden met de tv: het spel en de stem komen nu uit de tv. "+
-      "Dit scherm blijft je bediening. Klik nogmaals op “Cast naar tv” om te stoppen.");
+    setCastStatus("Verbonden met de tv. Dit scherm blijft je bediening.");
     sendMirrorNow();
     setTimeout(sendMirrorNow,800);
     presentationSend({type:"speak",kind:"presenter",
       text:"Verbonden! Beeld en stem komen nu uit de tv."});
   }).catch(function(){
-    setCastStatus("Geen tv gekozen of geen Cast-toestel gevonden. Mi Cast verschijnt hier niet (geen web-API): "+
-      "gebruik daarvoor “Cast media to device” in Edge — de stem gaat mee — of HDMI, of de browser van de tv.");
+    setCastStatus("Geen tv gevonden. Gebruik Edge-casten (Mi Cast), HDMI, of de tv-browser.");
   });
 }
 /* Alleen geluid naar een AirPlay-/Cast-toestel (Remote Playback API).
@@ -3215,8 +3204,7 @@ function startCast(){
 function remoteAudioToTv(){
   ensureVoiceAudio();
   if(!voiceAudio.remote || typeof voiceAudio.remote["prompt"]!=="function"){
-    setCastStatus("Alleen geluid naar tv kan deze browser niet (Remote Playback API ontbreekt). "+
-      "Cast het hele scherm, of verbind via Bluetooth met de tv of een luidspreker.");
+    setCastStatus("Alleen geluid naar tv kan hier niet. Cast het hele scherm of gebruik Bluetooth.");
     return;
   }
   var test="Hallo! Als je dit op de tv hoort, komt de stem straks ook uit de tv.";
@@ -3228,23 +3216,20 @@ function remoteAudioToTv(){
     voiceAudio.playbackRate=1.1;
     var p=voiceAudio.play();
     if(p && p.catch) p.catch(function(){});
-    setCastStatus("Geluid naar de tv gestuurd. De stem speelt vanaf nu via dat toestel; "+
-      "het beeld cast je apart, bv. met Edge naar Mi Cast.");
+    setCastStatus("Geluid naar de tv gestuurd. Cast het beeld apart.");
   }).catch(function(){
-    setCastStatus("Geen geluidstoestel gekozen of gevonden. Mi Cast verschijnt hier meestal niet; "+
-      "probeer Bluetooth naar de tv of een luidspreker, of cast het hele scherm.");
+    setCastStatus("Geen geluidstoestel gevonden. Probeer Bluetooth of cast het hele scherm.");
   });
 }
 function testSound(){
   voiceFallbackUsed=false;
-  setCastStatus("Test loopt: eerst een piep, dan de stem. Hoor je beide op de tv, dan is alles klaar.");
+  setCastStatus("Test loopt: piep, dan stem.");
   beep(880,.18,"square");
   setTimeout(function(){
     speakText("Hallo allemaal, welkom bij Switch! Als je dit op de tv hoort, komt de Vlaamse stem straks ook uit de tv.",
       "presenter",function(){
         if(!voiceFallbackUsed)
-          setCastStatus("Test klaar. Hoorde je piep én stem op de tv? Dan cast het geluid goed mee. "+
-            "Hoorde je ze alleen op dit toestel, cast dan opnieuw en test nog eens.");
+          setCastStatus("Test klaar. Piep én stem op de tv? Dan is alles goed.");
       });
   },350);
 }
@@ -3537,9 +3522,8 @@ function startGame(){
       return !isVirtualName(n) && !hostClaims[n]; });
     if(unclaimed.length && !hostStartingWarned){
       hostStartingWarned=true;
-      $("startSummary").innerHTML="<strong>Nog niet iedereen is verbonden:</strong> "+esc(unclaimed.join(", "))+
-        ".<br>Laat hen eerst verbinden met code <strong>"+esc(hostCode)+"</strong>, of klik nogmaals op Start om toch te beginnen "+
-        "(je kan dan op dit scherm voor hen drukken).";
+      $("startSummary").innerHTML="<strong>Nog niet verbonden:</strong> "+esc(unclaimed.join(", "))+
+        ".<br>Laat hen verbinden met code <strong>"+esc(hostCode)+"</strong>, of klik nogmaals op Start.";
       $("startBtn").focus();
       return;
     }
@@ -3949,23 +3933,20 @@ function renderGame(animateStandings){
     var rule=currentRules(), totalQ=r.vragen.length;
     var uitleg, punten;
     if(rule.type==="duel3"){
-      uitleg="Nog 3 spelers. Anagram juist = meteen naar plaats 1. Daarna duels om en om per vraag: "+
-        "1–2, 2–3, 1–2, … Alleen de twee duelspelers mogen drukken; op je telefoon zie je meteen "+
-        "of jij meespeelt of wacht. Na de laatste vraag valt plaats 3 af.";
+      uitleg="Nog 3 spelers. Anagram juist = naar plaats 1. Daarna duels om en om (1–2, 2–3); "+
+        "alleen de duelspelers drukken. Laatste valt af.";
       punten='<span class="good">Juist: <b>alleen de laagste stijgt 1</b></span>'+
         '<span class="bad">Fout: <b>alleen de hoogste zakt 1</b></span>'+
         '<span>Anders: <b>geen wissel</b></span>';
     } else if(rule.type==="duel2"){
-      uitleg=(G.quiz.rondes.length===1?"Jullie spelen met 2 op een ladder van 8 vakken: ":"Nog 2 spelers op een ladder van 8 vakken: ")+esc(G.pushA)+" op vak 4, "+esc(G.pushB)+" op vak 5. "+
-        "Anagram juist = meteen de eerste duw. Daarna duwen jullie elkaar vraag per vraag richting de rand, "+
-        "tot iemand valt. Themavragen op? Dan algemeen thema, zoals in de finale.";
+      uitleg="Ladder van 8 vakken: "+esc(G.pushA)+" op vak 4, "+esc(G.pushB)+" op vak 5. "+
+        "Anagram juist = eerste duw. Duw elkaar richting de rand tot iemand valt.";
       punten='<span class="good">Juist: <b>duwt de ander 1 vak verder</b></span>'+
         '<span class="bad">Fout: <b>zelf 1 vak terug, geen 2e kans</b></span>'+
         '<span>Doorspelen: <b>tot iemand valt</b></span>';
     } else {
-      uitleg="Nog "+G.order.length+" spelers. Anagram juist = 1 plaats vooruit. Daarna "+totalQ+" "+
-        plural(totalQ,"vraag","vragen")+": iedereen mag drukken zodra de vraag wordt voorgelezen. "+
-        "Na de laatste vraag valt wie laatste staat af.";
+      uitleg="Nog "+G.order.length+" spelers. Anagram juist = +1 plaats. Daarna "+totalQ+" "+
+        plural(totalQ,"vraag","vragen")+"; na de laatste valt de laatste af.";
       punten='<span class="good">Juist: <b>+'+rule.up+" "+plural(rule.up,"plaats","plaatsen")+'</b></span>'+
         '<span class="bad">Fout: <b>'+(rule.down===0?"blijft staan":"−"+rule.down+" "+plural(rule.down,"plaats","plaatsen"))+'</b></span>'+
         '<span>Anagram juist: <b>+1 plaats</b></span>';
@@ -3974,15 +3955,15 @@ function renderGame(animateStandings){
     var mediaHint=(roundHasFoto||roundHasAudio)
       ? " In deze ronde zit ook een "+(roundHasFoto&&roundHasAudio?"foto- en een geluidsvraag"
           :roundHasFoto?"fotovraag":"geluidsvraag")+
-        ": kijk en luister naar de tv, drukken mag tijdens de foto of het fragment."
+        ": kijk en luister naar de tv."
       : "";
     html='<p class="kicker">Ronde '+(G.round+1)+' van '+G.quiz.rondes.length+' · '+esc(roundTitle(rule))+'</p>'+
       '<p class="big-name">'+esc(roundTitle(rule))+'</p>'+
       '<p class="move-note" style="max-width:820px">'+uitleg+'</p>'+
       '<div class="intro-points">'+punten+'</div>'+
-      '<p class="hint">Drukken mag zodra de vraag wordt voorgelezen — je hoeft niet te wachten tot ze helemaal klaar is. Wie drukt, heeft 5 seconden om te antwoorden.'+mediaHint+
+      '<p class="hint">Drukken mag tijdens het voorlezen. Wie drukt, heeft 5 seconden.'+mediaHint+
       (G.order.some(isVirtualName)
-        ? " Virtuele spelers drukken vanzelf na een reactietijd en zeggen hun antwoord hardop; de beheerder beslist daarna juist of fout."
+        ? " Virtuele spelers drukken en antwoorden vanzelf."
         : "")+'</p>'+
       rejoinBarHTML()+
       '<div class="btnrow" style="justify-content:center"><button type="button" class="btn primary big" id="nextBtn">Toon het anagram</button></div>';
@@ -3998,17 +3979,15 @@ function renderGame(animateStandings){
       (G.eliminated.length?'<br>Al afgevallen (blijft afgevallen): '+esc(G.eliminated.join(", "))+".":"")+'</p>'+
       (hostRoomOpen
         ? '<div class="qr-box compact" style="margin-top:14px"><div class="qr-frame" id="pauseQr"></div>'+
-          '<p style="margin-left:auto;margin-right:auto;max-width:340px">Opnieuw inloggen? Scan de QR-code — spelcode '+
-          '<strong style="color:var(--ink)">'+esc(hostCode)+'</strong> zit al in de link — en tik daarna je eigen naam aan.</p></div>'+
+          '<p style="margin-left:auto;margin-right:auto;max-width:340px">Opnieuw inloggen? Scan en tik je naam aan '+
+          '(code <strong style="color:var(--ink)">'+esc(hostCode)+'</strong> zit in de link).</p></div>'+
           rejoinStatusHTML("pause-status")
         : "")+
       '<div class="btnrow" style="justify-content:center">'+
       '<button type="button" class="btn primary big" id="resumeBtn">Hervat het spel</button>'+
       '<button type="button" class="btn big" id="saveBtn">Bewaar spel (download)</button></div>'+
-      '<p class="hint" style="max-width:860px">Laat je dit scherm aan staan, dan is er geen bewaarbestand nodig: '+
-      'de spelkamer blijft open met dezelfde code en iedereen logt via de QR-code opnieuw in. '+
-      'Alleen als je dit tabblad sluit, heb je het bewaarbestand nodig om later verder te spelen. '+
-      'Het bevat de vragen: deel het niet met de spelers.</p>';
+      '<p class="hint" style="max-width:860px">Scherm aan laten = geen bewaarbestand nodig. '+
+      'Bewaar alleen als je dit tabblad sluit; het bestand bevat de vragen.</p>';
     stage.innerHTML=html;
     if(hostRoomOpen) drawQrInto($("pauseQr"), joinUrlWithCode());
     $("resumeBtn").addEventListener("click",resumeGame);
@@ -4018,7 +3997,7 @@ function renderGame(animateStandings){
   else if(G.phase==="push-exhausted"){
     html='<p class="kicker">Duwduel · alle vragen gebruikt</p>'+
       '<p class="question">Alle vragen zijn gesteld en niemand is gevallen.</p>'+
-      '<p class="move-note">Een gestelde vraag komt nooit terug, dus beslist de beheerder hier wie de finale speelt: '+
+      '<p class="move-note">De beheerder kiest wie de finale speelt: '+
       esc(G.pushA)+' staat op vak '+pushPositions().a+', '+esc(G.pushB)+' op vak '+pushPositions().b+'.</p>'+
       '<div class="btnrow" style="justify-content:center">'+
       '<button type="button" class="btn primary big" id="winABtn">'+esc(G.pushA)+' speelt de finale</button>'+
@@ -4034,10 +4013,10 @@ function renderGame(animateStandings){
         return '<span class="tile">'+esc(c)+'</span>'; }).join("")+'</div>'+
       '<p class="hint">'+(G.phoneHint?esc(G.phoneHint):
         (currentRules().type==="duel2"
-          ? esc(G.pushA)+" en "+esc(G.pushB)+" staan tegenover elkaar op vak 4 en 5 van de ladder. Wie het themawoord als eerste weet, drukt op zijn eigen knop. Juist geraden geeft meteen de <strong>eerste duw</strong>: je schuift één vak richting tegenstander en duwt die mee. Daarna doorspelen tot iemand van de ladder valt."
+          ? "Wie het themawoord weet, drukt. Juist = meteen de <strong>eerste duw</strong>."
           : currentRules().type==="duel3"
-          ? "Wie het themawoord als eerste weet, drukt op zijn eigen knop. Juist geraden: <strong>meteen naar plaats 1</strong>. Daarna duels om en om: 1–2, 2–3, 1–2, …"
-          : "Wie het themawoord als eerste weet, drukt op zijn eigen knop. Juist geraden is <strong>1 plaats vooruit</strong>."))+'</p>'+
+          ? "Wie het themawoord weet, drukt. Juist = <strong>meteen naar plaats 1</strong>, daarna duels om en om."
+          : "Wie het themawoord weet, drukt. Juist = <strong>1 plaats vooruit</strong>."))+'</p>'+
       '<div class="btnrow" style="justify-content:center"><button type="button" class="btn ghost" id="skipBtn">Niemand weet het — toon het thema</button></div>';
     stage.innerHTML=html;
     $("skipBtn").addEventListener("click",skipCurrent);
@@ -4051,9 +4030,9 @@ function renderGame(animateStandings){
       answerTimerHTML()+
       (botAnagram ? botAnswerHTML(G.buzzer) : "")+
       '<p class="hint">'+(botAnagram
-        ? esc(G.buzzer)+" is virtueel en zegt zijn themawoord hierboven. "+
-          esc(effectiveJudgeName()||"De beheerder")+" tikt daarna op “Antwoord tonen” en beslist juist of fout."
-        : esc(G.buzzer)+', zeg het themawoord hardop binnen 5 seconden. De beheerder kent het antwoord niet en tikt daarna op “Antwoord tonen”.')+'</p>'+
+        ? esc(G.buzzer)+" zegt zijn themawoord hierboven. "+
+          esc(effectiveJudgeName()||"De beheerder")+" tikt op “Antwoord tonen” en beslist."
+        : esc(G.buzzer)+', zeg het themawoord binnen 5 seconden. Daarna tikt de beheerder op “Antwoord tonen”.')+'</p>'+
       '<div class="btnrow" style="justify-content:center"><button type="button" class="btn primary big" id="revealBtn">Antwoord tonen op tv</button></div>';
     stage.innerHTML=html;
     updateAnswerTimerUI();
@@ -4096,7 +4075,7 @@ function renderGame(animateStandings){
         (G.duelPair
           ? "<strong>Alleen "+esc(G.duelPair[0])+" en "+esc(G.duelPair[1])+" spelen dit duel</strong> en mogen drukken"+
             (G.order.length>2?"; de derde speler wacht op de volgende vraag.":".")+
-            (isPushDuel()?" Juist duwt de ander een vak verder, fout duwt jezelf terug — geen tweede kans.":"")
+            (isPushDuel()?" Juist duwt de ander verder, fout jezelf terug.":"")
           : hasAudio(bq) ? "Luister naar het fragment: wie het herkent, drukt als eerste op zijn eigen knop!"
           : hasFoto(bq) ? "Kijk goed naar de foto: wie het herkent, drukt als eerste op zijn eigen knop!"
           : "Wie het antwoord weet, drukt als eerste op zijn eigen knop!"))+'</p>'+
@@ -4115,9 +4094,9 @@ function renderGame(animateStandings){
       answerTimerHTML()+
       (botAnswering ? botAnswerHTML(G.buzzer) : "")+
       '<p class="hint">'+(botAnswering
-        ? esc(G.buzzer)+" is virtueel en zegt zijn antwoord hierboven. "+
-          esc(effectiveJudgeName()||"De beheerder")+" kent het juiste antwoord nog niet, tikt daarna op “Antwoord tonen” en beslist juist of fout."
-        : esc(G.buzzer)+', zeg je antwoord hardop binnen 5 seconden. De beheerder kent het antwoord niet en tikt daarna op “Antwoord tonen”.')+'</p>'+
+        ? esc(G.buzzer)+" zegt zijn antwoord hierboven. "+
+          esc(effectiveJudgeName()||"De beheerder")+" tikt op “Antwoord tonen” en beslist."
+        : esc(G.buzzer)+', zeg je antwoord binnen 5 seconden. Daarna tikt de beheerder op “Antwoord tonen”.')+'</p>'+
       '<div class="btnrow" style="justify-content:center"><button type="button" class="btn primary big" id="revealBtn">Antwoord tonen op tv</button></div>';
     stage.innerHTML=html;
     bindMediaControls(aq);
@@ -4159,13 +4138,12 @@ function renderGame(animateStandings){
     if(G.pushFallen){
       html='<p class="kicker">Einde van het duwduel</p>'+
         '<p class="question">'+esc(out)+' valt van de ladder!</p>'+
-        '<p class="move-note">'+esc(G.order[0])+' blijft staan en speelt de finale. '+
-        'Goed gespeeld, '+esc(out)+'! Je kijkt verder mee en kan scheidsrechter worden in de finale.</p>'+
+        '<p class="move-note">'+esc(G.order[0])+' speelt de finale. Goed gespeeld, '+esc(out)+'!</p>'+
         '<div class="btnrow" style="justify-content:center"><button type="button" class="btn primary big" id="nextBtn">Naar de winnaar</button>'+
         '<button type="button" class="btn big" id="pauseBtn2">Pauzeer</button>'+
         '<button type="button" class="btn big" id="pauseSaveBtn">Bewaar &amp; pauzeer</button></div>'+
-        '<p class="hint" style="max-width:860px">Even stoppen? Pauzeer en laat dit scherm aan staan: iedereen logt '+
-        'daarna via de QR-code op het pauzescherm opnieuw in, zonder bewaarbestand. Bewaar alleen als je dit tabblad wil sluiten.</p>';
+        '<p class="hint" style="max-width:860px">Pauzeren? Laat dit scherm aan staan en log opnieuw in via de QR-code. '+
+        'Bewaar alleen als je het tabblad sluit.</p>';
       stage.innerHTML=html;
       $("nextBtn").addEventListener("click",nextRoundOrWinner);
       $("pauseBtn2").addEventListener("click",pauseGame);
@@ -4176,15 +4154,13 @@ function renderGame(animateStandings){
     }
     html='<p class="kicker">Einde van ronde '+(G.round+1)+'</p>'+
       '<p class="question">'+esc(out)+' staat laatste en valt af.</p>'+
-      '<p class="move-note">Goed gespeeld, '+esc(out)+'! Je kijkt verder mee'+
-        (G.order.length===1?' en kan scheidsrechter worden in de finale.':'.')+'</p>'+
+      '<p class="move-note">Goed gespeeld, '+esc(out)+'!</p>'+
       '<div class="btnrow" style="justify-content:center"><button type="button" class="btn primary big" id="nextBtn">'+
       (G.order.length===1 ? "Naar de winnaar" : "Start ronde "+(G.round+2))+'</button>'+
       '<button type="button" class="btn big" id="pauseBtn2">Pauzeer</button>'+
       '<button type="button" class="btn big" id="pauseSaveBtn">Bewaar &amp; pauzeer</button></div>'+
-      '<p class="hint" style="max-width:860px">Stop je hier even? Pauzeer en laat dit scherm aan staan: iedereen logt '+
-      'daarna via de QR-code op het pauzescherm en bij de start van de volgende ronde opnieuw in, zonder bewaarbestand. '+
-      'Bewaar alleen als je dit tabblad wil sluiten. Afgevallen spelers blijven afgevallen.</p>';
+      '<p class="hint" style="max-width:860px">Pauzeren? Laat dit scherm aan staan en log opnieuw in via de QR-code. '+
+      'Bewaar alleen als je het tabblad sluit.</p>';
     stage.innerHTML=html;
     $("nextBtn").addEventListener("click",nextRoundOrWinner);
     $("pauseBtn2").addEventListener("click",pauseGame);
@@ -4194,14 +4170,12 @@ function renderGame(animateStandings){
   else if(G.phase==="winner"){
     html='<p class="kicker">De winnaar van de quiz</p>'+
       '<p class="big-name" style="color:var(--gold)">'+esc(G.order[0])+'</p>'+
-      '<p class="move-note">Maar eerst de finale: start op <strong>plaats 5</strong> en geraak in <strong>'+
-      config.finaleSeconds+' seconden</strong> naar <strong>plaats 1</strong>. Elk juist antwoord is één plaats vooruit. '+
-      'Fout of “pas”? Meteen terug naar plaats 5. '+(G.quiz.rondes.length===1?"De vragen zijn een mix van het rondethema en algemene thema's.":"De vragen zijn een mix van de thema's uit de rondes.")+'</p>'+
+      '<p class="move-note">Finale: van <strong>plaats 5 naar 1</strong> in <strong>'+
+      config.finaleSeconds+' seconden</strong>. Juist = 1 vooruit, fout of “pas” = terug naar 5.</p>'+
       '<div class="referee-select"><label class="field">Scheidsrechter voor de finale'+
-      '<small>Ziet de antwoorden alleen op zijn telefoon en tikt snel juist, fout of pas. Op de tv verschijnt het antwoord niet. '+
-      'Normaal is dat de beheerder; speelt die zelf de finale, dan bijvoorbeeld de verliezer van het duel.'+
+      '<small>Ziet de antwoorden alleen op zijn telefoon. Normaal de beheerder, tenzij die zelf speelt.'+
       (isVirtualName(G.order[0])
-        ? " "+esc(G.order[0])+" is virtueel en zegt zijn antwoorden hardop en op de tv; de scheidsrechter (altijd een echte speler) beslist juist of fout, dat kan ook met de knoppen op de tv."
+        ? " "+esc(G.order[0])+" is virtueel en zegt zijn antwoorden hardop; de scheidsrechter beslist."
         : "")+'</small>'+
       '<select id="refereeSelect">'+refereeOptionsHTML(G.refereeName)+'</select></label></div>'+
       '<div class="btnrow" style="justify-content:center"><button type="button" class="btn primary big" id="finaleBtn">Start de finale</button></div>';
@@ -4814,7 +4788,7 @@ function rejoinStatus(){
   var needed=rejoinNeededNames();
   var missing=needed.filter(function(n){ return !hostClaims[n]; });
   if(hostRoomOpen && !hostConnected)
-    return {ok:false, text:"Verbinding van dit scherm wordt hersteld… even geduld, de spelcode blijft dezelfde."};
+    return {ok:false, text:"Verbinding wordt hersteld… de spelcode blijft dezelfde."};
   if(!missing.length)
     return {ok:true, text:"Iedereen is verbonden — klaar om te spelen."};
   return {ok:false, text:"Nog niet verbonden: "+missing.join(", ")+
@@ -4829,9 +4803,8 @@ function rejoinBarHTML(){
   return '<div class="rejoin-bar">'+
     '<div class="qr-frame" id="roundQr" aria-label="QR-code om opnieuw in te loggen"></div>'+
     '<div class="rejoin-text"><strong>Opnieuw inloggen? Scan de QR-code</strong>'+
-    '<p>Spelcode <strong style="display:inline;font-size:inherit">'+esc(hostCode)+'</strong> zit al in de link: '+
-    'scan, tik je eigen naam aan en je zit weer in dezelfde spelkamer — ook na een pauze, '+
-    'zonder bewaarbestand.<span class="rejoin-extra"> Wie al afgevallen was, blijft afgevallen.</span></p>'+
+    '<p>Scan en tik je naam aan (code <strong style="display:inline;font-size:inherit">'+esc(hostCode)+
+    '</strong> zit in de link).</p>'+
     rejoinStatusHTML("rejoin-status")+
     '</div></div>';
 }
@@ -4939,23 +4912,21 @@ function renderFinaleStage(){
   if(isVirtualName(winner) && !G.finalePaused){
     html+=botAnswerHTML(winner)+
       '<p class="hint">Scheidsrechter <strong>'+esc(G.refereeName||"de beheerder")+
-      '</strong> ziet het juiste antwoord alleen op zijn telefoon en beslist juist of fout '+
-      'zodra '+esc(winner)+' geantwoord heeft — dat kan ook hier op de tv.</p>'+
+      '</strong> beslist juist of fout.</p>'+
       '<div class="judge-row">'+
       '<button type="button" class="btn judge-good" id="finaleGoodBtn"'+(G.botSpoken?"":" disabled")+'>Juist</button>'+
       '<button type="button" class="btn judge-bad" id="finaleBadBtn"'+(G.botSpoken?"":" disabled")+'>Fout</button></div>';
   } else if(G.finalePaused && G.refereeOffline){
-    html+='<div class="warn-box"><strong>De klok staat stil:</strong> scheidsrechter '+
-      esc(G.refereeName||"")+' is niet verbonden. Laat hem opnieuw verbinden met de spelcode en zijn naam kiezen, '+
-      'of kies hier een andere scheidsrechter.</div>'+
+    html+='<div class="warn-box"><strong>Klok stil:</strong> scheidsrechter '+
+      esc(G.refereeName||"")+' is niet verbonden. Laat hem opnieuw verbinden of kies een andere.</div>'+
       '<div class="referee-select"><label class="field">Scheidsrechter'+
       '<select id="refereeSelect">'+refereeOptionsHTML(G.refereeName)+'</select></label></div>'+
       '<div class="btnrow" style="justify-content:center"><button type="button" class="btn primary big" id="resumeBtn">Hervat de finale</button></div>';
   } else if(G.finalePaused){
     html+='<p class="hint">De klok staat stil terwijl het antwoord beoordeeld wordt.</p>';
   } else if(G.refereeName){
-    html+='<p class="hint">Scheidsrechter <strong>'+esc(G.refereeName)+'</strong> ziet het antwoord alleen op zijn telefoon '+
-      'en tikt juist, fout of pas. '+esc(winner)+', zeg je antwoord hardop!</p>';
+    html+='<p class="hint">'+esc(winner)+', zeg je antwoord hardop! Scheidsrechter <strong>'+
+      esc(G.refereeName)+'</strong> tikt juist, fout of pas.</p>';
   } else {
     html+='<form class="answerbox" id="answerForm">'+
       '<input type="text" id="answerInput" autocomplete="off" autocapitalize="off" placeholder="Jouw antwoord…" aria-label="Antwoord" />'+
@@ -5299,18 +5270,18 @@ function updateLobbyUI(){
         return esc(n)+" "+esc(virtualLevelOf(n)); }).join(", ")+") speelt vanzelf mee"
     : "";
   if(hostRoomOpen&&hostConnected){
-    $("roomStatus").textContent="Spelkamer open. Spelers surfen naar deze pagina, kiezen “Ik speel mee” en vullen de code in. De telefoon hoeft niet op hetzelfde wifi-netwerk te zitten.";
+    $("roomStatus").textContent="Spelkamer open. Spelers scannen de QR-code of vullen de code in.";
     $("lobbyCount").innerHTML="<strong style='color:var(--ink)'>"+claimed.length+" van "+realRoster.length+
       " echte spelers verbonden</strong>"+virtualNoteLobby+(hostAdminName?" · beheerder: <strong style='color:var(--gold)'>"+esc(hostAdminName)+"</strong>"
-      :" · nog geen beheerder: één echte speler tikt op zijn telefoon “Ik ben beheerder”");
+      :" · nog geen beheerder");
   } else if(hostRoomOpen){
-    $("roomStatus").textContent="Verbinding met de verbindingsdienst onderbroken; opnieuw verbinden… Laat dit tabblad open staan: zodra de verbinding terug is, verbinden de telefoons vanzelf opnieuw met dezelfde code.";
+    $("roomStatus").textContent="Verbinding onderbroken; opnieuw verbinden… Laat dit tabblad open.";
     $("lobbyCount").innerHTML="<strong style='color:var(--ink)'>"+claimed.length+" van "+realRoster.length+" echte spelers verbonden</strong>"+virtualNoteLobby;
   } else if(hostPeer||hostCreating){
     $("roomStatus").textContent="Spelkamer wordt gemaakt…";
     $("lobbyCount").textContent="";
   } else {
-    $("roomStatus").textContent="Nog geen spelkamer. Maak er een zodra de spelersnamen hierboven kloppen.";
+    $("roomStatus").textContent="Nog geen spelkamer.";
     $("lobbyCount").textContent="";
   }
   $("lobbyRoster").innerHTML=roster.map(function(name){
@@ -5334,7 +5305,7 @@ function makeRoomCode(){
 function createRoom(){
   if(hostPeer || hostCreating) return;
   if(!mpAvailable()){
-    $("roomStatus").textContent="Verbinden met telefoons lukt niet in deze browser. Controleer je internetverbinding en herlaad de pagina; zonder telefoons kan je op dit scherm drukken.";
+    $("roomStatus").textContent="Verbinden lukt niet in deze browser. Herlaad de pagina, of druk op dit scherm.";
     return;
   }
   hostCode=makeRoomCode();
@@ -5381,7 +5352,7 @@ function createRoom(){
     });
     client.on("error",function(){
       if(hostPeer!==client || hostEverConnected) return;
-      $("roomStatus").textContent="Verbinden met de verbindingsdienst lukt nog niet. Controleer de internetverbinding van dit scherm; we blijven het automatisch proberen. Lukt het niet, sluit de spelkamer en probeer opnieuw.";
+      $("roomStatus").textContent="Verbinden lukt nog niet; we blijven proberen. Controleer je internet.";
     });
     if(hostSweepTimer) clearInterval(hostSweepTimer);
     hostSweepTick=0;
@@ -5390,7 +5361,7 @@ function createRoom(){
     if(token!==hostRoomToken) return;
     hostCreating=false; hostCode="";
     updateLobbyUI();
-    $("roomStatus").textContent="Een beveiligde spelkamer maken lukte niet in deze browser. Herlaad de pagina en probeer opnieuw; zonder telefoons kan je op dit scherm drukken.";
+    $("roomStatus").textContent="Spelkamer maken lukte niet. Herlaad de pagina, of druk op dit scherm.";
   });
 }
 function hostSweep(){
@@ -5483,7 +5454,7 @@ function handleHostData(peerId,msg){
       }
     } else {
       sendTo(conn,{type:"claim-result",ok:false,name:name,
-        reason:"Die naam is nog verbonden op een ander toestel of tabblad. Ben jij dat zelf, sluit dat tabblad dan eerst, wacht een halve minuut en tik je naam opnieuw aan. Kies anders je eigen naam."});
+        reason:"Die naam is al verbonden op een ander toestel. Sluit dat tabblad, wacht even en tik je naam opnieuw aan."});
       sendTo(conn,{type:"state",state:publicState()});
     }
   }
@@ -5658,7 +5629,7 @@ function connectAsPlayer(code){
           roomTimer=setTimeout(function(){
             if(playerPeer!==client || playerGotState) return;
             playerConnecting=false;
-            playerError="Spelkamer "+code+" niet gevonden. Controleer de code, en of op het tv-scherm de spelkamer open staat met precies deze code. Het tv-tabblad moet open blijven staan.";
+            playerError="Spelkamer "+code+" niet gevonden. Controleer de code en of de spelkamer op de tv open staat.";
             disconnectPlayer();
             playerCode=code;
             renderPhone();
@@ -6025,8 +5996,7 @@ function renderPhone(){
   if(!st){
     app.innerHTML=
       "<h2>Meespelen</h2>"+
-      '<p class="sub">Vul de spelcode in die op het tv-scherm staat. Daarna kies je je eigen naam '+
-      "en wordt je telefoon je drukknop.</p>"+
+      '<p class="sub">Vul de spelcode van het tv-scherm in en kies je naam.</p>'+
       '<form id="joinForm"><label class="field">Spelcode'+
       '<input type="text" id="joinCode" class="code-input" maxlength="6" autocomplete="off" '+
       'autocapitalize="characters" placeholder="ABC123" value="'+esc(playerCode)+'" aria-label="Spelcode" /></label>'+
@@ -6047,8 +6017,7 @@ function renderPhone(){
   }
 
   var connBanner=playerDisconnected
-    ? '<div class="phone-error">Verbinding even weggevallen — opnieuw verbinden… '+
-      "Laat deze pagina open staan; je naam en je plaats blijven van jou.</div>"
+    ? '<div class="phone-error">Verbinding weg — opnieuw verbinden… Laat deze pagina open.</div>'
     : "";
 
   if(!playerName){
@@ -6057,7 +6026,7 @@ function renderPhone(){
       '<div class="phone-top"><span>Spelkamer <strong>'+esc(playerCode)+"</strong></span></div>"+
       connBanner+
       "<h2 style='margin-top:14px'>Wie ben jij?</h2>"+
-      '<p class="sub">Tik je eigen naam aan. Die naam wordt je drukknop; niemand anders kan hem dan nog kiezen.</p>'+
+      '<p class="sub">Tik je eigen naam aan.</p>'+
       (playerClaimError?'<div class="phone-error">'+esc(playerClaimError)+"</div>":"")+
       '<div class="claim-list">'+roster.map(function(name){
         var taken=st.claims[name] && st.claims[name]!==playerCid;

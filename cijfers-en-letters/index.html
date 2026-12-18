@@ -56,7 +56,7 @@
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer;min-height:44px}
   h1,h2,h3,.display{font-family:"Bricolage Grotesque","Outfit",sans-serif}
-  .wrap{max-width:1120px;margin:0 auto;padding:28px 18px 110px}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 18px 48px}
 
   /* Teruglink naar de hoofdpagina: op elke spelpagina identiek. */
   .home-row{display:flex;justify-content:flex-start;margin-bottom:6px}
@@ -105,7 +105,8 @@
   .steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;
     background:var(--ice);color:#03263a;font-size:.85rem}
 
-  /* Spelersinfo bovenaan: wie kan meedoen, ook alleen tegen virtuelen. */
+  /* Spelersinfo bij stap 1 (na titel, knoppen en spelregels):
+     wie kan meedoen, ook alleen tegen virtuelen. */
   .player-info{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
     max-width:920px;margin:26px auto 4px;text-align:left}
   @media(max-width:760px){.player-info{grid-template-columns:1fr}}
@@ -210,20 +211,43 @@
     background:rgba(4,16,44,.6);color:var(--muted);font-weight:600}
   .lobby-chip.claimed{border-color:var(--green);color:var(--ink)}
   .lobby-chip .tick{color:var(--green);font-weight:800}
+  /* Stap 4 staat in de normale stroom, uitsluitend onderaan na
+     "3 · Telefoons verbinden": nooit zwevend of sticky over eerdere
+     stappen (zoals de spelerskaarten) heen. */
   .start-bar{
-    position:sticky;bottom:14px;z-index:5;margin-top:26px;padding:16px 20px;border-radius:var(--radius);
+    margin-top:26px;padding:16px 20px;border-radius:var(--radius);
     background:linear-gradient(180deg,rgba(13,34,84,.97),rgba(6,16,48,.97));
     border:1px solid var(--steel);box-shadow:0 18px 44px rgba(0,0,0,.55);
     display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap
   }
-  .start-bar p{margin:0;color:var(--muted);flex:1 1 320px}
+  .start-bar .start-copy{flex:1 1 320px}
+  .start-step{display:block;color:var(--gold);font-family:"Bricolage Grotesque",sans-serif;font-size:1.25rem;margin-bottom:2px}
+  .start-bar p{margin:0;color:var(--muted)}
   .start-bar .btn{font-size:1.15rem;padding:15px 30px}
 
-  table.rules{width:100%;border-collapse:collapse;margin-top:8px}
-  table.rules th,table.rules td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-  table.rules th{color:var(--ice)}
-  table.rules td:first-child{font-weight:700;white-space:nowrap}
-  @media(max-width:560px){table.rules td:first-child{white-space:normal}}
+  /* Spelregels in het kort: op elke spelpagina in dezelfde volgorde —
+     titel + korte abstract, dan de knoppen (ik organiseer / ik speel mee),
+     dan deze spelregels, daarna spelers, vragen genereren, telefoons
+     verbinden en spelen. Op de telefoon verborgen zodat verbinden/invoer
+     meteen in beeld staat. */
+  .rules-short{max-width:920px;margin:22px auto 4px;text-align:left;
+    padding:20px 22px;border-radius:16px;border:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(13,34,84,.88),rgba(5,13,38,.92));
+    box-shadow:0 14px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(125,211,252,.25)}
+  .rules-short h2{margin:0 0 12px;font-size:1.3rem;line-height:1.25;color:#fff}
+  .rules-short h2 .accent{color:var(--gold)}
+  .rules-short-list{list-style:none;margin:0;padding:0;display:grid;
+    grid-template-columns:1fr 1fr;gap:10px 26px}
+  .rules-short-list li{position:relative;padding-left:18px;color:var(--muted);
+    font-size:.98rem;line-height:1.45}
+  .rules-short-list li::before{content:"";position:absolute;left:0;top:.52em;
+    width:8px;height:8px;border-radius:2px;background:var(--gold);
+    box-shadow:0 0 8px rgba(251,191,36,.6)}
+  .rules-short-list strong{color:var(--ice)}
+  .rules-short-list li.wide{grid-column:1/-1}
+  @media(max-width:760px){.rules-short-list{grid-template-columns:1fr}
+    .rules-short{padding:18px}}
+  body.phone-mode .rules-short{display:none}
 
   /* ================= tv-scherm ================= */
   #stage{display:none;height:100dvh;overflow:hidden;flex-direction:column;
@@ -484,30 +508,7 @@
       <span class="mini-tile letter">E</span><span class="mini-tile number">3</span>
     </div>
     <h1>Cijfers en Letters</h1>
-    <p>Iedereen speelt tegelijk op de telefoon: maak het langste woord met 9 letters en reken met 6 getallen naar het doelgetal. Na elke ronde valt de laagste af, tot er 2 finalisten overblijven.</p>
-    <div class="player-info" aria-label="Aantal spelers">
-      <article class="solo">
-        <span class="pic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.8-4.8 7-4.8s5.8 1.6 7 4.8"/></svg></span>
-        <div>
-          <h2>Alleen spelen kan ook</h2>
-          <p><span class="num" style="color:var(--gold);font-weight:800">1 echte speler</span> tegen 1 tot 5 virtuele spelers. Het woordenboek en de app rekenen alles na; een jury is alleen nodig bij een betwist woord.</p>
-        </div>
-      </article>
-      <article>
-        <span class="pic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.9-2.8 3-4.2 5.5-4.2s4.6 1.4 5.5 4.2"/><path d="M16 5.6a3.2 3.2 0 0 1 0 5.9M17.8 15.5c1.4.6 2.4 1.9 2.9 3.8"/></svg></span>
-        <div>
-          <h2>Met virtuele spelers: tot <span class="num">6</span></h2>
-          <p>Virtuele spelers vullen aan tot maximaal 6 spelers in totaal. Kies per virtuele speler hoe slim hij is: zwak, gemiddeld of sterk.</p>
-        </div>
-      </article>
-      <article>
-        <span class="pic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.2h2"/></svg></span>
-        <div>
-          <h2>Met een groep: tot <span class="num">12</span></h2>
-          <p>Tot 12 echte spelers, elk op de eigen telefoon. Bij 12 spelers zijn alle 10 afvalrondes verschillend.</p>
-        </div>
-      </article>
-    </div>
+    <p>Vorm het langste woord met 9 letters en reken met 6 getallen naar het doelgetal. Iedereen speelt tegelijk; de laagste valt af.</p>
     <div class="mode-switch" role="tablist" aria-label="Scherm kiezen">
       <button class="mode-btn active" id="modeHost" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6"/></svg>
@@ -518,21 +519,55 @@
         Ik speel mee (telefoon)
       </button>
     </div>
+  </header>
+
+  <section class="rules-short" aria-labelledby="rulesH">
+    <h2 id="rulesH">Spelregels <span class="accent">in het kort</span></h2>
+    <ul class="rules-short-list">
+      <li><strong>Letters:</strong> kies om de beurt klinker of medeklinker tot 9 letters. Maak in 30 seconden het langste woord. Punten = lengte, langste woord +3 bonus.</li>
+      <li><strong>Cijfers:</strong> reken in 45 seconden met 6 getallen (+ − × ÷) naar het doel. Uitkomsten mag je hergebruiken. Exact = 10, binnen 5 = 7, binnen 10 = 5 punten.</li>
+      <li><strong>Rondes:</strong> letters en cijfers wisselen af. De laagste van de ronde valt af, tot er 2 overblijven.</li>
+      <li><strong>Gelijk onderaan:</strong> de gelijke spelers spelen een beslissende beurt; de laagste valt af. Blijft het gelijk, dan beslist de snelste invoertijd.</li>
+      <li class="wide"><strong>Finale:</strong> om de beurt letters en cijfers. Eerst naar het puntenaantal wint; anders beslist de stand na 5 beurten.</li>
+    </ul>
+  </section>
+
+  <!-- ============ HOST: instellingen ============ -->
+  <div id="hostSetup">
     <div class="steps" aria-hidden="true">
       <span><b>1</b> Spelers</span>
       <span><b>2</b> Beurten genereren</span>
       <span><b>3</b> Telefoons verbinden</span>
       <span><b>4</b> Spelen</span>
     </div>
-  </header>
-
-  <!-- ============ HOST: instellingen ============ -->
-  <div id="hostSetup">
+    <div class="player-info" aria-label="Aantal spelers">
+      <article class="solo">
+        <span class="pic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.8-4.8 7-4.8s5.8 1.6 7 4.8"/></svg></span>
+        <div>
+          <h2>Alleen spelen kan ook</h2>
+          <p><span class="num" style="color:var(--gold);font-weight:800">1 echte speler</span> tegen 1 tot 5 virtuelen.</p>
+        </div>
+      </article>
+      <article>
+        <span class="pic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.9-2.8 3-4.2 5.5-4.2s4.6 1.4 5.5 4.2"/><path d="M16 5.6a3.2 3.2 0 0 1 0 5.9M17.8 15.5c1.4.6 2.4 1.9 2.9 3.8"/></svg></span>
+        <div>
+          <h2>Met virtuele spelers: tot <span class="num">6</span></h2>
+          <p>Tot 6 spelers in totaal. Kies per virtuele speler: zwak, gemiddeld of sterk.</p>
+        </div>
+      </article>
+      <article>
+        <span class="pic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.2h2"/></svg></span>
+        <div>
+          <h2>Met een groep: tot <span class="num">12</span></h2>
+          <p>Tot 12 echte spelers, elk op de eigen telefoon.</p>
+        </div>
+      </article>
+    </div>
     <section class="panel" aria-labelledby="playersH">
       <h2 id="playersH">1 · Spelers</h2>
-      <p class="sub">1 tot 12 spelers. Alleen spelen kan tegen 1 tot 5 virtuele spelers (maximaal 6 spelers in totaal zodra er virtuelen meedoen); met alleen echte spelers kan je tot 12 gaan. De beheerder speelt gewoon mee op zijn telefoon.</p>
+      <p class="sub">Tot 12 echte spelers, of alleen tegen virtuelen (max. 6 in totaal).</p>
       <div class="btn-row" style="margin:0 0 18px">
-        <button class="btn gold" type="button" id="soloPreset">Alleen spelen: ik tegen 3 virtuele spelers</button>
+        <button class="btn gold" type="button" id="soloPreset">Alleen tegen 3 virtuelen</button>
       </div>
       <label class="field">Aantal spelers
         <span class="stepper">
@@ -544,7 +579,7 @@
       <div id="nameRows"></div>
       <p class="hint" id="configHint"></p>
       <label class="field" style="max-width:420px">Finale: punten om te winnen
-        <small>Wie dit aantal eerst haalt en voorstaat, wint. Anders beslist de stand na 5 beurten.</small>
+        <small>Anders beslist de stand na 5 beurten.</small>
         <select id="finaleTarget">
           <option value="30">30 punten</option>
           <option value="40" selected>40 punten</option>
@@ -554,13 +589,13 @@
     </section>
 
     <section class="panel" aria-labelledby="jsonH">
-      <h2 id="jsonH">2 · Beurten (optioneel)</h2>
-      <p class="sub">Zonder bestand maakt het spel zelf letters en cijfers, dus je kan meteen starten. Wil je vooraf gemaakte letter- en cijferbeurten, kopieer dan de prompt naar je favoriete AI, bewaar het antwoord als <strong>beurten.json</strong> en laad dat bestand hieronder; die beurten worden dan eerst gebruikt. Of laad meteen de ingebouwde voorbeeldbeurten om te testen.</p>
+      <h2 id="jsonH">2 · Beurten genereren (optioneel)</h2>
+      <p class="sub">Optioneel — zonder bestand maakt het spel de beurten zelf.</p>
       <div class="howto">
-        <div><b>1</b><p><strong>Kopieer de prompt</strong> en plak hem in een AI-chat.</p></div>
-        <div><b>2</b><p>De AI geeft <strong>alleen JSON</strong> terug, zonder de beurten in gewone tekst te tonen.</p></div>
-        <div><b>3</b><p>Bewaar dat als <strong>beurten.json</strong> op dit toestel.</p></div>
-        <div><b>4</b><p><strong>Laad het bestand</strong> hieronder en start het spel.</p></div>
+        <div><b>1</b><p><strong>Kopieer de prompt</strong> naar een AI.</p></div>
+        <div><b>2</b><p>De AI antwoordt met <strong>alleen JSON</strong>.</p></div>
+        <div><b>3</b><p>Bewaar als <strong>beurten.json</strong>.</p></div>
+        <div><b>4</b><p><strong>Laad het bestand</strong> hieronder.</p></div>
       </div>
       <label class="field">AI-prompt
         <textarea id="promptText" rows="9" readonly></textarea>
@@ -575,27 +610,27 @@
         <span><strong>Sleep beurten.json hierheen</strong> of</span>
         <button class="btn" type="button" id="fileBtn" style="margin-left:8px">Kies bestand</button>
         <input type="file" id="fileInput" accept=".json,application/json" class="hidden" />
-        <div class="hint" style="margin-top:8px">Plakken kan ook: <button type="button" class="btn ghost" id="pasteToggle" style="min-height:36px;padding:6px 14px">JSON plakken</button></div>
+        <div class="hint" style="margin-top:8px"><button type="button" class="btn ghost" id="pasteToggle" style="min-height:36px;padding:6px 14px">JSON plakken</button></div>
       </div>
       <div id="pasteWrap" class="hidden" style="margin-top:14px">
         <label class="field">Plak hier de JSON
           <textarea id="pasteText" rows="6" placeholder='{"lettersets":[[...]],"cijfersets":[...]}'></textarea>
         </label>
-        <button class="btn ice" type="button" id="pasteLoadBtn">Geplakte beurten laden</button>
+        <button class="btn ice" type="button" id="pasteLoadBtn">Laden</button>
       </div>
       <div id="jsonFeedback"></div>
     </section>
 
     <section class="panel" aria-labelledby="roomH">
       <h2 id="roomH">3 · Telefoons verbinden</h2>
-      <p class="sub">Maak een spelkamer en laat iedereen de QR-code scannen. Op de telefoon kiezen spelers hun naam; één echte speler tikt “Ik ben beheerder”. De beheerder speelt gewoon mee. Laat dit tv-tabblad open staan: het is de spelserver. De telefoon hoeft niet op hetzelfde wifi-netwerk te zitten.</p>
+      <p class="sub">Maak een spelkamer, laat iedereen scannen en hun naam kiezen. Eén speler tikt “Ik ben beheerder”. Laat dit tabblad open.</p>
       <div class="room-grid">
         <div>
           <div class="qr-box" id="joinQr" aria-label="QR-code om mee te spelen"></div>
-          <p class="qr-caption" id="joinQrText">Scan met je telefoon om mee te spelen<br /><span class="qr-url">sdelr85.github.io/quiz-time/cijfers-en-letters</span></p>
+          <p class="qr-caption" id="joinQrText">Scan om mee te spelen<br /><span class="qr-url">sdelr85.github.io/quiz-time/cijfers-en-letters</span></p>
         </div>
         <div>
-          <p style="margin:0"><span class="status-dot" id="roomDot"></span><span id="roomStatus">Nog geen spelkamer. Maak er een zodra de spelersnamen hierboven kloppen.</span></p>
+          <p style="margin:0"><span class="status-dot" id="roomDot"></span><span id="roomStatus">Nog geen spelkamer.</span></p>
           <div class="room-code" id="roomCode">······</div>
           <p id="lobbyCount" style="color:var(--muted);margin:6px 0 0"></p>
           <div class="lobby-chips" id="lobbyRoster"></div>
@@ -606,21 +641,11 @@
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="rulesH">
-      <h2 id="rulesH">Zo werkt het</h2>
-      <table class="rules">
-        <tr><th>Onderdeel</th><th>Regels</th></tr>
-        <tr><td>Spelers</td><td>1 tot 12 spelers. Alleen spelen kan tegen 1 tot 5 virtuele spelers; zodra er virtuelen meedoen, zijn er maximaal 6 spelers in totaal. Met alleen echte spelers kan je tot 12 gaan, elk op de eigen telefoon.</td></tr>
-        <tr><td>Letters</td><td>Om de beurt kiest een speler klinker of medeklinker tot er 9 letters liggen. Dan heeft iedereen 30 seconden om op de telefoon het langste woord te maken: sleep de letters in je woord of tik ze aan, typen hoeft niet. Punten = woordlengte als het woord geldig is; het langste woord krijgt 3 bonuspunten. De app controleert met een woordenboek, de jury beslist bij twijfel.</td></tr>
-        <tr><td>Cijfers</td><td>6 getallen en een doelgetal. 45 seconden om je berekening stap voor stap op te bouwen: tik twee getallen en een teken (+ − × ÷) aan, voeg de stap toe en gebruik de uitkomst gerust opnieuw in een volgende stap. Elk gegeven getal mag je hoogstens één keer gebruiken. Exact het doelgetal is 10 punten, er binnen 5 is 7 punten, binnen 10 is 5 punten.</td></tr>
-        <tr><td>Rondes</td><td>Elke ronde wisselt letters en cijfers af, telkens in een andere samenstelling — bij 12 spelers zijn alle 10 rondes verschillend. Na elke ronde valt de speler met de minste rondepunten af, tot er 2 overblijven.</td></tr>
-        <tr><td>Ex aequo</td><td>Staan er spelers gelijk onderaan, dan spelen alleen zij een extra beslissende beurt. Wie daar het laagst scoort, valt af. Blijft het gelijk, dan herhalen we; daarna beslist de snelste invoertijd.</td></tr>
-        <tr><td>Finale</td><td>De 2 finalisten spelen om de beurt letters en cijfers. Wie het eerst het afgesproken aantal punten haalt en voorstaat, wint; anders beslist de stand na 5 beurten.</td></tr>
-      </table>
-    </section>
-
     <div class="start-bar">
-      <p id="startInfo">Stel de spelers in en maak een spelkamer.</p>
+      <div class="start-copy">
+        <strong class="start-step">4 · Spelen</strong>
+        <p id="startInfo">Stel de spelers in en maak een spelkamer.</p>
+      </div>
       <button class="btn gold" type="button" id="startBtn">Start het spel</button>
     </div>
   </div>
@@ -663,7 +688,7 @@
 <div class="pause-overlay" id="pauseOverlay">
   <div class="pause-card">
     <h2 class="display">Pauze</h2>
-    <p class="stage-sub">Even adempauze. Wie opnieuw wil verbinden, scant de QR-code.</p>
+    <p class="stage-sub">Scan de QR-code om opnieuw te verbinden.</p>
     <div class="qr-box" id="pauseQr"></div>
     <p class="qr-caption" id="pauseQrText" style="margin:8px auto 0"></p>
     <div class="btn-row" style="justify-content:center">
@@ -747,9 +772,9 @@ function configProblems(){
   if(config.players<MIN_PLAYERS||config.players>MAX_PLAYERS)
     p.push("Kies tussen "+MIN_PLAYERS+" en "+MAX_PLAYERS+" spelers.");
   if(realCount()<MIN_REAL)
-    p.push("Er moet minstens 1 echte speler zijn. Alleen spelen kan wel: zet de rest op virtueel.");
+    p.push("Minstens 1 echte speler nodig.");
   if(virtualCount()>0&&config.players>MAX_WITH_VIRTUAL)
-    p.push("Met virtuele spelers kan je aanvullen tot maximaal "+MAX_WITH_VIRTUAL+" spelers in totaal.");
+    p.push("Met virtuelen: maximaal "+MAX_WITH_VIRTUAL+" spelers in totaal.");
   return p;
 }
 function renderNames(){
@@ -793,7 +818,7 @@ function renderNames(){
     ?'<span class="warn">'+esc(problems[0])+'</span>'
     :esc((realCount()===1?"1 echte speler":realCount()+" echte spelers")+
       (virtualCount()?" en "+virtualCount()+(virtualCount()===1?" virtuele speler":" virtuele spelers"):"")+
-      " · "+Math.max(0,config.players-2)+" afvalrondes, daarna de finale met 2 spelers.");
+      " · "+Math.max(0,config.players-2)+" afvalrondes + finale.");
   updateStartBar();
 }
 
@@ -844,7 +869,7 @@ function validateSets(data){
   rawL.forEach(function(v){var s=cleanLetterSet(v);if(s)letters.push(s);else skipped++;});
   rawC.forEach(function(v){var s=cleanNumberSet(v);if(s)cijfers.push(s);else skipped++;});
   if(!letters.length&&!cijfers.length)
-    return {error:"Geen geldige beurten gevonden. Een letterset heeft exact 9 letters; een cijferset exact 6 getallen en een doelgetal."};
+    return {error:"Geen geldige beurten: letterset = 9 letters, cijferset = 6 getallen + doelgetal."};
   return {letters:shuffle(letters),cijfers:shuffle(cijfers),skipped:skipped,
     media:countMediaFields(data)};
 }
@@ -854,7 +879,7 @@ function showSetsFeedback(result,sourceLabel){
     dz.className="dropzone err";
     box.innerHTML='<div class="banner err" role="alert"><h3>Niet ingeladen!</h3>'+
       '<p>'+esc(result.error)+'</p>'+
-      (loadedSets?'<p>De eerder geladen beurten ('+esc(setsSource)+') blijven staan.</p>':'')+
+      (loadedSets?'<p>Eerder geladen beurten blijven staan.</p>':'')+
       '</div>';
     return;
   }
@@ -866,14 +891,14 @@ function showSetsFeedback(result,sourceLabel){
     result.letters.length+' letterbeurten · '+result.cijfers.length+' cijferbeurten'+
     (result.skipped?' · '+result.skipped+' ongeldige beurten overgeslagen':'')+'</p>'+
     (result.media?'<p>Let op: het bestand bevat '+result.media+
-      ' media-velden (foto/video/geluid). Dit spel gebruikt geen media; die velden worden genegeerd.</p>':'')+
-    '<p>Deze beurten worden eerst gebruikt; daarna maakt het spel er zelf bij.</p></div>';
+      ' media-velden worden genegeerd.</p>':'')+
+    '<p>Deze beurten komen eerst.</p></div>';
   updateStartBar();
 }
 function processSetsText(text,sourceLabel){
   var data;
   try{data=JSON.parse(text);}
-  catch(e){showSetsFeedback({error:"Dit is geen geldige JSON. Controleer het bestand en probeer opnieuw."},sourceLabel);return;}
+  catch(e){showSetsFeedback({error:"Geen geldige JSON. Controleer het bestand."},sourceLabel);return;}
   showSetsFeedback(validateSets(data),sourceLabel);
 }
 var EXAMPLE_SETS={
@@ -891,16 +916,16 @@ var EXAMPLE_SETS={
   ]
 };
 function buildPrompt(){
-  return "Maak beurten voor het spel Cijfers en Letters (Quiz Time) en geef alleen geldige JSON terug, zonder uitleg.\n\n"+
+  return "Maak beurten voor Cijfers en Letters. Geef alleen geldige JSON, zonder uitleg.\n\n"+
   "Structuur:\n"+
   "{\n  \"lettersets\": [[\"E\",\"R\",\"A\",\"T\",\"S\",\"O\",\"N\",\"I\",\"L\"]],\n"+
   "  \"cijfersets\": [{\"getallen\":[25,50,3,6,8,2],\"doel\":472}]\n}\n\n"+
   "Regels:\n"+
   "- Maak 24 lettersets en 24 cijfersets, allemaal verschillend.\n"+
-  "- Elke letterset heeft exact 9 letters met 3 of 4 klinkers, zodat er minstens één Nederlands woord van 7 letters of langer mee te maken is.\n"+
-  "- Elke cijferset heeft exact 6 getallen: 1 of 2 grote (25, 50, 75, 100) en de rest kleine (1 tot 10).\n"+
-  "- Het doelgetal ligt tussen 101 en 999 en is exact te maken met de 6 getallen en + - x : waarbij tussenresultaten positieve gehele getallen zijn.\n"+
-  "- Geen foto's, video's of geluid; alleen letters en cijfers.";
+  "- Elke letterset: exact 9 letters, 3 of 4 klinkers, minstens één Nederlands woord van 7+ letters mogelijk.\n"+
+  "- Elke cijferset: exact 6 getallen — 1 of 2 grote (25, 50, 75, 100), de rest 1 tot 10.\n"+
+  "- Doelgetal 101–999, exact te maken met de 6 getallen en + - x : ; tussenresultaten positief en geheel.\n"+
+  "- Alleen letters en cijfers, geen media.";
 }
 function refreshPrompt(){var el=$("promptText");if(el)el.value=buildPrompt();}
 
@@ -1070,7 +1095,7 @@ function speakText(text,kind,onDone){
   })(0);
 }
 function speakPresenter(text){speakText(text,"presenter");}
-var VOICE_TEST_TEXT="Welkom bij Cijfers en Letters. Maak het langste woord en reken naar het doelgetal. Veel succes!";
+var VOICE_TEST_TEXT="Welkom bij Cijfers en Letters. Veel succes!";
 
 /* ================= woordenboek en letters =================
    Nederlands woordenboek (OpenTaal), woorden van 3 tot 9 letters. */
@@ -1345,9 +1370,9 @@ function roundIntro(index){
   var alive=alivePlayers().length;
   showMessage(
     "Ronde "+(index+1),
-    patternLabel(G.pattern)+" — de laagste van deze ronde valt af. Nog "+alive+" spelers in het spel.",
+    patternLabel(G.pattern)+" — laagste valt af · nog "+alive+" spelers",
     "Ronde "+(index+1)+". "+patternLabel(G.pattern).replace(/·/g,",")+
-      ". De speler met de minste punten in deze ronde valt af.",
+      ". De laagste valt af.",
     function(){startTurn();}
   );
 }
@@ -1358,10 +1383,10 @@ function finaleIntro(){
   var names=alivePlayers().map(function(p){return p.name;});
   showMessage(
     "De finale",
-    names.join(" tegen ")+" — om de beurt letters en cijfers. Eerst naar "+
-      G.finaleTarget+" punten, of de stand na 5 beurten beslist.",
-    "De finale! "+names.join(" tegen ")+". Om de beurt letters en cijfers. "+
-      "Wie het eerst "+G.finaleTarget+" punten haalt en voorstaat, wint Cijfers en Letters.",
+    names.join(" tegen ")+" — eerst naar "+
+      G.finaleTarget+" punten.",
+    "De finale! "+names.join(" tegen ")+". "+
+      "Eerst naar "+G.finaleTarget+" punten wint.",
     function(){startTurn();}
   );
 }
@@ -1403,10 +1428,10 @@ function startLettersTurn(){
     turn.letters=G.usedLetterSets.shift().slice();
     turn.preset=true;
     G.phase="message";
-    G.message={title:"Letters",sub:turn.chooser+" trekt de letters. Maak het langste woord!"};
+    G.message={title:"Letters",sub:"Maak het langste woord!"};
     sync();
-    speakText(turn.chooser+" trekt de letters. Maak het langste woord dat je kan. "+
-      "Je hebt "+LETTER_SECONDS+" seconden.","presenter",function(){
+    speakText("Letters. Maak het langste woord. "+
+      LETTER_SECONDS+" seconden.","presenter",function(){
         if(G&&!G.paused)beginInput();
         else if(G)G.pendingBeginInput=true;
       });
@@ -1416,7 +1441,7 @@ function startLettersTurn(){
   setDeadline(PICK_SECONDS);
   turn.pickAt=Date.now()+900;
   sync();
-  speakPresenter(turn.chooser+", kies om de beurt: klinker of medeklinker. Negen letters in totaal.");
+  speakPresenter(turn.chooser+", kies: klinker of medeklinker.");
 }
 function pickLetter(kind,byName){
   if(!G||G.phase!=="pick"||G.paused)return;
@@ -1428,13 +1453,13 @@ function pickLetter(kind,byName){
   if(turn.letters.length>=9){
     clearDeadline();
     sync();
-    speakText("De letters liggen klaar. Maak het langste woord dat je kan. "+
-      "Je hebt "+LETTER_SECONDS+" seconden. Succes!","presenter",function(){
+    speakText("Maak het langste woord. "+
+      LETTER_SECONDS+" seconden.","presenter",function(){
         if(G&&!G.paused)beginInput();
         else if(G)G.pendingBeginInput=true;
       });
     G.phase="message";
-    G.message={title:"Letters",sub:"Maak het langste woord — "+LETTER_SECONDS+" seconden op je telefoon."};
+    G.message={title:"Letters",sub:LETTER_SECONDS+" seconden"};
     G.afterMessage=null;
     sync();
     return;
@@ -1457,11 +1482,11 @@ function startNumbersTurn(){
     turn.numbers=gen.numbers;turn.target=gen.target;turn.solution=gen.solution;
   }
   G.phase="message";
-  G.message={title:"Cijfers",sub:"Reken naar "+turn.target+" met de 6 getallen — "+NUMBER_SECONDS+" seconden."};
+  G.message={title:"Cijfers",sub:"Doelgetal "+turn.target+" · "+NUMBER_SECONDS+" seconden"};
   G.afterMessage=null;
   sync();
-  speakText("Cijfers. Het doelgetal is "+turn.target+". "+
-    "Reken ernaartoe met de zes getallen. Je hebt "+NUMBER_SECONDS+" seconden.","presenter",function(){
+  speakText("Cijfers. Doelgetal "+turn.target+". "+
+    NUMBER_SECONDS+" seconden.","presenter",function(){
       if(G&&!G.paused)beginInput();
       else if(G)G.pendingBeginInput=true;
     });
@@ -1576,8 +1601,7 @@ function endInput(){
     if(turn.juryQueue.length){
       G.phase="judging";
       sync();
-      speakPresenter("De tijd is om. Er "+(turn.juryQueue.length===1?"is een woord":"zijn woorden")+
-        " dat het woordenboek niet kent. De jury beslist.");
+      speakPresenter("Tijd om. De jury beslist.");
       return;
     }
   }
@@ -1671,13 +1695,13 @@ function revealTurn(){
   if(turn.type==="L"){
     speech=top&&top.valid
       ?"Het langste woord is "+top.word.toUpperCase()+" van "+top.name+", goed voor "+top.points+" punten."
-      :"Niemand had een geldig woord. Dat levert geen punten op.";
+      :"Niemand had een geldig woord.";
   }else{
     var exact=turn.results.filter(function(r){return r.diff===0;});
     speech=exact.length
       ?exact.map(function(r){return r.name;}).join(" en ")+
         (exact.length===1?" heeft":" hebben")+" het doelgetal exact: 10 punten."
-      :"Niemand haalde het doelgetal exact. Kijk mee naar de punten.";
+      :"Niemand haalde het doelgetal exact.";
   }
   speakPresenter(speech);
 }
@@ -1702,10 +1726,9 @@ function eliminationCheck(){
   if(tied.length===1){eliminate(tied[0],"met "+lowest+" punten in deze ronde.");return;}
   G.tied=tied;G.tieCount=0;G.tieTurnType="L";G.context="tiebreak";
   showMessage(
-    "Ex aequo onderaan",
-    tied.join(", ")+" staan gelijk met "+lowest+" punten. Alleen zij spelen een beslissende beurt; wie daar het laagst scoort, valt af.",
-    "Ex aequo onderaan! "+tied.join(", ")+" staan gelijk. "+
-      "Alleen zij spelen een beslissende beurt. Wie daar het laagst scoort, valt af.",
+    "Gelijk onderaan",
+    tied.join(", ")+" staan gelijk met "+lowest+" punten. Beslissende beurt: laagste valt af.",
+    "Gelijk onderaan! "+tied.join(", ")+" spelen een beslissende beurt. De laagste valt af.",
     function(){startTurn();}
   );
 }
@@ -1724,15 +1747,15 @@ function tiebreakCheck(){
     /* Nog altijd gelijk: de snelste invoertijd beslist, de traagste valt af. */
     var slowest=still.slice().sort(function(a,b){return b.atMs-a.atMs;})[0];
     G.context="round";
-    eliminate(slowest.name,"na drie gelijke beslissende beurten beslist de snelste invoertijd.");
+    eliminate(slowest.name,"traagste invoertijd na drie gelijke beurten.");
     return;
   }
   G.tieTurnType=G.tieTurnType==="L"?"C":"L";
   showMessage(
-    "Nog altijd gelijk",
-    G.tied.join(", ")+" scoren opnieuw gelijk. Nog een beslissende beurt: "+
+    "Nog gelijk",
+    G.tied.join(", ")+" opnieuw gelijk. Nog een beurt: "+
       (G.tieTurnType==="L"?"letters.":"cijfers."),
-    "Nog altijd gelijk! We spelen nog een beslissende beurt, nu met "+
+    "Nog gelijk! Nog een beurt met "+
       (G.tieTurnType==="L"?"letters.":"cijfers."),
     function(){startTurn();}
   );
@@ -1742,7 +1765,7 @@ function eliminate(name,reason){
   if(p)p.alive=false;
   G.eliminatedName=name;
   G.phase="elimination";
-  G.message={title:name+" valt af",sub:reason+" Bedankt voor het meespelen, "+name+"!"};
+  G.message={title:name+" valt af",sub:reason};
   setDeadline(6);
   sndBad();
   sync();
@@ -1772,8 +1795,8 @@ function finaleCheck(){
       return;
     }
     showMessage("Gelijk in de finale",
-      a.name+" en "+b.name+" staan gelijk. Een extra beurt beslist.",
-      "Gelijk in de finale! Een extra beurt beslist wie wint.",
+      a.name+" en "+b.name+" staan gelijk.",
+      "Gelijk in de finale! Een extra beurt beslist.",
       function(){startTurn();});
     return;
   }
@@ -1868,7 +1891,7 @@ function roundLabelText(){
   if(G.context==="finale")
     return 'Finale · beurt '+Math.min(G.finaleTurn+1,5)+' van 5 · eerst naar '+G.finaleTarget;
   if(G.context==="tiebreak")
-    return 'Beslissende beurt · <span class="accent">ex aequo</span>';
+    return 'Beslissende beurt · <span class="accent">gelijk</span>';
   return 'Ronde '+(G.roundIndex+1)+' · beurt '+(G.turnIndex+1)+' van '+G.pattern.length+
     ' · <span class="accent">'+esc(patternLabel(G.pattern))+'</span>';
 }
@@ -1921,18 +1944,18 @@ function resultsHTML(turn){
         (r.value!=null?' = <strong>'+r.value+'</strong>':'')+'</span>';
     return "<tr><td><strong>"+esc(r.name)+"</strong></td><td>"+main+
       ' <span class="hint">('+esc(r.reason)+")</span>"+
-      (r.bonus?' <span class="bonus">+'+r.bonus+" bonus langste woord</span>":"")+
+      (r.bonus?' <span class="bonus">+'+r.bonus+" bonus</span>":"")+
       '</td><td class="pts">'+r.points+" pt</td></tr>";
   }).join("");
   var extra="";
   if(turn.type==="C"&&turn.solution)
-    extra='<p class="solution-line">Een mogelijke berekening: <strong>'+
+    extra='<p class="solution-line">Mogelijk: <strong>'+
       esc(turn.solution)+" = "+turn.target+"</strong></p>";
   if(turn.type==="L"){
     var found=bestWordsFor(turn.letters);
     var lengths=Object.keys(found).map(Number).sort(function(a,b){return b-a;});
     if(lengths.length)
-      extra='<p class="solution-line">Langste woord in het woordenboek: <strong>'+
+      extra='<p class="solution-line">Langste woord: <strong>'+
         esc(found[lengths[0]][0].toUpperCase())+"</strong> ("+lengths[0]+" letters)</p>";
   }
   return '<div class="results"><table><tr><th>Speler</th><th>'+
@@ -1951,7 +1974,7 @@ function localInputHTML(turn){
     return '<option value="'+esc(n)+'"'+(n===localSelectedName?" selected":"")+">"+esc(n)+
       (turn.submissions[n]?" ✓":"")+"</option>";
   }).join("");
-  return '<div class="local-input"><h3>Invoeren op dit scherm (geen telefoon verbonden)</h3>'+
+  return '<div class="local-input"><h3>Invoeren op dit scherm</h3>'+
     '<div class="local-row"><select id="localName" aria-label="Speler">'+options+"</select></div>"+
     '<div id="localBuilder"></div></div>';
 }
@@ -1986,9 +2009,9 @@ function renderGame(){
       html+='<div class="pick-row">'+
         '<button class="btn gold pick-btn" type="button" id="pickVowel">Klinker</button>'+
         '<button class="btn pick-btn" type="button" id="pickCons">Medeklinker</button></div>'+
-        '<p class="chooser-note">Kiezen kan ook op dit scherm.</p>';
+        '';
     }else if(!isVirtualPlayer(turn.chooser)){
-      html+='<p class="chooser-note">'+esc(turn.chooser)+" kiest op de telefoon: klinker of medeklinker.</p>";
+      html+='<p class="chooser-note">'+esc(turn.chooser)+" kiest op de telefoon.</p>";
     }
     html+=timerHTML();
   }
@@ -1998,7 +2021,7 @@ function renderGame(){
       tilesHTML(turn)+timerHTML()+
       '<p class="stage-sub">'+turn.participants.filter(function(n){
         return turn.submissions[n];}).length+" van "+turn.participants.length+
-        " spelers hebben ingevoerd"+(G.context==="tiebreak"?" — alleen de gelijke spelers doen mee":"")+".</p>"+
+        " ingevoerd</p>"+
       localInputHTML(turn)+
       '<button class="btn" type="button" id="endInputBtn">Stop de klok</button>';
   }
@@ -2012,7 +2035,7 @@ function renderGame(){
           esc((sub?sub.text:"").toUpperCase())+'</span><div class="who">van '+esc(name)+
           " · jury: "+esc(jury||"beheerder")+"</div></div>"+
           '<div class="btn-row" style="margin:0">'+
-          '<button class="btn green" type="button" data-jury-ok="'+esc(name)+'">Geldig woord</button>'+
+          '<button class="btn green" type="button" data-jury-ok="'+esc(name)+'">Geldig</button>'+
           '<button class="btn red" type="button" data-jury-bad="'+esc(name)+'">Niet geldig</button>'+
           "</div></div>";
       }).join("");
@@ -2214,8 +2237,8 @@ function makeRoomCode(){
 function createRoom(){
   if(hostPeer||hostCreating)return;
   if(!mpAvailable()){
-    $("roomStatus").textContent="Verbinden met telefoons lukt niet in deze browser. "+
-      "Controleer je internetverbinding en herlaad de pagina; zonder telefoons kan je op dit scherm spelen.";
+    $("roomStatus").textContent="Verbinden lukt niet in deze browser. "+
+      "Herlaad de pagina, of speel op dit scherm.";
     return;
   }
   hostCode=makeRoomCode();
@@ -2255,8 +2278,8 @@ function createRoom(){
     });
     client.on("error",function(){
       if(hostPeer!==client||hostEverConnected)return;
-      $("roomStatus").textContent="Verbinden met de verbindingsdienst lukt nog niet. "+
-        "Controleer de internetverbinding van dit scherm; we blijven het automatisch proberen.";
+      $("roomStatus").textContent="Verbinden lukt nog niet — we blijven proberen. "+
+        "Controleer je internet.";
     });
     if(hostSweepTimer)clearInterval(hostSweepTimer);
     hostSweepTick=0;
@@ -2264,8 +2287,8 @@ function createRoom(){
   }).catch(function(){
     if(token!==hostRoomToken)return;
     hostCreating=false;hostCode="";updateLobbyUI();
-    $("roomStatus").textContent="Een beveiligde spelkamer maken lukte niet in deze browser. "+
-      "Herlaad de pagina en probeer opnieuw; zonder telefoons kan je op dit scherm spelen.";
+    $("roomStatus").textContent="Spelkamer maken lukte niet. "+
+      "Herlaad de pagina, of speel op dit scherm.";
   });
 }
 function hostSweep(){
@@ -2393,8 +2416,8 @@ function updateJoinQr(){
   drawQrInto($("joinQr"),text);
   var label=$("joinQrText");
   if(label)label.innerHTML=hostCode
-    ?'Scan om mee te spelen — spelcode <strong>'+esc(hostCode)+'</strong> zit al in de link<br /><span class="qr-url">sdelr85.github.io/quiz-time/cijfers-en-letters</span>'
-    :'Scan met je telefoon om mee te spelen<br /><span class="qr-url">sdelr85.github.io/quiz-time/cijfers-en-letters</span>';
+    ?'Scan om mee te spelen · code <strong>'+esc(hostCode)+'</strong><br /><span class="qr-url">sdelr85.github.io/quiz-time/cijfers-en-letters</span>'
+    :'Scan om mee te spelen<br /><span class="qr-url">sdelr85.github.io/quiz-time/cijfers-en-letters</span>';
 }
 function drawPauseQr(){
   drawQrInto($("pauseQr"),joinUrlWithCode());
@@ -2412,20 +2435,20 @@ function updateLobbyUI(){
   var realRoster=roster.filter(function(n){return !isRosterVirtual(n);});
   var claimed=realRoster.filter(function(n){return hostClaims[n];});
   if(hostRoomOpen&&hostConnected){
-    $("roomStatus").textContent="Spelkamer open. Spelers scannen de QR-code of surfen naar deze pagina, kiezen “Ik speel mee” en vullen de code in. De telefoon hoeft niet op hetzelfde wifi-netwerk te zitten.";
+    $("roomStatus").textContent="Spelkamer open. Laat spelers de QR-code scannen.";
     $("lobbyCount").innerHTML="<strong style='color:var(--ink)'>"+claimed.length+" van "+
-      realRoster.length+" echte spelers verbonden</strong>"+
+      realRoster.length+" verbonden</strong>"+
       (hostAdminName?" · beheerder: <strong style='color:var(--gold)'>"+esc(hostAdminName)+"</strong>"
-        :" · nog geen beheerder: één echte speler tikt op zijn telefoon “Ik ben beheerder”");
+        :" · nog geen beheerder");
   }else if(hostRoomOpen){
-    $("roomStatus").textContent="Verbinding met de verbindingsdienst onderbroken; opnieuw verbinden… Laat dit tabblad open staan: zodra de verbinding terug is, verbinden de telefoons vanzelf opnieuw met dezelfde code.";
+    $("roomStatus").textContent="Verbinding weggevallen — opnieuw verbinden… Laat dit tabblad open.";
     $("lobbyCount").innerHTML="<strong style='color:var(--ink)'>"+claimed.length+" van "+
-      realRoster.length+" echte spelers verbonden</strong>";
+      realRoster.length+" verbonden</strong>";
   }else if(hostPeer||hostCreating){
     $("roomStatus").textContent="Spelkamer wordt gemaakt…";
     $("lobbyCount").textContent="";
   }else{
-    $("roomStatus").textContent="Nog geen spelkamer. Maak er een zodra de spelersnamen hierboven kloppen.";
+    $("roomStatus").textContent="Nog geen spelkamer.";
     $("lobbyCount").textContent="";
   }
   var skills=rosterSkills();
@@ -2453,20 +2476,20 @@ function updateStartBar(){
   var missing=real.filter(function(n){return !hostClaims[n];});
   var base="<strong>"+config.players+" spelers</strong> · "+
     (loadedSets
-      ?"beurten ingeladen ("+esc(setsSource)+": "+loadedSets.letters.length+
-        " letter- en "+loadedSets.cijfers.length+" cijferbeurten)"
-      :"letters en cijfers worden door het spel gemaakt")+
-    " · finale eerst naar "+config.finaleTarget+" punten";
+      ?"beurten ingeladen ("+loadedSets.letters.length+
+        "+"+loadedSets.cijfers.length+")"
+      :"eigen beurten")+
+    " · finale naar "+config.finaleTarget;
   if(hostRoomOpen&&missing.length){
     info.innerHTML=base+"<br />Nog niet verbonden: "+esc(missing.join(", "))+
-      (startWarned?" — tik nog eens op Start om toch te beginnen; wie geen telefoon heeft, voert in op dit scherm.":"");
+      (startWarned?" — tik nog eens op Start om toch te starten.":"");
   }else if(hostRoomOpen&&!hostAdminName){
-    info.innerHTML=base+"<br />Nog geen beheerder aangeduid op een telefoon."+
-      (startWarned?" Tik nog eens op Start om toch te beginnen.":"");
+    info.innerHTML=base+"<br />Nog geen beheerder."+
+      (startWarned?" Tik nog eens op Start om toch te starten.":"");
   }else if(!hostRoomOpen){
-    info.innerHTML=base+"<br />Zonder spelkamer speel je op dit scherm (invoeren en jury kan hier ook).";
+    info.innerHTML=base+"<br />Zonder spelkamer speel je op dit scherm.";
   }else{
-    info.innerHTML=base+"<br />Iedereen verbonden. Klaar om te spelen.";
+    info.innerHTML=base+"<br />Iedereen verbonden.";
   }
   btn.disabled=false;
 }
@@ -2493,8 +2516,8 @@ function handleHostData(peerId,msg){
     }else{
       sendTo(conn,{type:"claim-result",ok:false,name:name,
         reason:isRosterVirtual(name)
-          ?"Dat is een virtuele speler; die speelt zelf en heeft geen telefoon. Kies je eigen naam."
-          :"Die naam is nog verbonden op een ander toestel of tabblad. Ben jij dat zelf, sluit dat tabblad dan eerst, wacht een halve minuut en tik je naam opnieuw aan. Kies anders je eigen naam."});
+          ?"Virtuele speler — kies je eigen naam."
+          :"Naam al verbonden. Sluit het andere tabblad, wacht 30 seconden en probeer opnieuw — of kies een andere naam."});
       sendTo(conn,{type:"state",state:publicState()});
     }
   }
@@ -2551,9 +2574,9 @@ function playerSend(msg){
 }
 function joinRoom(code){
   code=String(code||"").trim().toUpperCase();
-  if(code.length<4){playerError="Vul de spelcode in die op het tv-scherm staat.";renderPhone();return;}
+  if(code.length<4){playerError="Vul de spelcode van het tv-scherm in.";renderPhone();return;}
   if(!mpAvailable()){
-    playerError="Verbinden lukt niet in deze browser. Controleer je internetverbinding en herlaad de pagina.";
+    playerError="Verbinden lukt niet in deze browser. Herlaad de pagina.";
     renderPhone();return;
   }
   leaveRoom(true);
@@ -2570,8 +2593,7 @@ function joinRoom(code){
     var stateTimer=setTimeout(function(){
       if(token!==playerToken||playerGotState)return;
       playerConnecting=false;
-      playerError="Geen spelkamer gevonden met code "+code+". Controleer de code op het tv-scherm; "+
-        "klopt die, dan is de verbinding met de verbindingsdienst misschien weggevallen — probeer opnieuw.";
+      playerError="Geen spelkamer met code "+code+". Controleer de code en probeer opnieuw.";
       renderPhone();
     },12000);
     client.on("connect",function(){
@@ -2582,8 +2604,8 @@ function joinRoom(code){
       playerPingTimer=setInterval(function(){
         playerSend({type:"ping"});
         if(playerGotState&&Date.now()-playerLastHostSeen>30000){
-          playerError="De verbinding met het tv-scherm is weggevallen. Laat dit scherm open staan; "+
-            "zodra de verbinding terug is, zit je vanzelf weer in het spel.";
+          playerError="Verbinding met tv weggevallen. Laat dit scherm open; "+
+            "je verbindt vanzelf opnieuw.";
           renderPhone();
         }
         updateTimerDom();
@@ -2601,7 +2623,7 @@ function joinRoom(code){
         playerLastHostSeen=Date.now();
         if(msg.type==="host-alive")return;
         if(msg.type==="room-closed"){
-          playerError="De spelkamer is gesloten door het tv-scherm.";
+          playerError="Spelkamer gesloten.";
           playerState=null;playerName="";
           renderPhone();return;
         }
@@ -2624,13 +2646,13 @@ function joinRoom(code){
     client.on("error",function(){
       if(playerPeer!==client||playerGotState)return;
       playerConnecting=false;
-      playerError="Verbinden met de verbindingsdienst lukt niet. Controleer je internetverbinding en probeer opnieuw.";
+      playerError="Verbinden lukt niet. Controleer je internet en probeer opnieuw.";
       renderPhone();
     });
   }).catch(function(){
     if(token!==playerToken)return;
     playerConnecting=false;
-    playerError="Een beveiligde verbinding maken lukte niet in deze browser. Herlaad de pagina en probeer opnieuw.";
+    playerError="Verbinden lukte niet in deze browser. Herlaad de pagina.";
     renderPhone();
   });
 }
@@ -2710,12 +2732,12 @@ function stepPreview(draft){
   if(op==="+")value=a.value+b.value;
   else if(op==="−"){
     if(a.value-b.value<=0)
-      error="De uitkomst moet groter zijn dan 0. Kies de getallen in de andere volgorde of kies andere getallen.";
+      error="Uitkomst moet groter dan 0 zijn — wissel de volgorde.";
     else value=a.value-b.value;
   }else if(op==="×")value=a.value*b.value;
   else if(op==="÷"){
     if(b.value===0||a.value%b.value!==0)
-      error="Delen moet exact uitkomen: "+a.value+" is niet deelbaar door "+b.value+".";
+      error=""+a.value+" is niet deelbaar door "+b.value+".";
     else value=a.value/b.value;
   }
   return {a:a,b:b,op:op,value:value,error:error};
@@ -2763,7 +2785,7 @@ function letterBuilderHTML(draft,letters,submitted){
         ' op plaats '+(pos+1)+'. Tik om terug te leggen, sleep om te verplaatsen.">'+
         esc(l)+"</button>";
     }).join("")
-    :'<span class="tray-placeholder">Sleep of tik letters hierheen om je woord te maken</span>';
+    :'<span class="tray-placeholder">Sleep of tik letters hierheen</span>';
   var bank=draft.bankOrder.map(function(idx){
     var l=letters[idx]||"?",used=draft.wordTiles.indexOf(idx)>=0;
     return '<button type="button" class="drag-tile'+(isVowel(l)?" vowel":"")+
@@ -2776,14 +2798,14 @@ function letterBuilderHTML(draft,letters,submitted){
     note='<p class="sent-note">✓ Ingevoerd'+
       (draft.submittedWord?": "+esc(draft.submittedWord.toUpperCase())
         :draft.submittedWord===""?": geen woord":"")+
-      " — aanpassen kan nog tot de tijd om is.</p>";
+      " — aanpassen kan nog.</p>";
   }
   return '<div class="builder">'+
     '<div class="builder-label"><span>Jouw woord</span>'+
     '<span class="builder-count">'+len+(len===1?" letter":" letters")+"</span></div>"+
     '<div class="word-tray" data-drop-zone="word" aria-label="Jouw woord">'+tray+"</div>"+
-    '<p class="builder-hint">Sleep de letters in je woord of tik ze aan — typen hoeft niet. '+
-    "Tik een letter in je woord om hem terug te leggen; slepen verplaatst hem. Minstens 3 letters.</p>"+
+    '<p class="builder-hint">'+
+    "Tik een letter in je woord om hem terug te leggen. Min. 3 letters.</p>"+
     '<div class="letter-bank" data-drop-zone="bank" aria-label="Beschikbare letters">'+bank+"</div>"+
     '<div class="builder-actions">'+
     '<button class="btn" type="button" data-act="shuffle">Hussel letters</button>'+
@@ -2840,15 +2862,15 @@ function numberBuilderHTML(draft,numbers,target,submitted){
     note='<p class="sent-note">✓ Ingevoerd'+
       (draft.submittedValue!=null?": uitkomst "+draft.submittedValue
         :draft.submittedExpr===""?": geen berekening":"")+
-      " — aanpassen kan nog tot de tijd om is.</p>";
+      " — aanpassen kan nog.</p>";
   }
   var diff=candidate?Math.abs(candidate.value-target):null;
   return '<div class="builder">'+
     '<div class="builder-label"><span>Stap '+(draft.numSteps.length+1)+
     ' bouwen</span><span class="target-chip">Doelgetal '+target+"</span></div>"+
-    '<p class="builder-hint" style="margin:0 0 10px">Tik twee getallen aan en kies een teken. '+
-    "De gouden uitkomst van een stap kan je in de volgende stap opnieuw gebruiken. "+
-    "Elk gegeven getal telt maar één keer.</p>"+
+    '<p class="builder-hint" style="margin:0 0 10px">'+
+    "Gouden uitkomsten mag je opnieuw gebruiken."+
+    "</p>"+
     '<div class="pool" aria-label="Getallen om uit te kiezen">'+pool+"</div>"+
     '<div class="op-row" aria-label="Bewerking kiezen">'+ops+"</div>"+
     equation+
@@ -2868,7 +2890,7 @@ function numberBuilderHTML(draft,numbers,target,submitted){
     (candidate?"":" disabled")+">"+
     (submitted?"Berekening aanpassen":"Berekening invoeren")+
     (candidate?" · = "+candidate.value+
-      (diff===0?" · exact het doelgetal!":" · "+diff+" vanaf het doel"):"")+
+      (diff===0?" · exact!":" · "+diff+" vanaf doel"):"")+
     "</button>"+
     (submitted?"":'<button class="btn ghost small-btn" type="button" data-act="submit-expr-empty">Ik vind geen berekening</button>')+
     "</div></div>";
@@ -3030,7 +3052,7 @@ function renderPhone(){
   var st=playerState;
   if(!st){
     body.innerHTML='<h2 style="text-align:center;margin-top:0">Meespelen</h2>'+
-      '<p class="phone-sub">Vul de spelcode in die op het tv-scherm staat.</p>'+
+      '<p class="phone-sub">Vul de spelcode van het tv-scherm in.</p>'+
       (playerError?'<p class="warn" style="text-align:center">'+esc(playerError)+"</p>":"")+
       '<label class="field">Spelcode<input type="text" id="joinCode" maxlength="8" '+
       'style="text-transform:uppercase;text-align:center;font-size:1.4rem;letter-spacing:.2em" '+
@@ -3046,7 +3068,7 @@ function renderPhone(){
   }
   if(!playerName){
     body.innerHTML='<h2 style="text-align:center;margin-top:0">Wie ben je?</h2>'+
-      '<p class="phone-sub">Tik je naam aan. Eén telefoon per speler.</p>'+
+      '<p class="phone-sub">Tik je naam aan.</p>'+
       (playerClaimError?'<p class="warn" style="text-align:center">'+esc(playerClaimError)+"</p>":"")+
       '<div class="claim-grid">'+st.roster.map(function(name){
         var virtual=st.virtuals.indexOf(name)>=0;
@@ -3072,13 +3094,13 @@ function renderPhone(){
   var status="",sub=st.roundLabel||"",extra="";
   if(st.paused){
     status="Pauze";
-    sub="Het spel is gepauzeerd. Even adempauze.";
+    sub="Even wachten.";
   }else if(st.phase==="lobby"){
     status="Verbonden als "+me;
-    sub="Wacht tot de beheerder het spel start op het tv-scherm.";
+    sub="Wacht tot het spel start.";
   }else if(st.phase==="game-end"){
     status=st.winner===me?"Jij wint Cijfers en Letters!":st.winner+" wint";
-    sub="Kijk naar de tv voor de eindstand.";
+    sub="Eindstand op tv.";
   }else if(st.phase==="message"&&st.message){
     status=st.message.title;
     sub=st.message.sub||"Kijk naar de tv.";
@@ -3086,7 +3108,7 @@ function renderPhone(){
   }else if(st.phase==="pick"){
     if(st.chooser===me){
       status="Jij kiest de letters";
-      sub=st.letters.length+" van 9 letters — klinker of medeklinker?";
+      sub=st.letters.length+"/9 letters";
       extra=phoneTilesHTML(st)+
         '<div class="big-pick">'+
         '<button class="vowel" type="button" id="phoneVowel">Klinker</button>'+
@@ -3094,28 +3116,28 @@ function renderPhone(){
         phoneTimerHTML();
     }else{
       status=st.chooser+" kiest de letters";
-      sub=st.letters.length+" van 9 letters gekozen.";
+      sub=st.letters.length+"/9 letters";
       extra=phoneTilesHTML(st)+phoneTimerHTML();
     }
   }else if(st.phase==="input"){
     if(!participant){
       status=out?"Je bent afgevallen — je kijkt mee":"Je doet deze beurt niet mee";
-      sub=st.context==="tiebreak"?"Alleen de gelijke spelers spelen de beslissende beurt.":"Kijk naar de tv.";
+      sub=st.context==="tiebreak"?"Alleen de gelijke spelers spelen.":"Kijk naar de tv.";
       extra=phoneTilesHTML(st)+phoneTimerHTML();
     }else if(st.turnType==="L"){
       status="Maak het langste woord";
-      sub="Sleep de letters in je woord of tik ze aan. Aanpassen kan tot iedereen heeft ingevoerd of de tijd om is.";
+      sub="Sleep of tik letters aan.";
       extra=phoneTimerHTML()+'<div id="phoneBuilder"></div>';
     }else{
       status="Reken naar "+st.target;
-      sub="Bouw je berekening stap voor stap: kies twee getallen en een teken, en gebruik de uitkomst gerust opnieuw.";
+      sub="Kies per stap 2 getallen en een teken.";
       extra=phoneTimerHTML()+'<div id="phoneBuilder"></div>';
     }
   }else if(st.phase==="judging"){
     var mine=st.juryQueue.filter(function(q){return q.jury===me;});
     if(mine.length){
       status="Jij bent jury";
-      sub="Kent het woordenboek dit woord niet? Beslis of het geldig is.";
+      sub="Beslis: geldig of niet?";
       extra=mine.map(function(q){
         return '<div class="jury-card" style="width:100%;margin-top:12px"><div>'+
           '<span class="word">'+esc(q.word.toUpperCase())+'</span>'+
@@ -3127,17 +3149,17 @@ function renderPhone(){
       }).join("");
     }else{
       status="De jury beslist";
-      sub="Een woord staat niet in het woordenboek. Even wachten.";
+      sub="Even wachten.";
       extra=phoneTilesHTML(st);
     }
   }else if(st.phase==="reveal"&&st.results){
     var my=st.results.filter(function(r){return r.name===me;})[0];
     status=my?("+"+my.points+" punten"):"De punten zijn verdeeld";
-    sub=my?esc(my.reason)+(my.bonus?" · +"+my.bonus+" bonus voor het langste woord":""):"Kijk naar de tv.";
+    sub=my?esc(my.reason)+(my.bonus?" · +"+my.bonus+" bonus":""):"Kijk naar de tv.";
     extra=phoneTilesHTML(st);
   }else if(st.phase==="elimination"){
     status=st.eliminatedName===me?"Je valt af":st.eliminatedName+" valt af";
-    sub=st.eliminatedName===me?"Je blijft meekijken — en je kan nog jury zijn bij betwiste woorden.":"Kijk naar de tv.";
+    sub=st.eliminatedName===me?"Je kijkt mee en kan nog jury zijn.":"Kijk naar de tv.";
   }else{
     status="Kijk naar de tv";
   }
@@ -3146,7 +3168,7 @@ function renderPhone(){
     var pts=st.context==="finale"?(st.finaleScores[me]||0):(st.scores[me]||0);
     scoreLine='<p class="phone-sub" style="margin-top:14px">'+esc(me)+
       (isAdmin?' · <span style="color:var(--gold);font-weight:700">beheerder</span>':"")+
-      " · "+pts+" punten"+(st.context==="finale"?" in de finale":" deze ronde")+
+      " · "+pts+" punten"+
       (out?" · afgevallen":"")+"</p>";
   }
   var adminRow="";
