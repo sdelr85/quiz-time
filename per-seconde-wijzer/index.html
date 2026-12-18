@@ -787,7 +787,10 @@ function renderRules(){
     "(bij gelijk: minste juiste, dan traagste). Seconden gaan mee.";
   $("finaleNote").innerHTML=
     "<b>Finale:</b> de winnaar speelt met zijn <b>gespaarde seconden</b>. <b>"+
-    config.finaleTarget+" juist</b> nodig; fout −"+MINUS+", passen mag.";
+    config.finaleTarget+" juist</b> nodig; fout −"+MINUS+", passen mag."+
+    (virtualCount()
+      ? " Een virtuele finalist <b>zegt elk antwoord hardop</b>."
+      : "");
   $("demoNote").textContent=config.players<=7
     ? "Voorbeeld: 6 thema's × 8 vragen + finale. Max. 7 spelers."
     : "Voorbeeld: 6 thema's, dus het spel eindigt na 6 rondes. Genereer vragen voor een volledig spel.";
@@ -1594,7 +1597,7 @@ function startFinale(){
   var pool=buildFinalePool();
   G.finale={ name:G.winner, pool:pool, idx:0, correct:0,
     target:config.finaleTarget, leftMs:finaleTimeSeconds()*1000,
-    endAt:0, paused:false, won:false, over:false, lastResult:"",
+    endAt:0, paused:false, won:false, over:false, lastResult:"", lastAnswer:"",
     perm:pool.length?shuffle(pool[0].opties.map(function(_,i){ return i; })):[ ] };
   G.phase="finale";
   renderGame(); broadcastState();
@@ -1653,20 +1656,39 @@ function finaleAnswer(choice,isPass){
   var f=G.finale, q=finaleQuestion();
   if(!q){ endFinale(f.correct>=f.target); return null; }
   var correct=false;
+  /* Een virtuele finalist zegt zijn antwoord hardop, zoals een echte
+     finalist in de spotlights dat doet; het antwoord staat ook op tv
+     en op de telefoons. In de rondes gebeurt dat bewust niet: daar
+     antwoordt iedereen stil en tegelijk op dezelfde vragen, dus
+     hardop zeggen zou antwoorden verklappen aan wie nog bezig is. */
+  var virtualFinalist=!!G.virtual[f.name];
+  var spoken=null;
   if(isPass){
     f.lastResult="Pas";
+    f.lastAnswer=virtualFinalist?"Pas":"";
   }else{
+    f.lastAnswer=virtualFinalist?q.opties[f.perm[choice]]:"";
     correct=f.perm[choice]===q.juist;
-    if(correct){ f.correct++; f.lastResult="Juist!"; sndGood(); }
+    if(correct){ f.correct++; f.lastResult="Juist!"; }
     else{
       f.lastResult="Fout, −"+MINUS+" seconden";
       f.leftMs=Math.max(0,f.leftMs-MINUS*1000);
       f.endAt=Date.now()+f.leftMs;
-      sndBad();
     }
+    if(!virtualFinalist){ if(correct) sndGood(); else sndBad(); }
   }
-  if(f.correct>=f.target){ endFinale(true); return {correct:correct}; }
-  if(f.leftMs<=0){ endFinale(false); return {correct:correct}; }
+  if(virtualFinalist){
+    spoken=speak(f.name+" zegt: "+f.lastAnswer+".");
+    /* De juist/fout-piep pas na het uitgesproken antwoord, zodat hij
+       de stem niet overstemt. */
+    if(!isPass) setTimeout(function(){
+      if(G && (G.phase==="finale"||G.phase==="finale-result")){
+        if(correct) sndGood(); else sndBad();
+      }
+    },1100);
+  }
+  if(f.correct>=f.target){ endFinale(true,spoken); return {correct:correct}; }
+  if(f.leftMs<=0){ endFinale(false,spoken); return {correct:correct}; }
   f.idx++;
   if(f.idx>=f.pool.length){
     f.pool=f.pool.concat(buildFinalePool());
@@ -1685,34 +1707,56 @@ function scheduleFinaleBot(){
   var delay=level==="zwak"?4200+Math.random()*2600
     : level==="sterk"?2000+Math.random()*1600
     : 3000+Math.random()*2000;
+  var q=finaleQuestion(); if(!q) return;
+  var correctPos=G.finale.perm.indexOf(q.juist);
+  var choice;
+  if(Math.random()<botAccuracy(level)) choice=correctPos;
+  else{
+    var wrong=G.finale.perm.map(function(_,i){ return i; })
+      .filter(function(i){ return i!==correctPos; });
+    choice=wrong[Math.floor(Math.random()*wrong.length)];
+  }
+  /* De keuze ligt nu al vast, dus haal de stem voor het uitgesproken
+     antwoord alvast op terwijl hij "nadenkt": dan klinkt het antwoord
+     meteen op het moment dat hij antwoordt, zonder ophaalvertraging. */
+  if(soundOn){
+    try{
+      fetchVoice(chunkText(G.finale.name+" zegt: "+
+        q.opties[G.finale.perm[choice]]+".")[0]).catch(function(){});
+    }catch(e){/* stem is optioneel */}
+  }
   finaleBotTimer=setTimeout(function(){
     if(!G || G.phase!=="finale" || !G.finale || G.finale.paused) return;
-    var q=finaleQuestion(); if(!q) return;
-    var correctPos=G.finale.perm.indexOf(q.juist);
-    var choice;
-    if(Math.random()<botAccuracy(level)) choice=correctPos;
-    else{
-      var wrong=G.finale.perm.map(function(_,i){ return i; })
-        .filter(function(i){ return i!==correctPos; });
-      choice=wrong[Math.floor(Math.random()*wrong.length)];
-    }
     finaleAnswer(choice,false);
   },delay);
 }
-function endFinale(won){
+function endFinale(won,afterSpeech){
   if(!G || !G.finale || G.finale.over) return;
   G.finale.over=true; G.finale.won=won;
   G.finale.leftMs=Math.max(0,G.finale.leftMs);
   pauseFinaleClock();
   G.phase="finale-result";
   renderGame(); broadcastState();
-  if(won){
-    sndFanfare(); confettiBurst(true);
-    speak("Gelukt! Nog "+Math.ceil(G.finale.leftMs/1000)+" seconden over. Proficiat!");
-  }else{
-    sndBad();
-    speak("Tijd om: "+G.finale.correct+" van "+G.finale.target+" juist.");
+  if(won) confettiBurst(true);
+  /* Eindigt de finale met een uitgesproken antwoord van een virtuele
+     finalist, dan wacht de uitslag tot dat antwoord gezegd is (met
+     een bovengrens, zodat de uitslag nooit blijft hangen). */
+  var announced=false;
+  function announce(){
+    if(announced || !G || !G.finale) return;
+    announced=true;
+    if(won){
+      sndFanfare();
+      speak("Gelukt! Nog "+Math.ceil(G.finale.leftMs/1000)+" seconden over. Proficiat!");
+    }else{
+      sndBad();
+      speak("Tijd om: "+G.finale.correct+" van "+G.finale.target+" juist.");
+    }
   }
+  if(afterSpeech && afterSpeech.then){
+    afterSpeech.then(announce);
+    setTimeout(announce,4000);
+  }else announce();
 }
 function pauseGame(){
   if(!G || G.phase==="paused") return;
@@ -1905,7 +1949,7 @@ function renderGame(){
     html='<div class="kicker">De finale</div>'+
       '<h2>'+esc(G.winner)+' speelt met <span class="accent">'+finaleTimeSeconds()+' seconden</span></h2>'+
       '<p>'+config.finaleTarget+' juist nodig; fout −'+MINUS+', passen mag.'+(G.virtual[G.winner]
-        ? " "+esc(G.winner)+" speelt vanzelf."
+        ? " "+esc(G.winner)+" speelt vanzelf en zegt elk antwoord hardop."
         : hostClaims[G.winner]
           ? " Antwoorden op de telefoon."
           : " Antwoorden op dit scherm.")+'</p>'+
@@ -1937,7 +1981,9 @@ function renderGame(){
           return '<div><span class="letter">'+"ABCD"[pos]+'</span>'+esc(opt)+'</div>';
         }).join("")+'</div>'+
         '<p style="margin-top:12px">'+(G.virtual[f.name]
-          ? esc(f.name)+" denkt na…"
+          ? (f.lastAnswer
+              ? esc(f.name)+' zei: <strong style="color:var(--ink)">'+esc(f.lastAnswer)+'</strong>'
+              : esc(f.name)+" denkt na…")
           : esc(f.name)+" antwoordt op zijn telefoon.")+'</p>';
       }
       html+='</div>';
@@ -1952,6 +1998,10 @@ function renderGame(){
           ' seconden over. Tijd voor een pakje!</p>'
         : '<h2>De tijd is <span class="accent">om</span></h2>'+
           '<p>'+esc(G.winner)+': '+fw.correct+'/'+fw.target+' juist.</p>')+
+      (fw.lastAnswer && G.virtual[G.winner]
+        ? '<p>'+esc(G.winner)+' zei als laatste: <strong style="color:var(--ink)">'+
+          esc(fw.lastAnswer)+'</strong></p>'
+        : "")+
       '<div class="btnrow">'+
       (fw.won?"":'<button type="button" class="btn primary big" id="retryFinaleBtn">Probeer de finale opnieuw</button>')+
       '<button type="button" class="btn big" id="againBtn">Nieuw spel instellen</button>'+
@@ -2022,7 +2072,8 @@ function saveGame(){
     finale:G.finale?{ name:G.finale.name, pool:G.finale.pool, idx:G.finale.idx,
       correct:G.finale.correct, target:G.finale.target,
       leftMs:Math.max(0,G.finale.leftMs), perm:G.finale.perm,
-      won:G.finale.won, over:G.finale.over, lastResult:G.finale.lastResult } : null
+      won:G.finale.won, over:G.finale.over, lastResult:G.finale.lastResult,
+      lastAnswer:G.finale.lastAnswer||"" } : null
   }};
   var blob=new Blob([JSON.stringify(data)],{type:"application/json"});
   var a=document.createElement("a");
@@ -2131,7 +2182,9 @@ function resumeSavedGame(){
    afgeleid), zodat op de broker alleen een onherkenbaar topic en
    versleutelde berichten staan. Vragen gaan alleen privé naar de telefoon
    van de speler die ze moet beantwoorden; de openbare spelstand bevat
-   nooit vragen of antwoorden, alleen seconden en voortgang. */
+   nooit rondevragen of -antwoorden, alleen seconden en voortgang (en in
+   de finale het al gegeven, uitgesproken antwoord van een virtuele
+   finalist, dat toch al op tv staat). */
 var MQTT_URL="wss://broker.emqx.io:8084/mqtt";
 var JOIN_URL="https://sdelr85.github.io/quiz-time/per-seconde-wijzer/";
 var hostPeer=null, hostCode="", hostRoomOpen=false, hostConns={}, hostClaims={};
@@ -2249,7 +2302,7 @@ function publicState(){
     qTotal:roundQuestions().length, lastEliminated:G.lastEliminated,
     winner:G.winner,
     finale:G.finale?{ name:G.finale.name, correct:G.finale.correct,
-      target:G.finale.target,
+      target:G.finale.target, lastAnswer:G.finale.lastAnswer||"",
       secondsLeft:Math.ceil(Math.max(0,G.finale.leftMs)/1000),
       won:G.finale.won, over:G.finale.over } : null,
     finaleSeconds:(G.phase==="finale-intro"||G.phase==="finale"||G.phase==="finale-result")
@@ -2844,7 +2897,8 @@ function renderPhone(){
       ? (st.canStart?"start":"wacht")+"|"+(st.startError||"")+"|"+
         Object.keys(st.claims||{}).sort().join(",")
       : "-",
-    st.finale?st.finale.name+"-"+st.finale.correct+"-"+(st.finale.over?1:0):"-",
+    st.finale?st.finale.name+"-"+st.finale.correct+"-"+(st.finale.over?1:0)+
+      "-"+(st.finale.lastAnswer||""):"-",
     phoneFinaleQuestion?phoneFinaleQuestion.idx:"-"].join("|");
   if(renderKey===lastPhoneKey && app.innerHTML){
     if(st.phase==="finale" && st.finale && st.finale.name===playerName){
@@ -2926,12 +2980,18 @@ function renderPhone(){
         '<div class="btnrow"><button type="button" class="btn big" id="phonePassBtn">Pas</button></div>';
     }else{
       html+='<h2>Finale</h2><p>'+esc(st.finale.name)+': nog '+st.finale.secondsLeft+
-        ' sec, '+st.finale.correct+'/'+st.finale.target+' juist.</p>';
+        ' sec, '+st.finale.correct+'/'+st.finale.target+' juist.</p>'+
+        (st.finale.lastAnswer
+          ? '<p>'+esc(st.finale.name)+' zei: <strong>'+esc(st.finale.lastAnswer)+'</strong></p>'
+          : "");
     }
   }
   else if(st.phase==="finale-result" && st.finale){
     html+='<h2>'+(st.finale.won?esc(st.winner)+" wint de finale!":"De tijd is om")+'</h2>'+
-      '<p>'+esc(st.winner)+': '+st.finale.correct+'/'+st.finale.target+' juist.</p>';
+      '<p>'+esc(st.winner)+': '+st.finale.correct+'/'+st.finale.target+' juist.</p>'+
+      (st.finale.lastAnswer
+        ? '<p>'+esc(st.winner)+' zei als laatste: <strong>'+esc(st.finale.lastAnswer)+'</strong></p>'
+        : "");
   }
   html+=miniStandingsHTML(st);
   html+=adminBarHTML(st);

@@ -419,7 +419,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <li>De beheerder start de <strong>loting</strong>: die kiest de hoofdspeler uit wie nog
         aan bod moet komen. <strong>Iedereen speelt eerst één keer</strong> in zijn eigen thema.</li>
       <li><strong>Meerkeuze, 3 opties.</strong> De groep antwoordt eerst geheim op de telefoon;
-        daarna de hoofdspeler op zijn telefoon of hardop (jury noteert).</li>
+        daarna de hoofdspeler op zijn telefoon of hardop (jury noteert). Een virtuele
+        hoofdspeler zegt zijn antwoord altijd hardop; virtuele spelers aan de muur
+        antwoorden geheim, net als echte.</li>
       <li>Aan de muur <strong>fout of te laat = af</strong>. Hoofdspeler fout = beurt voorbij,
         de volgende wordt geloot.</li>
       <li>De <strong>hele groep uitschakelen = winnen</strong>. Wie niet won, probeert daarna
@@ -1313,14 +1315,18 @@ function confettiBurst(big){
    Enthousiasme komt alleen uit het tempo, met toonhoogtebehoud, zodat de
    volwassen stem geen kinderstem wordt. */
 var VOICE_STYLE={
-  question:{rate:1.04,pitch:1.0,synthRate:1.03},
-  presenter:{rate:1.1,pitch:1.02,synthRate:1.08}
+  question:{rate:1.04,pitch:1.0,synthRate:1.03,ttsPitch:0.5},
+  presenter:{rate:1.1,pitch:1.02,synthRate:1.08,ttsPitch:0.5},
+  /* Een virtuele speler zegt zijn antwoord met een eigen, lagere stem,
+     zodat hoorbaar is dat hij het zegt en niet de presentator. */
+  virtual:{rate:1.02,pitch:0.82,synthRate:1.0,ttsPitch:0.32}
 };
 var voiceAudio=null, voiceToken=0, voiceCache={}, voiceFallbackUsed=false;
-function voiceUrl(text){
+function voiceUrl(text,ttsPitch){
   return "https://texttospeech.responsivevoice.org/v1/text:synthesize"+
     "?text="+encodeURIComponent(text)+
-    "&lang=nl-BE&engine=g1&pitch=0.5&rate=0.5&volume=1";
+    "&lang=nl-BE&engine=g1&pitch="+(ttsPitch==null?0.5:ttsPitch)+
+    "&rate=0.5&volume=1";
 }
 function ensureVoiceAudio(){
   if(!voiceAudio){
@@ -1386,18 +1392,21 @@ function fetchVoiceOnce(url){
     });
   });
 }
-function requestVoiceUrl(text,attempt){
-  var url=voiceUrl(text);
+function requestVoiceUrl(text,attempt,ttsPitch){
+  var url=voiceUrl(text,ttsPitch);
   return fetchVoiceOnce(url).catch(function(){
     if(attempt>=1) return url;
-    return voiceDelay(700).then(function(){ return requestVoiceUrl(text,attempt+1); });
+    return voiceDelay(700).then(function(){
+      return requestVoiceUrl(text,attempt+1,ttsPitch);
+    });
   });
 }
-function fetchVoiceUrl(text){
-  if(voiceCache[text]) return voiceCache[text];
-  var promise=requestVoiceUrl(text,0);
-  voiceCache[text]=promise;
-  promise.catch(function(){ delete voiceCache[text]; });
+function fetchVoiceUrl(text,ttsPitch){
+  var key=(ttsPitch==null?0.5:ttsPitch)+"|"+text;
+  if(voiceCache[key]) return voiceCache[key];
+  var promise=requestVoiceUrl(text,0,ttsPitch);
+  voiceCache[key]=promise;
+  promise.catch(function(){ delete voiceCache[key]; });
   return promise;
 }
 function prefetchVoice(text){
@@ -1456,7 +1465,9 @@ function speakText(text,kind,onDone){
     voiceAudio.webkitPreservesPitch=true;
     voiceAudio.mozPreservesPitch=true;
   }catch(e){}
-  chunks.forEach(function(chunk){ fetchVoiceUrl(chunk).catch(function(){}); });
+  chunks.forEach(function(chunk){
+    fetchVoiceUrl(chunk,style.ttsPitch).catch(function(){});
+  });
   (function playChunk(i,attempt){
     attempt=attempt||0;
     if(token!==voiceToken) return;
@@ -1474,7 +1485,7 @@ function speakText(text,kind,onDone){
       }
       synthSpeak(chunks.slice(i),style,token,done);
     }
-    fetchVoiceUrl(chunks[i]).then(function(url){
+    fetchVoiceUrl(chunks[i],style.ttsPitch).then(function(url){
       if(token!==voiceToken) return;
       voiceAudio.onended=function(){ if(token===voiceToken) playChunk(i+1); };
       voiceAudio.onerror=fail;
@@ -1566,6 +1577,7 @@ function startGame(){
     used:names.map(function(){ return 0; }),
     round:1, queue:[], challenger:"", wall:{}, answers:{},
     phase:"draw", paused:false, reading:false,
+    virtualSpeaking:false, virtualAnswerSpoken:false,
     q:null, qNum:0, serial:0, wallStart:0, challengerAnswer:null,
     reveal:null, runEnd:null, winner:"", winners:[], winNote:"", drawFlash:"",
     awaitingDraw:true, drawing:false,
@@ -1685,6 +1697,7 @@ function nextQuestion(){
   G.serial++;
   G.answers={};
   G.challengerAnswer=null;
+  G.virtualSpeaking=false; G.virtualAnswerSpoken=false;
   G.reveal=null;
   G.selectedTile="";
   G.phase="question";
@@ -1763,8 +1776,10 @@ function lockGroupAnswers(timeUp){
   renderGame(); broadcastState();
   var ch=challenger();
   if(ch.virtual){
+    /* Net als bij een echte hoofdspeler vraagt de presentator het
+       antwoord; de virtuele speler zegt het daarna zelf hardop. */
     speakPresenter((timeUp?"De tijd is om. ":"Iedereen aan de muur heeft geantwoord. ")+
-      ch.name+" denkt na…");
+      ch.name+", wat is jouw antwoord?");
     scheduleVirtualChallenger();
   }else{
     speakPresenter((timeUp?"De tijd is om. ":"Iedereen aan de muur heeft geantwoord. ")+
@@ -1775,21 +1790,56 @@ function scheduleVirtualChallenger(){
   var serial=G.serial;
   var ch=challenger();
   var prof=SKILL_PROFILE[cleanSkill(ch.skill)];
-  var delay=1800+Math.random()*2600;
-  virtualTimers.push(setTimeout(function(){
+  /* Denktijd volgens niveau, maar nooit zo kort dat de vraag van de
+     presentator wordt afgebroken. */
+  var delay=Math.max(3400,
+    prof.reactMin+Math.random()*(prof.reactMax-prof.reactMin));
+  virtualTimers.push(setTimeout(function answer(){
     if(!G||G.phase!=="challenger"||G.serial!==serial||G.paused) return;
     if(G.challengerAnswer!=null) return;
+    /* Wordt de vraag nog voorgelezen (groep antwoordde razendsnel),
+       dan wacht de virtuele speler daarmee: zijn gesproken antwoord
+       mag nooit wegvallen omdat de presentator nog bezig is. */
+    if(G.reading){ virtualTimers.push(setTimeout(answer,300)); return; }
     G.challengerAnswer=virtualChoice(ch,true);
-    renderGame(); broadcastState();
-    /* De virtuele hoofdspeler zegt zijn antwoord hardop via de stem,
-       zonder te verraden of het juist is. De jury klikt op Volgende
-       voor de uitslag, zodat de zin gehoord wordt. */
-    speakPresenter(ch.name+" zegt: "+LETTERS[G.challengerAnswer]+", "+
-      G.q.opties[G.challengerAnswer]+".");
+    speakVirtualAnswer();
   },delay));
+}
+/* De virtuele hoofdspeler zegt zijn antwoord hardop, met zijn eigen
+   stem, zonder te verraden of het juist is — net zoals een echte
+   hoofdspeler dat hardop doet. Pas als de zin uitgesproken is, kan
+   de jury de uitslag tonen. (Aan de muur antwoorden virtuele spelers
+   geheim, net als echte spelers daar.) */
+function speakVirtualAnswer(){
+  if(!G||G.challengerAnswer==null||!G.q) return;
+  var ch=challenger();
+  if(!ch||!ch.virtual) return;
+  var game=G, serial=G.serial;
+  var text=ch.name+" zegt: "+LETTERS[G.challengerAnswer]+", "+
+    G.q.opties[G.challengerAnswer]+".";
+  G.virtualSpeaking=true; G.virtualAnswerSpoken=false;
+  var speechToken=(G.virtualSpeechToken=(G.virtualSpeechToken||0)+1);
+  renderGame(); broadcastState();
+  var finished=false;
+  function done(){
+    if(finished) return; finished=true;
+    if(G!==game||G.serial!==serial||G.virtualSpeechToken!==speechToken) return;
+    G.virtualSpeaking=false;
+    /* Pauze brak de zin af: nog niet gezegd, hervatten zegt hem opnieuw. */
+    if(G.paused) return;
+    G.virtualAnswerSpoken=true;
+    renderGame(); broadcastState();
+  }
+  /* Veiligheid als de stemdienst blijft hangen: het spel mag niet
+     eindeloos op de uitslag blijven wachten. */
+  setTimeout(done,Math.min(12000,3500+text.length*95));
+  speakText(text,"virtual",done);
 }
 function recordChallengerAnswer(option){
   if(!G||G.phase!=="challenger"||G.paused) return;
+  /* Een virtuele hoofdspeler antwoordt zelf en zegt het hardop; de
+     jury (tv, telefoon of toetsenbord) kan niets voor hem invullen. */
+  if(challenger()&&challenger().virtual) return;
   if(option<0||option>2||G.challengerAnswer!=null) return;
   G.challengerAnswer=option;
   sndLock();
@@ -1798,6 +1848,8 @@ function recordChallengerAnswer(option){
 }
 function revealAnswer(){
   if(!G||G.phase!=="challenger"||G.challengerAnswer==null) return;
+  /* Eerst moet de virtuele hoofdspeler zijn antwoord gezegd hebben. */
+  if(G.virtualSpeaking) return;
   var juist=G.q.juist;
   var chCorrect=G.challengerAnswer===juist;
   var fallen=[];
@@ -1846,7 +1898,9 @@ function advance(){
        te lang duurt; wie nog niet antwoordde, telt als fout. */
     lockGroupAnswers(false);
   }
-  else if(G.phase==="challenger"&&G.challengerAnswer!=null){ revealAnswer(); }
+  else if(G.phase==="challenger"&&G.challengerAnswer!=null&&!G.virtualSpeaking){
+    revealAnswer();
+  }
   else if(G.phase==="reveal"){
     if(!G.reveal.challengerCorrect) endRun(false,"fout");
     else if(!wallIn().length) endRun(true,"muur-leeg");
@@ -1944,6 +1998,10 @@ function resumeGame(){
   }
   if(G.phase==="challenger"&&challenger().virtual&&G.challengerAnswer==null)
     scheduleVirtualChallenger();
+  /* Brak de pauze het gesproken antwoord af, dan zegt hij het opnieuw. */
+  else if(G.phase==="challenger"&&challenger().virtual&&
+      G.challengerAnswer!=null&&!G.virtualAnswerSpoken)
+    speakVirtualAnswer();
   renderGame(); broadcastState();
 }
 /* Bewaarbestand: volledige spelstand als JSON, zodat het tv-tabblad
@@ -1986,7 +2044,8 @@ function loadSaveData(data){
   G={quiz:loadedQuiz,players:g.players,used:g.used,round:g.round,queue:g.queue,
     challenger:g.challenger,wall:g.wall,answers:g.answers||{},
     phase:g.phase==="question"||g.phase==="challenger"?"draw":g.phase,
-    paused:false,reading:false,q:g.q,qNum:g.qNum,serial:g.serial,
+    paused:false,reading:false,virtualSpeaking:false,virtualAnswerSpoken:false,
+    q:g.q,qNum:g.qNum,serial:g.serial,
     wallStart:g.wallStart,challengerAnswer:g.challengerAnswer,
     reveal:g.reveal,runEnd:g.runEnd,winner:g.winner,
     winners:g.winners||g.players.filter(function(p){return p.won;})
@@ -2225,7 +2284,8 @@ function renderGame(){
         '<h2>'+esc(G.challenger)+" is de hoofdspeler"+'</h2>'+
         '<p>Thema <strong style="color:var(--gold)">'+esc(ch.theme)+'</strong> tegen '+
         G.wallStart+' aan de muur. Groep geheim op de telefoon, '+esc(ch.name)+
-        ' daarna op zijn telefoon of hardop.'+judgeHintHTML()+'</p>'+
+        (ch.virtual?' zegt daarna hardop zijn antwoord.'
+          :' daarna op zijn telefoon of hardop.')+judgeHintHTML()+'</p>'+
         '<div class="stage-actions" style="justify-content:center">'+
         '<button type="button" class="btn primary big" data-advance>Start de eerste vraag</button></div>'+
         '</div></section>';
@@ -2258,17 +2318,22 @@ function renderGame(){
     left='<section class="panel">'+challengerCardHTML()+
       '<p class="q-meta">Vraag '+G.qNum+' · de groep heeft geantwoord</p>'+
       '<h2 class="question">'+esc(G.q.vraag)+'</h2>'+
-      (said?optionsHTML("challenger-said"):optionsHTML("jury"))+
+      (said?optionsHTML("challenger-said")
+        :ch.virtual?optionsHTML("show"):optionsHTML("jury"))+
       '<p class="stage-note">'+
       (said
-        ? '<strong>'+esc(ch.name)+'</strong> zei <strong>'+LETTERS[G.challengerAnswer]+', '+
+        ? '<strong>'+esc(ch.name)+'</strong> '+(G.virtualSpeaking?"zegt":"zei")+
+          ' <strong>'+LETTERS[G.challengerAnswer]+', '+
           esc(G.q.opties[G.challengerAnswer])+'</strong>.'+judgeHintHTML()
         : ch.virtual
-          ? '<strong>'+esc(ch.name)+'</strong> denkt na…'+judgeHintHTML()
+          ? '<strong>'+esc(ch.name)+'</strong> denkt na en zegt daarna hardop zijn antwoord.'+judgeHintHTML()
           : '<strong>'+esc(ch.name)+'</strong>, tik je antwoord aan op je telefoon of zeg het hardop. De jury tikt een hardop antwoord aan.'+judgeHintHTML())+
       '</p>'+
       '<div class="stage-actions">'+
-      (said?'<button type="button" class="btn primary big" data-advance>Toon de uitslag</button>':"")+
+      (said?'<button type="button" class="btn primary big" data-advance'+
+        (G.virtualSpeaking?' disabled aria-disabled="true"':"")+'>'+
+        (G.virtualSpeaking?esc(ch.name)+' zegt zijn antwoord…':'Toon de uitslag')+
+        '</button>':"")+
       '</div></section>';
   }
   else if(G.phase==="reveal"){
@@ -2676,6 +2741,7 @@ function publicState(){
     deadline:G.phase==="question"?G.deadline:0,
     groupSeconds:config.groupSeconds,
     challengerAnswer:G.challengerAnswer,
+    virtualSpeaking:!!G.virtualSpeaking,
     reveal:G.phase==="reveal"&&G.reveal?{
       juist:G.reveal.juist,challengerCorrect:G.reveal.challengerCorrect,
       fallen:G.reveal.fallen,answers:G.reveal.answers,
@@ -3106,10 +3172,17 @@ function renderPhone(){
     if(iAmJudge) body+=advanceBtnHTML("Sluit de groep af");
   }
   else if(st.phase==="challenger"&&st.q){
+    var challengerVirtual=(st.virtuals||[]).indexOf(st.challenger)>=0;
     if(st.challengerAnswer!=null){
-      body='<p class="phone-note"><strong>'+esc(st.challenger)+'</strong> zei '+
+      body='<p class="phone-note"><strong>'+esc(st.challenger)+'</strong> '+
+        (st.virtualSpeaking?"zegt":"zei")+' '+
         LETTERS[st.challengerAnswer]+', '+esc(st.q.opties[st.challengerAnswer])+'.</p>';
-      if(iAmJudge) body+=advanceBtnHTML("Toon de uitslag");
+      if(iAmJudge&&!st.virtualSpeaking) body+=advanceBtnHTML("Toon de uitslag");
+    }else if(challengerVirtual){
+      /* Virtuele hoofdspeler: hij zegt zijn antwoord zelf hardop,
+         de jury vult niets voor hem in. */
+      body='<p class="phone-note"><strong>'+esc(st.challenger)+
+        '</strong> denkt na en zegt daarna hardop zijn antwoord.</p>';
     }else if(isChallenger&&playerPicked!=null){
       body='<p class="phone-note"><strong>Antwoord vastgelegd:</strong> '+
         LETTERS[playerPicked]+', '+esc(st.q.opties[playerPicked])+'.</p>';

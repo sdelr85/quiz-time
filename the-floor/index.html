@@ -1614,8 +1614,9 @@ function renderRulesNote(){
   var sec=$("rulesSeconds"); if(sec) sec.textContent=config.duelSeconds;
   var virt=$("rulesVirtual");
   if(virt) virt.textContent=virtualCount()
-    ? "Virtuele spelers ("+virtualCount()+") kiezen zelf een buur en antwoorden hardop; "+
-      "de beheerder beoordeelt. Minstens 2 echte spelers."
+    ? "Virtuele spelers ("+virtualCount()+") kiezen zelf een buur en zeggen hun "+
+      "antwoord hardop, net als echte spelers; de beheerder beoordeelt daarna. "+
+      "Minstens 2 echte spelers."
     : "";
   var warn=$("configProblem"); if(!warn) return;
   var problems=configProblems().concat(themeProblems());
@@ -2494,6 +2495,9 @@ function isCurrentMediaQuestion(q){
 }
 function playFragment(q,maxSec){
   if(!q) return;
+  /* Een fragment mag het hardop gezegde antwoord van een virtuele
+     speler niet afbreken. */
+  if(G&&G.phase==="duel"&&G.duel&&G.duel.virtualSpeaking) return;
   var src=q.geluid ? mediaSrc(q.geluid) : "";
   if(!src){
     q.fragmentError=false;
@@ -2767,7 +2771,16 @@ function renderSoundBtn(){
 }
 function toggleSound(){
   soundOn=!soundOn; renderSoundBtn();
-  if(!soundOn) cancelSpeech();
+  if(!soundOn){
+    cancelSpeech();
+    /* Zegt een virtuele speler net zijn antwoord, dan stopt de stem;
+       de beheerder mag dan meteen beoordelen op de getoonde tekst. */
+    if(G&&G.duel&&G.duel.virtualSpeaking){
+      G.duel.virtualSpeaking=false;
+      G.duel.virtualSpeechGen=(G.duel.virtualSpeechGen||0)+1;
+      renderGame();
+    }
+  }
 }
 function confettiBurst(big){
   if(typeof confetti!=="function") return;
@@ -3239,9 +3252,12 @@ function stopGame(){
    Een virtuele speler heeft een eigen thema en vak, wordt geloot, kiest
    zelf een buur en duelleert met een eigen klok. Aan de beurt denkt hij
    eerst na (reactietijd volgens niveau, moeilijke vragen en een vreemd
-   thema duren langer), zegt dan zijn antwoord hardop via de stem en
-   toont het op de tv en bij de beheerder — zonder erbij te zetten of
-   het juist is. De beheerder (altijd een echte speler, zie judgeName)
+   thema duren langer), zegt dan zijn antwoord hardop via de stem,
+   net zoals een echte speler dat moet doen, en toont het op de tv en
+   bij de beheerder — zonder erbij te zetten of het juist is. De stem
+   van het antwoord wordt tijdens het nadenken al opgehaald, zodat het
+   meteen klinkt, en beoordelen kan pas als het antwoord gezegd is.
+   De beheerder (altijd een echte speler, zie judgeName)
    vergelijkt met het juiste antwoord op zijn telefoon, of beoordeelt op
    de tv, en tikt juist of fout. Pas kan een virtuele speler niet: hij
    antwoordt altijd, juist of fout, met een kans volgens zijn niveau.
@@ -3303,7 +3319,12 @@ function planVirtualAnswer(q){
   if(G.duel.soort==="omschrijving"||G.duel.soort==="aanvullen"||
      G.duel.soort==="meerkeuze")
     delay=Math.max(delay,1900);
-  return {serial:G.duel.serial,given:correct?q.antwoord:wrongVirtualAnswer(q),
+  var given=correct?q.antwoord:wrongVirtualAnswer(q);
+  /* Stem alvast ophalen tijdens het nadenken: zo zegt de virtuele
+     speler zijn antwoord meteen hardop zodra hij aan de beurt is,
+     zonder wachttijd op de stemdienst. */
+  prefetchVoice(given);
+  return {serial:G.duel.serial,given:given,
     delayMs:Math.round(delay),remainingMs:Math.round(delay),
     scheduledMs:0,startedAt:0};
 }
@@ -3312,6 +3333,7 @@ function scheduleVirtualAnswer(){
   if(!isVirtualPlayer(G.duel.turn)||G.duel.virtualAnswer) return;
   if(!G.duel.virtualPlan||G.duel.virtualPlan.serial!==G.duel.serial)
     G.duel.virtualPlan=planVirtualAnswer(currentQuestion());
+  prefetchVoice(G.duel.virtualPlan.given);
   var plan=G.duel.virtualPlan,serial=G.duel.serial,turn=G.duel.turn;
   var delay=plan.remainingMs!=null?plan.remainingMs:plan.delayMs;
   plan.scheduledMs=delay; plan.startedAt=Date.now();
@@ -3321,11 +3343,35 @@ function scheduleVirtualAnswer(){
     if(G.phase!=="duel"||!G.duel||G.duel.serial!==serial||
        G.duel.turn!==turn||G.duel.virtualAnswer) return;
     G.duel.virtualAnswer=plan.given;
-    renderGame();
-    /* Hardop zeggen, in dezelfde stem en toon als alles: niets aan de
-       uitspraak verraadt of het antwoord juist is. */
-    if(soundOn) speakText(plan.given,"presenter");
+    speakVirtualAnswer();
   },delay);
+}
+/* Het antwoord hardop zeggen, in dezelfde stem en toon als alles:
+   niets aan de uitspraak verraadt of het antwoord juist is. Zolang de
+   virtuele speler aan het zeggen is, kan de beheerder nog niet
+   beoordelen — net als bij een echte speler, die eerst zijn antwoord
+   zegt. De klok loopt ondertussen gewoon door. Staat het geluid uit,
+   dan blijft alleen de getoonde tekst over en mag de beheerder meteen
+   beoordelen. Blijft de stemdienst hangen, dan komt beoordelen na een
+   paar seconden toch vrij, zodat het duel niet vastloopt. */
+function speakVirtualAnswer(){
+  if(!G||G.phase!=="duel"||!G.duel||!G.duel.virtualAnswer) return;
+  var given=G.duel.virtualAnswer,serial=G.duel.serial;
+  var gen=(G.duel.virtualSpeechGen=(G.duel.virtualSpeechGen||0)+1);
+  if(!soundOn){ G.duel.virtualSpeaking=false; renderGame(); return; }
+  G.duel.virtualSpeaking=true;
+  renderGame();
+  var released=false;
+  function release(){
+    if(released) return; released=true;
+    if(!G||!G.duel||G.duel.serial!==serial||G.duel.virtualAnswer!==given) return;
+    if(G.duel.virtualSpeechGen!==gen) return;
+    if(!G.duel.virtualSpeaking) return;
+    G.duel.virtualSpeaking=false;
+    renderGame();
+  }
+  speakText(given,"presenter",release);
+  setTimeout(release,Math.min(8000,3000+given.length*120));
 }
 /* Een virtuele speler die moet kiezen (buur uitdagen, of na winst
    opnieuw uitdagen / terug naar de vloer) doet dat NIET automatisch
@@ -3476,7 +3522,7 @@ function startDuel(){
     soort:currentTheme().soort,
     turn:G.challenger,
     clocks:{},question:null,serial:0,asked:0,penaltyFor:"",lastTick:0,
-    questionIndex:0,virtualAnswer:"",virtualPlan:null
+    questionIndex:0,virtualAnswer:"",virtualPlan:null,virtualSpeaking:false
   };
   G.duel.clocks[G.challenger]=config.duelSeconds*1000;
   G.duel.clocks[G.opponent]=config.duelSeconds*1000;
@@ -3496,7 +3542,8 @@ function showNextQuestion(){
   G.duel.question=q; G.duel.serial++; G.duel.asked++;
   var owner=playerByName(G.opponent);
   G.duel.questionIndex=Math.max(0,(G.themePtr[owner.themeIdx]||1)-1);
-  G.duel.virtualAnswer="";
+  G.duel.virtualAnswer=""; G.duel.virtualSpeaking=false;
+  G.duel.virtualSpeechInterrupted=false;
   G.duel.virtualPlan=isVirtualPlayer(G.duel.turn)?planVirtualAnswer(q):null;
   G.answerShown=false;
   renderGame();
@@ -3560,9 +3607,11 @@ function updateClockUI(){
 }
 function judgeDuel(good){
   if(!G||G.phase!=="duel"||!G.duel) return;
-  /* Een virtuele speler moet eerst zelf antwoorden; pas daarna beslist
-     de beheerder juist of fout. */
-  if(isVirtualPlayer(G.duel.turn)&&!G.duel.virtualAnswer) return;
+  /* Een virtuele speler moet eerst zelf antwoorden én zijn antwoord
+     hardop zeggen, zoals een echte speler; pas daarna beslist de
+     beheerder juist of fout. */
+  if(isVirtualPlayer(G.duel.turn)&&
+     (!G.duel.virtualAnswer||G.duel.virtualSpeaking)) return;
   clearVirtualTimer();
   cancelSpeech();
   var turn=G.duel.turn;
@@ -3684,6 +3733,13 @@ function adminAdvance(){
 function pauseGame(){
   if(!G||G.phase==="paused") return;
   if(G.drawTimer){ clearInterval(G.drawTimer); G.drawTimer=null; }
+  /* Wordt het antwoord van een virtuele speler onderbroken, dan zegt
+     hij het na het hervatten opnieuw. */
+  if(G.duel&&G.duel.virtualSpeaking){
+    G.duel.virtualSpeaking=false;
+    G.duel.virtualSpeechGen=(G.duel.virtualSpeechGen||0)+1;
+    G.duel.virtualSpeechInterrupted=true;
+  }
   stopClock(); cancelSpeech(); clearVirtualTimer(true);
   G.resumePhase=G.phase==="draw"?"floor-intro":G.phase;
   G.phase="paused";
@@ -3705,7 +3761,10 @@ function resumeGame(){
     startClock();
     var q=currentQuestion();
     if(q&&hasAudio(q)&&!G.duel.virtualAnswer) playFragment(q,15);
-    scheduleVirtualAnswer();
+    if(G.duel.virtualAnswer&&G.duel.virtualSpeechInterrupted){
+      G.duel.virtualSpeechInterrupted=false;
+      speakVirtualAnswer();
+    }else scheduleVirtualAnswer();
   }
   /* Bij een virtuele uitdager of winnaar wacht het spel na het
      hervatten gewoon op de Volgende-klik van de beheerder. */
@@ -3728,6 +3787,8 @@ function downloadSave(){
         clocks:G.duel.clocks,question:G.duel.question,serial:G.duel.serial,
         asked:G.duel.asked,questionIndex:G.duel.questionIndex||0,
         virtualAnswer:G.duel.virtualAnswer||"",
+        virtualSpeaking:!!G.duel.virtualSpeaking,
+        virtualSpeechInterrupted:!!G.duel.virtualSpeechInterrupted,
         virtualPlan:G.duel.virtualPlan||null}:null,
       eliminated:G.eliminated,duelCount:G.duelCount,themePtr:G.themePtr,
       refereeName:G.refereeName,lastDuel:G.lastDuel,winner:G.winner
@@ -3796,6 +3857,11 @@ function loadSaveData(data){
   };
   if(G.duel){
     G.duel.virtualAnswer=G.duel.virtualAnswer||"";
+    /* Bewaard terwijl de virtuele speler aan het zeggen was: na het
+       hervatten zegt hij zijn antwoord opnieuw. */
+    G.duel.virtualSpeechInterrupted=!!(G.duel.virtualSpeechInterrupted||
+      G.duel.virtualSpeaking);
+    G.duel.virtualSpeaking=false;
     G.duel.virtualPlan=G.duel.virtualPlan||null;
     G.duel.questionIndex=G.duel.questionIndex||0;
   }
@@ -4095,10 +4161,12 @@ function renderGame(){
     var q=currentQuestion();
     var virtualTurn=isVirtualPlayer(G.duel.turn);
     var virtualAnswered=virtualTurn&&!!G.duel.virtualAnswer;
+    var virtualSpeaking=virtualTurn&&!!G.duel.virtualSpeaking;
     html=duelHeadHTML()+
       '<p class="turn-note">Aan de beurt: <b>'+esc(G.duel.turn)+'</b>'+
       (virtualTurn
-        ? (virtualAnswered?' — beheerder, juist of fout?':' — denkt na…')
+        ? (virtualSpeaking?' — zegt zijn antwoord…'
+          : virtualAnswered?' — beheerder, juist of fout?':' — denkt na…')
         : ' — antwoord hardop')+'</p>'+
       questionHTML(q)+
       (virtualTurn
@@ -4111,11 +4179,11 @@ function renderGame(){
         : "")+
       '<div class="judge-bar">'+
       '<button type="button" class="btn judge-good" id="judgeGoodBtn"'+
-        (virtualTurn&&!virtualAnswered?" disabled":"")+'>Juist</button>'+
+        (virtualTurn&&(!virtualAnswered||virtualSpeaking)?" disabled":"")+'>Juist</button>'+
       '<button type="button" class="btn judge-pass" id="judgePassBtn"'+
         (virtualTurn?" disabled":"")+'>Pas (−3)</button>'+
       '<button type="button" class="btn judge-bad" id="judgeBadBtn"'+
-        (virtualTurn&&!virtualAnswered?" disabled":"")+'>Fout (−3)</button></div>'+
+        (virtualTurn&&(!virtualAnswered||virtualSpeaking)?" disabled":"")+'>Fout (−3)</button></div>'+
       (G.answerShown
         ? '<p class="answer-reveal">Antwoord: <strong>'+esc(q.antwoord)+"</strong>"+
           (q.alternatieven&&q.alternatieven.length?" (ook goed: "+esc(q.alternatieven.join(", "))+")":"")+"</p>"
@@ -4624,6 +4692,7 @@ function publicState(){
       clocks:Object.assign({},G.duel.clocks),asked:G.duel.asked,serial:G.duel.serial,
       virtualTurn:isVirtualPlayer(G.duel.turn),
       virtualAnswer:G.duel.virtualAnswer||"",
+      virtualSpeaking:!!G.duel.virtualSpeaking,
       deadline:Date.now()+Math.max(0,G.duel.clocks[G.duel.turn])}:null,
     lastDuel:G.lastDuel,winner:G.winner,duelCount:G.duelCount,
     duelSeconds:config.duelSeconds,quizReady:true,
@@ -4827,6 +4896,8 @@ function phoneStatusText(st){
     if(st.judgeName===me){
       if(st.duel.virtualTurn&&!st.duel.virtualAnswer)
         return "Jij bent beheerder — "+st.duel.turn+" (virtueel) denkt na…";
+      if(st.duel.virtualTurn&&st.duel.virtualSpeaking)
+        return "Jij bent beheerder — "+st.duel.turn+" zegt zijn antwoord…";
       if(st.duel.virtualTurn)
         return "Jij bent beheerder — "+st.duel.turn+" zegt: "+st.duel.virtualAnswer+" · juist of fout?";
       return (out?"Je bent afgevallen, dus jij bent beheerder voor ":"Jij bent beheerder voor ")+
@@ -4918,7 +4989,8 @@ function phoneControlsHTML(st,meAdmin){
     var hasAnswer=refereeData&&st.duel&&refereeData.serial===st.duel.serial;
     var virtualTurn=!!(st.duel&&st.duel.virtualTurn);
     var given=virtualTurn?(st.duel.virtualAnswer||""):"";
-    var waitingVirtual=virtualTurn&&!given;
+    /* Beoordelen pas als de virtuele speler zijn antwoord gezegd heeft. */
+    var waitingVirtual=virtualTurn&&(!given||!!st.duel.virtualSpeaking);
     if(virtualTurn){
       html+='<div class="given-answer-box"><span class="given-answer-label">'+
         esc(st.duel.turn)+' zegt</span><span class="given-answer">'+
@@ -4936,7 +5008,10 @@ function phoneControlsHTML(st,meAdmin){
         (waitingVirtual?" disabled":"")+'>Fout (−3)</button></div>'+
       '<div class="bottom-row">'+
       (virtualTurn
-        ? '<button type="button" class="btn ghost" disabled>'+(waitingVirtual?"Wacht op antwoord…":"Beheerder beslist")+"</button>"
+        ? '<button type="button" class="btn ghost" disabled>'+
+          (waitingVirtual
+            ? (given?"Wacht tot het antwoord gezegd is…":"Wacht op antwoord…")
+            : "Beheerder beslist")+"</button>"
         : '<button type="button" class="btn danger-ghost" data-judge="pass">Pas (−3)</button>')+
       (st.duel&&st.duel.soort==="geluid"
         ?'<button type="button" class="btn ghost" data-judge="replay-audio">Fragment opnieuw</button>':"")+
@@ -5313,6 +5388,7 @@ function handlePlayerData(msg){
        prev.duel.serial===playerState.duel.serial &&
        prev.duel.turn===playerState.duel.turn &&
        (prev.duel.virtualAnswer||"")===(playerState.duel.virtualAnswer||"") &&
+       (!!prev.duel.virtualSpeaking)===(!!playerState.duel.virtualSpeaking) &&
        prev.judgeName===playerState.judgeName &&
        prev.adminName===playerState.adminName){
       return;

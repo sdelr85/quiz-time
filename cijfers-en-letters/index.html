@@ -330,6 +330,11 @@
   .results .bad{color:#fda4af}
   .results .good{color:var(--green)}
   .results .bonus{color:var(--gold);font-weight:800}
+  /* De virtuele speler die zijn antwoord hardop zegt, licht op in de lijst. */
+  .results tr.speaking td{background:rgba(251,191,36,.16);
+    box-shadow:inset 0 0 0 2px rgba(251,191,36,.75)}
+  .results .speaking-tag{display:none;color:var(--gold);font-weight:800;white-space:nowrap}
+  .results tr.speaking .speaking-tag{display:inline}
   .solution-line{color:var(--muted);font-size:1.05rem}
   .solution-line strong{color:var(--ice)}
 
@@ -534,7 +539,7 @@
     <ul class="rules-short-list">
       <li><strong>Letters:</strong> kies om de beurt klinker of medeklinker tot 9 letters. Maak in 30 seconden het langste woord. Punten = lengte, langste woord +3 bonus.</li>
       <li><strong>Cijfers:</strong> reken in 45 seconden met 6 getallen (+ − × ÷) naar het doel. Uitkomsten mag je hergebruiken. Exact = 10, binnen 5 = 7, binnen 10 = 5 punten.</li>
-      <li><strong>Rondes:</strong> letters en cijfers wisselen af. De laagste van de ronde valt af, tot er 2 overblijven.</li>
+      <li><strong>Rondes:</strong> letters en cijfers wisselen af. De laagste van de ronde valt af, tot er 2 overblijven. Virtuele spelers zeggen bij de onthulling hun woord of berekening hardop.</li>
       <li><strong>Gelijk onderaan:</strong> de gelijke spelers spelen een beslissende beurt; de laagste valt af. Blijft het gelijk, dan beslist de snelste invoertijd.</li>
       <li class="wide"><strong>Finale:</strong> om de beurt letters en cijfers. Eerst naar het puntenaantal wint; anders beslist de stand na 5 beurten.</li>
     </ul>
@@ -1035,14 +1040,25 @@ function confettiBurst(big){
     colors:["#38bdf8","#fbbf24","#fde68a","#ffffff"]});
 }
 var VOICE_STYLE={
-  question:{rate:1.05,synthRate:1.04},
-  presenter:{rate:1.1,synthRate:1.08}
+  question:{rate:1.05,synthRate:1.04,pitch:0.5,synthPitch:1},
+  presenter:{rate:1.1,synthRate:1.08,pitch:0.5,synthPitch:1},
+  /* Virtuele spelers zeggen hun eigen antwoord hardop, in een stem die
+     hoorbaar verschilt van de presentator. */
+  virtual:{rate:1.02,synthRate:1,pitch:0.68,synthPitch:1.15}
 };
+function virtualVoiceStyle(name){
+  /* Elke virtuele speler houdt het hele spel dezelfde eigen toonhoogte. */
+  var pitches=[0.34,0.62,0.8],synthPitches=[0.88,1.12,1.3],hash=0;
+  String(name||"").split("").forEach(function(c){hash+=c.charCodeAt(0);});
+  var i=hash%pitches.length;
+  return {rate:VOICE_STYLE.virtual.rate,synthRate:VOICE_STYLE.virtual.synthRate,
+    pitch:pitches[i],synthPitch:synthPitches[i]};
+}
 var voiceAudio=null,voiceToken=0,voiceCache={};
-function voiceUrl(text){
+function voiceUrl(text,pitch){
   return "https://texttospeech.responsivevoice.org/v1/text:synthesize"+
     "?text="+encodeURIComponent(text)+
-    "&lang=nl-BE&engine=g1&pitch=0.5&rate=0.5&volume=1";
+    "&lang=nl-BE&engine=g1&pitch="+(pitch==null?0.5:pitch)+"&rate=0.5&volume=1";
 }
 function chunkText(text){
   var clean=String(text==null?"":text).replace(/["\u201C\u201D]/g,"").trim();
@@ -1083,20 +1099,23 @@ function fetchVoiceOnce(url){
     });
   });
 }
-function fetchVoiceUrl(text){
-  if(voiceCache[text])return voiceCache[text];
-  var url=voiceUrl(text);
+function fetchVoiceUrl(text,pitch){
+  var key=(pitch==null?0.5:pitch)+"|"+text;
+  if(voiceCache[key])return voiceCache[key];
+  var url=voiceUrl(text,pitch);
   var promise=fetchVoiceOnce(url).catch(function(){
     return new Promise(function(res){setTimeout(res,700);})
       .then(function(){return fetchVoiceOnce(url);})
       .catch(function(){return url;});
   });
-  voiceCache[text]=promise;
+  voiceCache[key]=promise;
   return promise;
 }
-function prefetchVoice(text){
+function prefetchVoice(text,style){
   if(!text||!soundOn)return;
-  chunkText(text).forEach(function(c){fetchVoiceUrl(c).catch(function(){});});
+  var pitch=style&&typeof style==="object"?style.pitch
+    :(VOICE_STYLE[style]||VOICE_STYLE.presenter).pitch;
+  chunkText(text).forEach(function(c){fetchVoiceUrl(c,pitch).catch(function(){});});
 }
 function cancelSpeech(){
   voiceToken++;
@@ -1117,7 +1136,7 @@ function synthSpeak(chunks,style,token,done){
       })[0];
       chunks.forEach(function(chunk,idx){
         var u=new SpeechSynthesisUtterance(chunk);
-        u.lang="nl-BE";u.rate=style.synthRate;u.pitch=1;
+        u.lang="nl-BE";u.rate=style.synthRate;u.pitch=style.synthPitch||1;
         if(pick)u.voice=pick;
         if(idx===chunks.length-1){u.onend=done;u.onerror=done;}
         speechSynthesis.speak(u);
@@ -1128,7 +1147,7 @@ function synthSpeak(chunks,style,token,done){
 }
 function speakText(text,kind,onDone){
   if(!soundOn||!text){if(onDone)setTimeout(onDone,350);return;}
-  var style=VOICE_STYLE[kind]||VOICE_STYLE.presenter;
+  var style=(kind&&typeof kind==="object")?kind:(VOICE_STYLE[kind]||VOICE_STYLE.presenter);
   cancelSpeech();
   var token=voiceToken,finished=false;
   function done(){if(finished)return;finished=true;if(onDone)onDone();}
@@ -1142,7 +1161,7 @@ function speakText(text,kind,onDone){
     voiceAudio.mozPreservesPitch=true;
   }catch(e){}
   var chunks=chunkText(text);
-  chunks.forEach(function(c){fetchVoiceUrl(c).catch(function(){});});
+  chunks.forEach(function(c){fetchVoiceUrl(c,style.pitch).catch(function(){});});
   (function playChunk(i,attempt){
     attempt=attempt||0;
     if(token!==voiceToken)return;
@@ -1155,7 +1174,7 @@ function speakText(text,kind,onDone){
       },600*(attempt+1));return;}
       synthSpeak(chunks.slice(i),style,token,done);
     }
-    fetchVoiceUrl(chunks[i]).then(function(url){
+    fetchVoiceUrl(chunks[i],style.pitch).then(function(url){
       if(token!==voiceToken)return;
       voiceAudio.onended=function(){if(token===voiceToken)playChunk(i+1);};
       voiceAudio.onerror=fail;
@@ -1167,6 +1186,9 @@ function speakText(text,kind,onDone){
   })(0);
 }
 function speakPresenter(text){speakText(text,"presenter");}
+function speakVirtual(name,text,onDone){
+  speakText(text,virtualVoiceStyle(name),onDone);
+}
 var VOICE_TEST_TEXT="Welkom bij Cijfers en Letters. Veel succes!";
 
 /* ================= woordenboek en letters =================
@@ -1406,6 +1428,7 @@ function startGame(){
   else roundIntro(0);
 }
 function stopGame(){
+  revealSpeechSerial++;
   cancelSpeech();
   if(tickTimer){clearInterval(tickTimer);tickTimer=null;}
   G=null;
@@ -1747,6 +1770,60 @@ function computeResults(){
   results.sort(function(a,b){return b.points-a.points||a.atMs-b.atMs;});
   return results;
 }
+/* Virtuele spelers zeggen bij de onthulling zelf hun antwoord hardop,
+   net zoals een echte speler zijn woord of berekening zou voorlezen:
+   eerst elke virtuele speler in de eigen stem, daarna pas de
+   samenvatting van de presentator. */
+var revealSpeechSerial=0;
+function spokenExpression(expr){
+  return String(expr||"")
+    .replace(/[×*]/g," maal ")
+    .replace(/[÷\/:]/g," gedeeld door ")
+    .replace(/[−-]/g," min ")
+    .replace(/\+/g," plus ")
+    .replace(/\(/g," haakje openen ")
+    .replace(/\)/g," haakje sluiten ")
+    .replace(/\s+/g," ").trim();
+}
+function virtualAnswerSpeech(turn,r){
+  if(turn.type==="L")
+    return r.word
+      ?"Ik ben "+r.name+". Mijn woord is "+r.word+"."
+      :"Ik ben "+r.name+". Ik had geen woord.";
+  if(r.expr)
+    return "Ik ben "+r.name+". Mijn berekening is "+spokenExpression(r.expr)+"."+
+      (r.value!=null?" Dat is "+r.value+".":"");
+  return "Ik ben "+r.name+". Ik had geen berekening.";
+}
+function markSpeakingVirtual(name){
+  document.querySelectorAll(".results tr[data-result-name]").forEach(function(row){
+    var speaking=!!name&&row.getAttribute("data-result-name")===name;
+    row.classList.toggle("speaking",speaking);
+    if(speaking&&row.scrollIntoView)
+      row.scrollIntoView({block:"nearest",behavior:"smooth"});
+  });
+}
+function speakVirtualAnswersThen(turn,virtualResults,index,serial,summary){
+  if(serial!==revealSpeechSerial||!G||G.phase!=="reveal"||G.turn!==turn)return;
+  /* Bewaard zodat pauzeren en hervatten geen antwoord overslaat. */
+  G.revealSpeech={turn:turn,virtualResults:virtualResults,index:index,summary:summary};
+  if(index>=virtualResults.length){
+    markSpeakingVirtual(null);
+    speakPresenter(summary);
+    return;
+  }
+  var r=virtualResults[index];
+  markSpeakingVirtual(r.name);
+  speakVirtual(r.name,virtualAnswerSpeech(turn,r),function(){
+    speakVirtualAnswersThen(turn,virtualResults,index+1,serial,summary);
+  });
+}
+function resumeRevealSpeech(){
+  if(!G||G.paused||G.phase!=="reveal"||!G.revealSpeech)return;
+  var pending=G.revealSpeech;
+  speakVirtualAnswersThen(pending.turn,pending.virtualResults,pending.index,
+    ++revealSpeechSerial,pending.summary);
+}
 function revealTurn(){
   var turn=G.turn;
   turn.results=computeResults();
@@ -1760,8 +1837,6 @@ function revealTurn(){
       else{p.scoreRound+=r.points;p.scoreTotal+=r.points;}
     });
   }
-  setDeadline(9);
-  sync();
   var top=turn.results[0];
   var speech;
   if(turn.type==="L"){
@@ -1775,10 +1850,28 @@ function revealTurn(){
         (exact.length===1?" heeft":" hebben")+" het doelgetal exact: 10 punten."
       :"Niemand haalde het doelgetal exact.";
   }
-  speakPresenter(speech);
+  /* Elke virtuele speler zegt eerst zelf zijn antwoord; de onthulling
+     blijft lang genoeg staan tot iedereen uitgesproken is. */
+  var virtualResults=turn.results.filter(function(r){return isVirtualPlayer(r.name);});
+  var spokenChars=speech.length;
+  virtualResults.forEach(function(r){
+    var text=virtualAnswerSpeech(turn,r);
+    spokenChars+=text.length;
+    prefetchVoice(text,virtualVoiceStyle(r.name));
+  });
+  prefetchVoice(speech,"presenter");
+  setDeadline(soundOn&&virtualResults.length
+    ?clamp(Math.ceil(spokenChars/12)+3,9,60)
+    :9);
+  sync();
+  var serial=++revealSpeechSerial;
+  speakVirtualAnswersThen(turn,virtualResults,0,serial,speech);
 }
 function advanceAfterReveal(){
   if(!G||G.phase!=="reveal")return;
+  revealSpeechSerial++;
+  G.revealSpeech=null;
+  markSpeakingVirtual(null);
   clearDeadline();
   if(G.context==="round"){
     G.turnIndex++;
@@ -1887,6 +1980,8 @@ function pauseGame(){
   if(!G||G.paused)return;
   G.paused=true;
   G.pauseRemaining=G.deadline?Math.max(0,G.deadline-Date.now()):0;
+  revealSpeechSerial++;
+  markSpeakingVirtual(null);
   cancelSpeech();
   $("pauseOverlay").classList.add("show");
   drawPauseQr();
@@ -1901,6 +1996,7 @@ function resumeGame(){
   sync();
   if(G.pendingBeginInput)beginInput();
   else if(G.pendingAfter)advanceMessage();
+  else resumeRevealSpeech();
 }
 function adminAdvance(){
   if(!G)return;
@@ -2014,7 +2110,8 @@ function resultsHTML(turn){
       ?'<span class="word '+(r.valid?"good":"bad")+'">'+esc(r.word?r.word.toUpperCase():"—")+'</span>'
       :'<span class="'+(r.valid?"":"bad")+'">'+esc(r.expr||"—")+
         (r.value!=null?' = <strong>'+r.value+'</strong>':'')+'</span>';
-    return "<tr><td><strong>"+esc(r.name)+"</strong></td><td>"+main+
+    return '<tr data-result-name="'+esc(r.name)+'"><td><strong>'+esc(r.name)+"</strong>"+
+      '<span class="speaking-tag"> · zegt het antwoord</span></td><td>'+main+
       ' <span class="hint">('+esc(r.reason)+")</span>"+
       (r.bonus?' <span class="bonus">+'+r.bonus+" bonus</span>":"")+
       '</td><td class="pts">'+r.points+" pt</td></tr>";
@@ -3452,7 +3549,8 @@ function init(){
   });
   $("stageSound").addEventListener("click",function(){
     soundOn=!soundOn;
-    if(!soundOn)cancelSpeech();
+    if(!soundOn){revealSpeechSerial++;markSpeakingVirtual(null);cancelSpeech();}
+    else resumeRevealSpeech();
     $("soundToggle").textContent="Geluid: "+(soundOn?"aan":"uit");
   });
   /* QR-link met code: meteen naar het telefoonscherm. */

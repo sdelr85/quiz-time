@@ -394,7 +394,8 @@
     <section class="panel" aria-labelledby="h-spelers">
       <h2 id="h-spelers">1 · Spelers</h2>
       <p class="sub">Kies het aantal spelers, de namen en per speler echt of virtueel.
-         Virtuele spelers vullen aan tot hoogstens 6; alleen spelen kan met 1 echte speler.</p>
+         Virtuele spelers vullen aan tot hoogstens 6 en zeggen bij de onthulling
+         hun antwoord hardop; alleen spelen kan met 1 echte speler.</p>
       <div class="grid2">
         <div>
           <label class="field">Aantal spelers
@@ -1230,7 +1231,10 @@ function confettiBurst(big){
 }
 var VOICE_STYLE={
   question:{rate:1.05,synthRate:1.04},
-  presenter:{rate:1.1,synthRate:1.08}
+  presenter:{rate:1.1,synthRate:1.08},
+  /* Virtuele speler: rustiger tempo dan de presentator, zodat je
+     hoort dat hij zelf zijn antwoord zegt. */
+  bot:{rate:1.0,synthRate:1.0}
 };
 var voiceAudio=null,voiceToken=0,voiceCache={};
 function voiceUrl(text){
@@ -2486,6 +2490,9 @@ function finishInput(){
      meestal al is als dit antwoord aan de beurt is. */
   G.participants.forEach(function(name){
     startOnlineLookup(G.question,G.answers[name]);
+    /* Stem van virtuele spelers alvast ophalen, zodat ze hun antwoord
+       bij de onthulling meteen kunnen zeggen. */
+    if(isVirtualPlayer(name))prefetchVoice(virtualSaidText(G.answers[name]));
   });
   sndTime();
   G.phase="reveal";
@@ -2498,12 +2505,38 @@ function finishInput(){
 }
 
 /* ================= onthullen met aftelkolom ================= */
+/* Echte spelers voeren hun antwoord geheim in op de telefoon; pas bij
+   de onthulling wordt het hardop gezegd. Een virtuele speler zegt het
+   dan zelf, in zijn eigen stem en vóór de kolom aftelt, net zoals een
+   echte deelnemer zijn antwoord zegt voor de score valt. Tijdens het
+   invoeren zegt hij niets, anders konden de anderen meeluisteren. */
+function virtualSaidText(a){
+  return a&&a.text?a.text+".":"Ik weet het niet.";
+}
+function sayVirtualRevealAnswer(name){
+  var r=G.reveal;
+  r.stage="saying";r.said=true;
+  renderGame();broadcastState();
+  speakGame(virtualSaidText(G.answers[name]),"bot",function(){
+    if(G&&!G.paused&&G.phase==="reveal"&&G.reveal===r&&r.stage==="saying")
+      startCountdown(name);
+  });
+}
+function sayVirtualFinaleAnswer(){
+  var r=G.reveal;
+  r.stage="saying";r.said=true;
+  renderGame();broadcastState();
+  speakGame(virtualSaidText(G.finaleAnswers[r.idx]),"bot",function(){
+    if(G&&!G.paused&&G.phase==="finale-reveal"&&G.reveal===r&&r.stage==="saying")
+      startFinaleCountdown();
+  });
+}
 function revealNext(){
   if(!G||G.paused||G.phase!=="reveal")return;
   var r=G.reveal;
   r.idx++;
   if(r.idx>=r.queue.length){afterReveal();return;}
-  r.current=100;r.lastTick=100;
+  r.current=100;r.lastTick=100;r.said=false;
   enterRevealStage();
 }
 function enterRevealStage(){
@@ -2528,6 +2561,7 @@ function enterRevealStage(){
       "presenter",null);
     return;
   }
+  if(isVirtualPlayer(name)&&!r.said){sayVirtualRevealAnswer(name);return;}
   startCountdown(name);
 }
 function startCountdown(name){
@@ -2548,13 +2582,13 @@ function juryDecide(action){
     if(action==="bad"){a.score=100;a.verdict="wrong";}
     else{a.score=0;a.verdict="jury-good";}
     G.juryName="";G.juryForName="";
-    startCountdown(name);
+    enterRevealStage();
   }else if(G.phase==="finale-reveal"&&G.reveal&&G.reveal.stage==="jury"){
     var fa=G.finaleAnswers[G.juryFinaleIndex];
     if(action==="bad"){fa.score=100;fa.verdict="wrong";}
     else{fa.score=0;fa.verdict="jury-good";}
     G.juryName="";G.juryForName="";G.juryFinaleIndex=-1;
-    startFinaleCountdown();
+    enterFinaleRevealStage();
   }
 }
 function countdownDone(){
@@ -2564,23 +2598,26 @@ function countdownDone(){
   var p=playerByName(name);
   if(p){p.scoreRound+=a.score;p.scoreTotal+=a.score;}
   renderGame();broadcastState();
+  /* Een virtuele speler heeft zijn antwoord net zelf gezegd; de
+     presentator herhaalt het dan niet, alleen de score. */
   var text,said=a.corrected||a.text;
+  var prefix=name+": "+(isVirtualPlayer(name)?"":said+". ");
   if(a.verdict==="empty"){
     sndBad();
     text=name+": geen antwoord. 100 punten.";
   }else if(a.score===0){
     sndPointless();confettiBurst(false);
-    text=name+": "+said+". Pointless! Nul punten!";
+    text=prefix+"Pointless! Nul punten!";
   }else if(a.score===100){
     sndBad();
-    text=name+": "+said+". "+(a.onlineNote?a.onlineNote+" ":"")+
+    text=prefix+(a.onlineNote?a.onlineNote+" ":"")+
       "Fout antwoord, 100 punten.";
   }else if(a.verdict==="online"){
     sndGood();
-    text=name+": "+said+". Online opgezocht: juist, "+a.score+" punten.";
+    text=prefix+"Online opgezocht: juist, "+a.score+" punten.";
   }else{
     sndGood();
-    text=name+": "+said+". "+a.score+" punten.";
+    text=prefix+a.score+" punten.";
   }
   speakGame(text,"presenter",function(){
     schedule(500,function(){revealNext();});
@@ -2754,7 +2791,10 @@ function finishFinaleInput(){
       else{a.score=null;a.verdict="lookup";a.lookupCancelled=false;a.onlineNote="";}
     }
   });
-  G.finaleAnswers.forEach(function(a){startOnlineLookup(G.finaleQuestion,a);});
+  G.finaleAnswers.forEach(function(a){
+    startOnlineLookup(G.finaleQuestion,a);
+    if(isVirtualPlayer(G.duelWinner))prefetchVoice(virtualSaidText(a));
+  });
   sndTime();
   G.phase="finale-reveal";
   G.reveal={queue:[0,1,2],idx:-1,stage:"waiting",current:100,target:100,lastTick:100};
@@ -2768,7 +2808,7 @@ function finaleRevealNext(){
   var r=G.reveal;
   r.idx++;
   if(r.idx>=3){finaleResult();return;}
-  r.current=100;r.lastTick=100;
+  r.current=100;r.lastTick=100;r.said=false;
   enterFinaleRevealStage();
 }
 function enterFinaleRevealStage(){
@@ -2793,6 +2833,7 @@ function enterFinaleRevealStage(){
       "presenter",null);
     return;
   }
+  if(isVirtualPlayer(G.duelWinner)&&!r.said){sayVirtualFinaleAnswer();return;}
   startFinaleCountdown();
 }
 function startFinaleCountdown(){
@@ -2808,14 +2849,16 @@ function finaleCountdownDone(){
   r.stage="done";r.current=r.target;
   var a=G.finaleAnswers[r.idx];
   renderGame();broadcastState();
+  /* Virtuele finalist zei het antwoord zelf al; niet herhalen. */
   var text,said=a.corrected||a.text;
+  var prefix=isVirtualPlayer(G.duelWinner)?"":said+". ";
   if(a.verdict==="empty"){sndBad();text="Geen antwoord. 100 punten.";}
   else if(a.score===0){
     sndPointless();confettiBurst(true);
-    text=said+". Pointless! Nul punten!";
-  }else if(a.score===100){sndBad();text=said+". "+(a.onlineNote?a.onlineNote+" ":"")+"Fout antwoord, 100 punten.";}
-  else if(a.verdict==="online"){sndGood();text=said+". Online opgezocht: juist, "+a.score+" punten.";}
-  else{sndGood();text=said+". "+a.score+" punten.";}
+    text=prefix+"Pointless! Nul punten!";
+  }else if(a.score===100){sndBad();text=prefix+(a.onlineNote?a.onlineNote+" ":"")+"Fout antwoord, 100 punten.";}
+  else if(a.verdict==="online"){sndGood();text=prefix+"Online opgezocht: juist, "+a.score+" punten.";}
+  else{sndGood();text=prefix+a.score+" punten.";}
   speakGame(text,"presenter",function(){
     schedule(600,function(){finaleRevealNext();});
   });
@@ -2930,6 +2973,12 @@ function rescheduleVirtuals(){
     schedule(600,function(){revealNext();});
   if(G.phase==="finale-reveal"&&G.reveal&&G.reveal.stage==="done")
     schedule(600,function(){finaleRevealNext();});
+  /* Zeg-fase zonder lopende stem (bijvoorbeeld na pauze): door naar
+     de aftelkolom in plaats van te blijven hangen. */
+  if(G.phase==="reveal"&&G.reveal&&G.reveal.stage==="saying"&&!G.speaking)
+    enterRevealStage();
+  if(G.phase==="finale-reveal"&&G.reveal&&G.reveal.stage==="saying"&&!G.speaking)
+    enterFinaleRevealStage();
 }
 
 /* ================= pauzeren ================= */
@@ -3189,10 +3238,15 @@ function stageMainHTML(){
         '<div class="verdict">Jury'+(G.juryName?" ("+esc(G.juryName)+")":"")+": juist?</div>"+
         juryButtonsHTML()+"</div></div>";
     }else if(name){
+      var saying=r.stage==="saying";
       html2+='<div class="reveal-wrap">'+columnHTML()+
-        '<div class="reveal-info"><div class="who">Antwoord van '+esc(name)+"</div>"+
-        '<div class="what">'+esc(a&&a.text?a.text:"—")+"</div>"+correctionHTML(a)+
-        (r.stage==="done"?verdictHTML(a):'<div class="verdict">De kolom telt af…</div>')+
+        '<div class="reveal-info"><div class="who">'+
+        (saying?esc(name)+" zegt:":"Antwoord van "+esc(name))+"</div>"+
+        '<div class="what">'+(saying&&a&&a.text
+          ?"“"+esc(a.text)+"”":esc(a&&a.text?a.text:"—"))+"</div>"+correctionHTML(a)+
+        (r.stage==="done"?verdictHTML(a)
+          :saying?'<div class="verdict">De kolom telt zo af…</div>'
+          :'<div class="verdict">De kolom telt af…</div>')+
         "</div></div>";
     }
     html2+=cardsHTML();
@@ -3248,11 +3302,16 @@ function stageMainHTML(){
         '<div class="verdict">Jury'+(G.juryName?" ("+esc(G.juryName)+")":"")+": juist?</div>"+
         juryButtonsHTML()+"</div></div>";
     }else if(fa){
+      var fSaying=fr.stage==="saying";
       html4+='<div class="reveal-wrap">'+columnHTML()+
-        '<div class="reveal-info"><div class="who">Antwoord '+(fr.idx+1)+" van "+
-        esc(G.duelWinner)+"</div>"+
-        '<div class="what">'+esc(fa.text||"—")+"</div>"+correctionHTML(fa)+
-        (fr.stage==="done"?verdictHTML(fa):'<div class="verdict">De kolom telt af…</div>')+
+        '<div class="reveal-info"><div class="who">'+
+        (fSaying?esc(G.duelWinner)+" zegt antwoord "+(fr.idx+1)+":"
+          :"Antwoord "+(fr.idx+1)+" van "+esc(G.duelWinner))+"</div>"+
+        '<div class="what">'+(fSaying&&fa.text
+          ?"“"+esc(fa.text)+"”":esc(fa.text||"—"))+"</div>"+correctionHTML(fa)+
+        (fr.stage==="done"?verdictHTML(fa)
+          :fSaying?'<div class="verdict">De kolom telt zo af…</div>'
+          :'<div class="verdict">De kolom telt af…</div>')+
         "</div></div>";
     }
     html4+='<div class="cards">'+G.finaleAnswers.map(function(ans,i){
@@ -3691,7 +3750,8 @@ function publicState(){
     var rn=G.reveal.queue[G.reveal.idx],ra=G.answers[rn];
     revealInfo={name:rn,stage:G.reveal.stage,
       answer:G.reveal.stage==="lookup"||G.reveal.stage==="jury"||
-        G.reveal.stage==="done"||G.reveal.stage==="counting"
+        G.reveal.stage==="done"||G.reveal.stage==="counting"||
+        G.reveal.stage==="saying"
         ?(ra?ra.text:""):"",
       corrected:ra?ra.corrected||"":"",
       score:G.reveal.stage==="done"&&ra?ra.score:null};
@@ -4246,7 +4306,9 @@ function renderPhone(){
                   ? '<p class="phone-sub">Buiten de lijst — online opzoeken…</p>'
                   : rv.stage==="jury"
                     ? '<p class="phone-sub">Buiten de lijst — jury beslist: 0 of 100.</p>'
-                    : '<p class="phone-sub">Kolom telt af…</p>')
+                    : rv.stage==="saying"
+                      ? '<p class="phone-sub">'+esc(rv.name)+' zegt het antwoord…</p>'
+                      : '<p class="phone-sub">Kolom telt af…</p>')
             : '<p class="phone-sub">Onthulling op tv…</p>')+
           "</div>";
       }else if(st.phase==="finale-choice"){
@@ -4291,7 +4353,9 @@ function renderPhone(){
                   ? '<p class="phone-sub">Buiten de lijst — online opzoeken…</p>'
                   : frv.stage==="jury"
                     ? '<p class="phone-sub">Buiten de lijst — jury beslist: 0 of 100.</p>'
-                    : '<p class="phone-sub">Kolom telt af…</p>')
+                    : frv.stage==="saying"
+                      ? '<p class="phone-sub">'+esc(st.duelWinner)+' zegt het antwoord…</p>'
+                      : '<p class="phone-sub">Kolom telt af…</p>')
             : '<div class="big">Finale telt af op tv…</div>')+
           "</div>";
       }else if(st.phase==="game-end"){

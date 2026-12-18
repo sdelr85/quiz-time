@@ -1225,7 +1225,10 @@ function confettiBurst(big){
 }
 var VOICE_STYLE={
   question:{rate:1.05,synthRate:1.04},
-  presenter:{rate:1.1,synthRate:1.08}
+  presenter:{rate:1.1,synthRate:1.08},
+  /* Virtuele spelers spreken met een eigen, iets lagere en rustigere stem,
+     zodat hoorbaar is dat zijzelf antwoorden en niet de presentator. */
+  virtual:{rate:.96,synthRate:.98,synthPitch:.82}
 };
 var voiceAudio=null,voiceToken=0,voiceCache={};
 function voiceUrl(text){
@@ -1288,7 +1291,7 @@ function prefetchVoice(text){
   chunkText(text).forEach(function(c){fetchVoiceUrl(c).catch(function(){});});
 }
 function cancelSpeech(){
-  voiceToken++;
+  voiceToken++;virtualSpeakToken++;
   if(voiceAudio){try{voiceAudio.pause();voiceAudio.removeAttribute("src");voiceAudio.load();}catch(e){}}
   try{if("speechSynthesis" in window)speechSynthesis.cancel();}catch(e){}
 }
@@ -1306,7 +1309,7 @@ function synthSpeak(chunks,style,token,done){
       })[0];
       chunks.forEach(function(chunk,idx){
         var u=new SpeechSynthesisUtterance(chunk);
-        u.lang="nl-BE";u.rate=style.synthRate;u.pitch=1;
+        u.lang="nl-BE";u.rate=style.synthRate;u.pitch=style.synthPitch||1;
         if(pick)u.voice=pick;
         if(idx===chunks.length-1){u.onend=done;u.onerror=done;}
         speechSynthesis.speak(u);
@@ -1356,6 +1359,24 @@ function speakText(text,kind,onDone){
   })(0);
 }
 function speakPresenter(text){speakText(text,"presenter");}
+/* Een virtuele speler zegt zelf hardop wat een echte speler ook hardop
+   moet zeggen: het antwoord (of "pas"), "bank" en zijn keuze bij
+   gelijkspel/finale. onDone vuurt pas als het gezegd is, met een
+   veiligheidstimer zodat het spel nooit blijft hangen als de stem
+   onverhoopt niet doorkomt. */
+var virtualSpeakToken=0;
+function speakVirtual(text,onDone){
+  var done=false,token=null;
+  function finish(){
+    /* Afgebroken door pauze of een nieuwe zin? Dan is het niet gezegd
+       en vuurt onDone niet; hervatten laat het opnieuw zeggen. */
+    if(done||(token!==null&&token!==virtualSpeakToken))return;
+    done=true;if(onDone)onDone();
+  }
+  speakText(text,"virtual",finish);
+  token=virtualSpeakToken;
+  setTimeout(finish,Math.min(9000,2200+String(text).length*130));
+}
 
 /* ================= spelstatus ================= */
 var G=null;
@@ -1411,7 +1432,7 @@ function startGame(){
     questions:shuffle(loadedQuiz.vragen),qIndex:0,asked:0,
     round:1,phase:"round-intro",chainStep:0,pot:0,roundBanked:0,
     current:names[0],startPlayer:names[0],question:null,serial:0,
-    virtualAnswer:"",lastResult:null,deadline:0,durationMs:0,remainingMs:0,
+    virtualAnswer:"",virtualAnswerSpoken:false,lastResult:null,deadline:0,durationMs:0,remainingMs:0,
     roundStats:{},votes:{},voteOrder:[],revealIdx:0,strongest:"",weakest:"",
     tied:[],eliminatedName:"",finalists:[],finalAsked:{},finalStarter:"",
     sudden:false,sdAnswers:{},winner:"",pausedFrom:"",message:"",subMessage:""
@@ -1439,7 +1460,7 @@ function resetRoundStats(){
 function roundIntro(){
   clearGameTimers();
   G.phase="round-intro";G.chainStep=0;G.roundBanked=0;G.question=null;
-  G.virtualAnswer="";G.lastResult=null;G.votes={};G.tied=[];
+  G.virtualAnswer="";G.virtualAnswerSpoken=false;G.lastResult=null;G.votes={};G.tied=[];
   G.current=G.startPlayer;
   resetRoundStats();
   var alive=alivePlayers().length;
@@ -1456,14 +1477,14 @@ function startRound(){
   nextTurn(G.startPlayer,true);
 }
 function nextTurn(name,first){
-  G.current=name;G.virtualAnswer="";G.lastResult=null;G.question=null;
+  G.current=name;G.virtualAnswer="";G.virtualAnswerSpoken=false;G.lastResult=null;G.question=null;
   showAnswerOnTv=false;
   if(chainAmount()>0){
     /* Bankvenster: wie aan de beurt is, kan vóór de vraag "bank" roepen
        (knop op de telefoon of op dit scherm). Na 3 seconden komt de vraag. */
     G.phase="bank-window";
     renderGame();broadcastState();
-    if(isVirtualPlayer(name))scheduleVirtualBank();
+    if(isVirtualPlayer(name)){prefetchVoice("Bank!");scheduleVirtualBank();}
     bankTimer=setTimeout(function(){
       if(G&&G.phase==="bank-window")askQuestion();
     },3000);
@@ -1491,14 +1512,21 @@ function askQuestion(){
     ?"finale-question":"question";
   if(G.inFinale)G.phase="finale-question";else G.phase="question";
   G.question=nextQuestion();
-  G.serial++;G.virtualAnswer="";G.lastResult=null;showAnswerOnTv=false;
+  G.serial++;G.virtualAnswer="";G.virtualAnswerSpoken=false;G.lastResult=null;showAnswerOnTv=false;
   renderGame();broadcastState();sendJudgeUpdate();
   var next=G.questions[G.qIndex];
   if(next)prefetchVoice(next.vraag);
   speakText(G.question.vraag,"question");
-  if(isVirtualPlayer(G.current))scheduleVirtualAnswer();
+  if(isVirtualPlayer(G.current)){
+    /* Alle mogelijke antwoorden alvast klaarzetten, zodat de virtuele
+       speler meteen kan antwoorden als hij uitgedacht is. */
+    prefetchVoice(G.question.antwoord+".");
+    (G.question.verkeerd||[]).forEach(function(w){prefetchVoice(w+".");});
+    prefetchVoice("Pas.");
+    scheduleVirtualAnswer();
+  }
 }
-function bankNow(byName){
+function bankNow(byName,saidByVirtual){
   if(!G||G.phase!=="bank-window"||byName!==G.current)return;
   if(bankTimer){clearTimeout(bankTimer);bankTimer=null;}
   if(virtualTimer){clearTimeout(virtualTimer);virtualTimer=null;}
@@ -1512,10 +1540,29 @@ function bankNow(byName){
   G.subMessage=amount+" punten veilig. Pot: "+G.pot+".";
   sndBank();
   renderGame();broadcastState();
-  speakPresenter("Bank! "+amount+" punten veilig.");
-  resultTimer=setTimeout(function(){
-    if(G&&G.phase==="banked")askQuestion();
-  },1100);
+  if(saidByVirtual){
+    /* Eerst roept de virtuele speler zelf "Bank!", daarna bevestigt de
+       presentator het bedrag; de vraag komt pas als dat gezegd is. */
+    var bankStart=Date.now(),bankProceeded=false;
+    function proceedBank(){
+      if(bankProceeded)return;bankProceeded=true;
+      if(resultTimer){clearTimeout(resultTimer);resultTimer=null;}
+      var wait=Math.max(0,1100-(Date.now()-bankStart));
+      resultTimer=setTimeout(function(){
+        if(G&&G.phase==="banked")askQuestion();
+      },wait);
+    }
+    resultTimer=setTimeout(proceedBank,6000);
+    speakVirtual("Bank!",function(){
+      if(!G||G.phase!=="banked"){proceedBank();return;}
+      speakText(amount+" punten veilig.","presenter",proceedBank);
+    });
+  }else{
+    speakPresenter("Bank! "+amount+" punten veilig.");
+    resultTimer=setTimeout(function(){
+      if(G&&G.phase==="banked")askQuestion();
+    },1100);
+  }
 }
 function skipBank(byName){
   if(!G||G.phase!=="bank-window")return;
@@ -1524,7 +1571,10 @@ function skipBank(byName){
 }
 function judgeAnswer(good,isPass){
   if(!G||(G.phase!=="question"&&G.phase!=="finale-question"))return;
-  if(isVirtualPlayer(G.current)&&!G.virtualAnswer)return;
+  /* De jury kan pas oordelen als de virtuele speler zijn antwoord
+     echt hardop gezegd heeft, net als bij een echte speler. */
+  if(isVirtualPlayer(G.current)&&(!G.virtualAnswer||!G.virtualAnswerSpoken))return;
+  if(isVirtualPlayer(G.current)&&G.virtualAnswer==="Pas")isPass=true;
   if(virtualTimer){clearTimeout(virtualTimer);virtualTimer=null;}
   cancelSpeech();
   var p=playerByName(G.current),q=G.question;
@@ -1587,7 +1637,9 @@ function tick(){
     }
     var cc=$("ccTimer");
     if(cc)cc.textContent=Math.ceil(left/1000)+" seconden";
-    if(left<=0&&G.phase!=="result")endRound();
+    if(left<=0&&G.phase!=="result"&&
+        !(G.phase==="question"&&isVirtualPlayer(G.current)&&
+          G.virtualAnswer&&!G.virtualAnswerSpoken))endRound();
   }
 }
 function computeStrongestWeakest(){
@@ -1608,7 +1660,7 @@ function endRound(){
   if(!G||G.phase==="voting")return;
   clearGameTimers();cancelSpeech();sndTime();
   var lost=chainAmount();
-  G.chainStep=0;G.question=null;G.virtualAnswer="";G.deadline=0;
+  G.chainStep=0;G.question=null;G.virtualAnswer="";G.virtualAnswerSpoken=false;G.deadline=0;
   computeStrongestWeakest();
   G.phase="voting";G.votes={};G.voteOrder=[];hostVoteVoter="";
   G.message="Tijd om!";
@@ -1674,9 +1726,7 @@ function finishVoting(){
     speakPresenter("Gelijkspel. "+G.strongest+
       ", als sterkste schakel beslis jij wie eruit gaat.");
     if(isVirtualPlayer(G.strongest)){
-      virtualTimer=setTimeout(function(){
-        if(G&&G.phase==="tiebreak")eliminate(virtualTiebreakChoice());
-      },2600);
+      virtualTimer=setTimeout(virtualTiebreak,2600);
     }
     return;
   }
@@ -1724,9 +1774,7 @@ function finaleIntro(){
   speakPresenter("De finale. "+G.finalists[0]+" tegen "+G.finalists[1]+
     ". Elk vijf vragen. "+G.strongest+", jij kiest wie begint.");
   if(isVirtualPlayer(G.strongest)){
-    virtualTimer=setTimeout(function(){
-      if(G&&G.phase==="finale-choice")chooseFinaleStarter(G.strongest);
-    },2600);
+    virtualTimer=setTimeout(virtualFinaleChoice,2600);
   }
 }
 function chooseFinaleStarter(name){
@@ -1791,7 +1839,7 @@ function scheduleVirtualBank(){
   if(!willBank)return;
   var delay=700+Math.random()*1400,name=G.current;
   virtualTimer=setTimeout(function(){
-    if(G&&G.phase==="bank-window"&&G.current===name)bankNow(name);
+    if(G&&G.phase==="bank-window"&&G.current===name)bankNow(name,true);
   },delay);
 }
 function wrongVirtualAnswer(q){
@@ -1808,9 +1856,18 @@ function scheduleVirtualAnswer(){
     if(G.phase!=="question"&&G.phase!=="finale-question")return;
     var good=Math.random()<prof.correct;
     G.virtualAnswer=good?G.question.antwoord:wrongVirtualAnswer(G.question);
+    G.virtualAnswerSpoken=false;
     renderGame();broadcastState();
-    speakText(G.virtualAnswer+".","presenter");
+    speakVirtualAnswer(serial);
   },delay);
+}
+function speakVirtualAnswer(serial){
+  speakVirtual(G.virtualAnswer+".",function(){
+    if(!G||G.serial!==serial||!G.virtualAnswer)return;
+    if(G.phase!=="question"&&G.phase!=="finale-question")return;
+    G.virtualAnswerSpoken=true;
+    renderGame();broadcastState();
+  });
 }
 function virtualVoteChoice(voter){
   var alive=alivePlayers().filter(function(p){return p.name!==voter;});
@@ -1835,6 +1892,22 @@ function scheduleVirtualVotes(){
       if(G&&G.phase==="voting"&&!G.votes[p.name])
         castVote(p.name,virtualVoteChoice(p.name));
     },1400+i*1100+Math.random()*700);
+  });
+}
+/* Ook zijn keuze zegt de virtuele speler hardop, zoals een echte
+   sterkste schakel dat in de kring zou doen. */
+function virtualTiebreak(){
+  if(!G||G.phase!=="tiebreak")return;
+  var choice=virtualTiebreakChoice();
+  speakVirtual(choice+" gaat eruit.",function(){
+    if(G&&G.phase==="tiebreak")eliminate(choice);
+  });
+}
+function virtualFinaleChoice(){
+  if(!G||G.phase!=="finale-choice")return;
+  var starter=G.strongest;
+  speakVirtual("Ik begin.",function(){
+    if(G&&G.phase==="finale-choice")chooseFinaleStarter(starter);
   });
 }
 function virtualTiebreakChoice(){
@@ -1873,18 +1946,17 @@ function resumeGame(){
   }else if((G.phase==="question"||G.phase==="finale-question")&&
       isVirtualPlayer(G.current)&&!G.virtualAnswer){
     scheduleVirtualAnswer();
+  }else if((G.phase==="question"||G.phase==="finale-question")&&
+      isVirtualPlayer(G.current)&&G.virtualAnswer&&!G.virtualAnswerSpoken){
+    speakVirtualAnswer(G.serial);
   }else if(G.phase==="voting"){
     scheduleVirtualVotes();
   }else if(G.phase==="vote-reveal"){
     revealTimer=setTimeout(revealNextVote,1500);
   }else if(G.phase==="tiebreak"&&isVirtualPlayer(G.strongest)){
-    virtualTimer=setTimeout(function(){
-      if(G&&G.phase==="tiebreak")eliminate(virtualTiebreakChoice());
-    },2600);
+    virtualTimer=setTimeout(virtualTiebreak,2600);
   }else if(G.phase==="finale-choice"&&isVirtualPlayer(G.strongest)){
-    virtualTimer=setTimeout(function(){
-      if(G&&G.phase==="finale-choice")chooseFinaleStarter(G.strongest);
-    },2600);
+    virtualTimer=setTimeout(virtualFinaleChoice,2600);
   }else if(G.phase==="result"){
     resultTimer=setTimeout(function(){
       if(!G||G.phase!=="result")return;
@@ -2026,7 +2098,7 @@ function sideHTML(){
     if(isVirtualPlayer(G.current)){
       html+=G.virtualAnswer
         ? '<div class="given-box"><span class="lbl">'+esc(G.current)+
-          ' zegt</span><span class="val">'+esc(G.virtualAnswer)+"</span></div>"
+          (G.virtualAnswerSpoken?' zei':' zegt')+'</span><span class="val">'+esc(G.virtualAnswer)+"</span></div>"
         : '<div class="sub-message">'+esc(G.current)+" denkt na…</div>";
     }
     if(showAnswerOnTv){
@@ -2115,7 +2187,7 @@ function controlsHTML(){
       chainAmount()+'</button>'+
       '<button type="button" class="btn ice" data-act="skip-bank">Stel de vraag</button>';
   }else if(G.phase==="question"||G.phase==="finale-question"){
-    var waitingVirtual=isVirtualPlayer(G.current)&&!G.virtualAnswer;
+    var waitingVirtual=isVirtualPlayer(G.current)&&(!G.virtualAnswer||!G.virtualAnswerSpoken);
     html+='<button type="button" class="btn judge-good-btn" data-act="judge-good"'+
         (waitingVirtual?" disabled":"")+">Juist</button>"+
       '<button type="button" class="btn judge-bad-btn" data-act="judge-bad"'+
@@ -2202,7 +2274,9 @@ function bindStageButtons(){
       else if(act==="pause")pauseGame();
       else if(act==="resume")resumeGame();
       else if(act==="stop")stopGame();
-      else if(act==="sound"){soundOn=!soundOn;if(!soundOn)cancelSpeech();renderGame();renderSoundBtn2();}
+      else if(act==="sound"){soundOn=!soundOn;if(!soundOn){cancelSpeech();
+        if(G&&G.virtualAnswer&&!G.virtualAnswerSpoken){G.virtualAnswerSpoken=true;broadcastState();}}
+        renderGame();renderSoundBtn2();}
       else if(act==="fullscreen"){
         try{
           if(document.fullscreenElement)document.exitFullscreen();
@@ -2477,7 +2551,7 @@ function publicState(){
     alive:alivePlayers().map(function(p){return p.name;}),
     eliminated:G.players.filter(function(p){return !p.alive;}).map(function(p){return p.name;}),
     virtuals:rosterVirtualNames(),skills:rosterSkills(),
-    virtualAnswer:G.virtualAnswer||"",serial:G.serial,
+    virtualAnswer:G.virtualAnswer||"",virtualAnswerSpoken:!!G.virtualAnswerSpoken,serial:G.serial,
     deadline:G.deadline||0,
     votedNames:Object.keys(G.votes),
     strongest:G.strongest,tied:G.tied,eliminatedName:G.eliminatedName,
@@ -2856,8 +2930,10 @@ function phoneStatus(st){
     if(st.judgeName===me){
       if((st.virtuals||[]).indexOf(st.current)>=0&&!st.virtualAnswer)
         return "Jij bent jury — "+st.current+" (virtueel) denkt na…";
+      if((st.virtuals||[]).indexOf(st.current)>=0&&!st.virtualAnswerSpoken)
+        return "Jij bent jury — luister: "+st.current+" zegt het antwoord…";
       if((st.virtuals||[]).indexOf(st.current)>=0)
-        return "Jij bent jury — "+st.current+" zegt: "+st.virtualAnswer;
+        return "Jij bent jury — "+st.current+" zei: "+st.virtualAnswer;
       return "Jij bent jury voor "+st.current+" — antwoord hieronder";
     }
     if(st.current===me)return "Jij bent aan de beurt — antwoord hardop!";
@@ -2951,10 +3027,10 @@ function renderPhone(){
   if(isJudge){
     var hasAnswer=refereeData&&refereeData.serial===st.serial;
     var virtualTurn=(st.virtuals||[]).indexOf(st.current)>=0;
-    var waitingVirtual=virtualTurn&&!st.virtualAnswer;
+    var waitingVirtual=virtualTurn&&(!st.virtualAnswer||!st.virtualAnswerSpoken);
     if(virtualTurn){
       html+='<div class="given-box"><span class="lbl">'+esc(st.current)+
-        ' zegt</span><span class="val">'+
+        (st.virtualAnswerSpoken?' zei':' zegt')+'</span><span class="val">'+
         (st.virtualAnswer?esc(st.virtualAnswer):"denkt na…")+"</span></div>";
     }
     html+='<div class="answer-box"><span class="lbl">Juiste antwoord</span>'+

@@ -878,7 +878,8 @@ function updateVirtualNote(warn){
   if(warn){ el.textContent=warn; return; }
   el.textContent=v
     ? v+" virtuele speler"+(v===1?"":"s")+" speelt vanzelf mee (max. "+MAX_WITH_VIRTUAL+
-      " spelers, min. "+MIN_REAL_PLAYERS+" echt). De naam is automatisch ingevuld; "+
+      " spelers, min. "+MIN_REAL_PLAYERS+" echt) en zegt de antwoorden hardop, "+
+      "net als echte spelers. De naam is automatisch ingevuld; "+
       "aanpassen kan in het naamveld. Geen telefoon nodig; geen beheerder of jury."
     : "Tip: vul aan met virtuele spelers (zwak/gemiddeld/sterk), tot max. "+
       MAX_WITH_VIRTUAL+" spelers, min. "+MIN_REAL_PLAYERS+" echt. "+
@@ -1570,12 +1571,14 @@ function confettiBurst(big){
   },280);
 }
 /* Presentatorstem als paginageluid (nl-BE), zodat ze mee cast naar de tv.
-   Valt terug op de stem van het toestel als ophalen mislukt. */
+   Valt terug op de stem van het toestel als ophalen mislukt. Een
+   virtuele speler zegt zijn antwoorden hardop met een eigen, hogere
+   stem, zodat je hoort dat de speler antwoordt en niet de presentator. */
 var voiceAudio=null, voiceToken=0, voiceCache={}, voiceFinish=null;
-function voiceUrl(text){
+function voiceUrl(text,bot){
   return "https://texttospeech.responsivevoice.org/v1/text:synthesize"+
     "?text="+encodeURIComponent(text)+
-    "&lang=nl-BE&engine=g1&pitch=0.5&rate=0.5&volume=1";
+    "&lang=nl-BE&engine=g1&pitch="+(bot?"0.8":"0.5")+"&rate=0.5&volume=1";
 }
 function chunkText(text){
   var clean=String(text==null?"":text).replace(/["“”«»]/g,"").trim();
@@ -1596,21 +1599,22 @@ function chunkText(text){
   push(cur);
   return chunks.length?chunks:[clean];
 }
-function fetchVoice(text){
-  if(voiceCache[text]) return Promise.resolve(voiceCache[text]);
+function fetchVoice(text,bot){
+  var key=(bot?"bot:":"")+text;
+  if(voiceCache[key]) return Promise.resolve(voiceCache[key]);
   var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
   var timer=setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } },6000);
-  return fetch(voiceUrl(text),ctrl?{signal:ctrl.signal}:undefined)
+  return fetch(voiceUrl(text,bot),ctrl?{signal:ctrl.signal}:undefined)
     .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.blob(); })
     .then(function(blob){
       clearTimeout(timer);
       var url=URL.createObjectURL(blob);
-      voiceCache[text]=url;
+      voiceCache[key]=url;
       return url;
     })
     .catch(function(e){ clearTimeout(timer); throw e; });
 }
-function synthSpeak(chunks,token,done){
+function synthSpeak(chunks,token,done,bot){
   if(!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance==="undefined"){
     done(); return;
   }
@@ -1621,7 +1625,7 @@ function synthSpeak(chunks,token,done){
       try{
         chunks.forEach(function(chunk,idx){
           var u=new SpeechSynthesisUtterance(chunk);
-          u.lang="nl-BE"; u.rate=1.04; u.pitch=1.0;
+          u.lang="nl-BE"; u.rate=bot?1.0:1.04; u.pitch=bot?1.35:1.0;
           var voices=speechSynthesis.getVoices()||[];
           var pick=voices.filter(function(v){
             return (v.lang||"").toLowerCase().replace("_","-")==="nl-be"; })[0]
@@ -1639,7 +1643,8 @@ function synthSpeak(chunks,token,done){
     },60);
   }catch(e){ done(); }
 }
-function speak(text){
+function speak(text,opts){
+  var bot=!!(opts && opts.bot);
   if(!soundOn || !text) return Promise.resolve();
   /* Een vorige zin die nog bezig was, telt als afgebroken: wie op
      haar einde wachtte, mag verder in plaats van te blijven hangen. */
@@ -1657,20 +1662,20 @@ function speak(text){
     function playChunk(i){
       if(token!==voiceToken){ finish(); return; }
       if(i>=chunks.length){ finish(); return; }
-      fetchVoice(chunks[i]).then(function(url){
+      fetchVoice(chunks[i],bot).then(function(url){
         if(token!==voiceToken){ finish(); return; }
         if(!voiceAudio) voiceAudio=new Audio();
         voiceAudio.src=url;
-        voiceAudio.playbackRate=1.06;
+        voiceAudio.playbackRate=bot?1.0:1.06;
         try{ voiceAudio.preservesPitch=true; }catch(e){}
         voiceAudio.onended=function(){ playChunk(i+1); };
-        voiceAudio.onerror=function(){ synthSpeak(chunks.slice(i),token,finish); };
+        voiceAudio.onerror=function(){ synthSpeak(chunks.slice(i),token,finish,bot); };
         var p=voiceAudio.play();
         if(p && p.catch) p.catch(function(){
-          if(token===voiceToken) synthSpeak(chunks.slice(i),token,finish);
+          if(token===voiceToken) synthSpeak(chunks.slice(i),token,finish,bot);
         });
       }).catch(function(){
-        if(token===voiceToken) synthSpeak(chunks.slice(i),token,finish);
+        if(token===voiceToken) synthSpeak(chunks.slice(i),token,finish,bot);
       });
     }
     playChunk(0);
@@ -1692,6 +1697,19 @@ function afterSpeech(text,minMs,fn){
     var wait=Math.max(450,(minMs||0)-(Date.now()-started));
     setTimeout(fn,wait);
   });
+}
+/* Een virtuele speler zegt elk antwoord hardop, net als een echte
+   speler: eerst zeggen, pas daarna telt het antwoord of gaat het
+   spel verder. De belofte lost pas op als hij uitgesproken is
+   (met een minimum om de tekst te lezen en een maximum zodat een
+   trage stemdienst het spel nooit blokkeert). */
+function botSay(name,shown,spoken){
+  G.saying=name+" zegt: “"+shown+"”";
+  renderGame(); broadcastState();
+  var minWait=new Promise(function(r){ setTimeout(r,900); });
+  var cap=new Promise(function(r){ setTimeout(r,7000); });
+  return Promise.race([
+    Promise.all([speak(spoken||shown,{bot:true}),minWait]),cap]);
 }
 
 /* ================= foto's & geluidsfragmenten ophalen ================= */
@@ -2188,7 +2206,7 @@ function next369(){
   var q=nextQuestion("369");
   G.current={player:"",question:q,items:[{label:q.antwoord,alt:q.alt,soort:"Antwoord"}],
     mode:"369",mediaIdx:0,jury:""};
-  G.buzzer=""; G.lockedOut=[]; G.saying=""; G.phase="buzz";
+  G.buzzer=""; G.lockedOut=[]; G.saying=""; G.phase="buzz"; G.botSpeaking=false;
   juryPanelOpen=false;
   renderGame(); broadcastState();
   var cur=G.current;
@@ -2211,22 +2229,34 @@ function doBuzz(name){
   if(!G || G.phase!=="buzz" || G.paused) return;
   if(G.alive.indexOf(name)<0 || G.lockedOut.indexOf(name)>=0) return;
   clearBotTimers(); cancelSpeech();
-  G.buzzer=name; G.phase="buzz-judge"; G.saying="";
+  G.buzzer=name; G.phase="buzz-judge"; G.saying=""; G.botSpeaking=false;
   G.current.jury=juryFor369(name);
   sndBuzz();
-  renderGame(); broadcastState();
   if(G.virtual[name]){
+    /* Ook na het drukken antwoordt de virtuele speler hardop, en de
+       jury kan pas oordelen als hij zijn antwoord gezegd heeft. */
+    G.botSpeaking=true;
+    G.saying=name+" antwoordt…";
     var knows=Math.random()<botAccuracy(G.virtual[name]);
-    var text=knows?G.current.question.antwoord:"Euh… dat weet ik niet.";
-    botLater("vans",700,function(){
-      if(!G || G.phase!=="buzz-judge" || G.buzzer!==name) return;
-      G.saying=name+" zegt: “"+text+"”";
-      renderGame(); broadcastState();
-      speak(text);
-    });
+    G.botAnswer369=knows?G.current.question.antwoord:"Euh… dat weet ik niet.";
+    renderGame(); broadcastState();
+    botLater("vans",700,sayVirtual369Answer);
+  }else{
+    renderGame(); broadcastState();
   }
 }
+function sayVirtual369Answer(){
+  if(!G || G.phase!=="buzz-judge" || G.paused || !G.virtual[G.buzzer]) return;
+  var name=G.buzzer, text=G.botAnswer369||"Euh… dat weet ik niet.";
+  botSay(name,text).then(function(){
+    if(!G || G.phase!=="buzz-judge" || G.buzzer!==name || G.paused) return;
+    G.botSpeaking=false;
+    renderGame(); broadcastState();
+  });
+}
 function judge369(correct,skip){
+  /* Eerst het antwoord van de virtuele speler horen, dan pas oordelen. */
+  if(G.botSpeaking) return;
   if(skip){
     /* Niemand weet het: de jury (na het drukken) of de beheerder
        (als er helemaal niemand drukt) gaat door naar de volgende
@@ -2646,22 +2676,28 @@ function scheduleVirtualTurn(){
       });
     }
   }
+  /* Elke herstart (bv. na pauze) maakt lopende spraakcallbacks van de
+     vorige run ongeldig, zodat een antwoord nooit dubbel telt. */
+  var run=(cur.botRun=(cur.botRun||0)+1);
+  function alive(){
+    return !!G && !G.paused && G.phase==="turn" && G.current===cur &&
+      cur.botRun===run && cur.player===name;
+  }
+  function pas(){
+    botSay(name,"Ik pas.").then(function(){
+      if(alive()) botLater("vturn",350,function(){
+        if(alive()) endTurn("pas");
+      });
+    });
+  }
   function step(){
-    if(!G || G.paused || G.phase!=="turn" || G.current!==cur) return;
+    if(!alive()) return;
     var idx=-1;
     if(currentType()==="waarbenik"){
       for(var w=0;w<cur.items.length;w++){
         if(!cur.items[w].foundBy && !cur.items[w].closed && cur.botKnows[w]){ idx=w; break; }
       }
-      if(idx<0){
-        G.saying=name+" zegt: “Ik pas.”";
-        renderGame(); broadcastState();
-        speak("Ik pas.");
-        botLater("vturn",1100,function(){
-          if(G && G.phase==="turn" && G.current===cur) endTurn("pas");
-        });
-        return;
-      }
+      if(idx<0){ pas(); return; }
     }else if(isMediaType(currentType())){
       idx=cur.mediaIdx;
       if(cur.items[idx] && cur.items[idx].foundBy){ endTurn("all"); return; }
@@ -2673,30 +2709,25 @@ function scheduleVirtualTurn(){
     if(idx<0 || !cur.botKnows[idx]){
       if(isMediaType(currentType()) && idx>=0 &&
          cur.items.some(function(it,i2){ return !it.foundBy && !it.closed && cur.botKnows[i2]; })){
-        G.saying=name+" zegt: “Die weet ik niet.”";
-        renderGame(); broadcastState();
-        speak("Die weet ik niet.");
-        cur.mediaIdx=nextMediaIdx(cur);
-        botLater("vturn",botDelay(level),step);
+        botSay(name,"Die weet ik niet.").then(function(){
+          if(!alive()) return;
+          cur.mediaIdx=nextMediaIdx(cur);
+          renderGame(); broadcastState();
+          botLater("vturn",botDelay(level)*0.7,step);
+        });
         return;
       }
-      G.saying=name+" zegt: “Ik pas.”";
-      renderGame(); broadcastState();
-      speak("Ik pas.");
-      botLater("vturn",1100,function(){
-        if(G && G.phase==="turn" && G.current===cur) endTurn("pas");
-      });
+      pas();
       return;
     }
+    /* Eerst het antwoord hardop zeggen; pas als hij uitgesproken is,
+       telt het mee — zoals bij een echte speler die antwoordt en
+       daarna door de jury wordt aangevinkt. */
     var label=cur.items[idx].label;
-    G.saying=name+" zegt: “"+label+"”";
-    renderGame(); broadcastState();
-    speak(label+".");
-    botLater("vturn",Math.max(1200,botDelay(level)*0.75),function(){
-      if(!G || G.phase!=="turn" || G.current!==cur) return;
-      markItem(idx);
-      if(G && G.phase==="turn" && G.current===cur)
-        botLater("vturn",botDelay(level)*0.7,step);
+    botSay(name,label,label+".").then(function(){
+      if(!alive()) return;
+      if(!cur.items[idx].foundBy && !cur.items[idx].closed) markItem(idx);
+      if(alive()) botLater("vturn",botDelay(level)*0.7,step);
     });
   }
   botLater("vturn",botDelay(level),step);
@@ -2758,6 +2789,7 @@ function resumeGame(){
   if(G.phase==="buzz-done") next369();
   if(G.phase==="reveal") finishReveal();
   if(G.phase==="buzz") scheduleVirtualBuzz();
+  if(G.phase==="buzz-judge" && G.botSpeaking) sayVirtual369Answer();
   if(G.phase==="turn" && G.current && G.virtual[G.current.player]) scheduleVirtualTurn();
 }
 function stopGame(){
@@ -3060,9 +3092,12 @@ function juryPanelHTML(){
   if(!juryPanelOpen || !G.current) return "";
   var cur=G.current, type=currentType();
   var per=ROUND_DEFS[type].per;
+  var botTurn=G.phase==="turn" && !!G.virtual[cur.player];
   var html='<div class="jury-panel"><h3>Jury'+(cur.jury?" ("+esc(cur.jury)+")":"")+
     ' — antwoorden</h3>'+
-    '<p>Tik aan wat juist gezegd wordt; nog eens tikken corrigeert.'+
+    '<p>'+(botTurn
+      ? esc(cur.player)+' zegt zijn antwoorden hardop; ze tellen vanzelf mee zodra hij ze gezegd heeft.'
+      : 'Tik aan wat juist gezegd wordt; nog eens tikken corrigeert.')+
     (type==="samengesteld"
       ? ' Vind er samen '+roundTarget(type,cur)+' (nu '+foundCount(cur)+').' : "")+
     (type==="foto" && cur.question.verband
@@ -3081,7 +3116,7 @@ function juryPanelHTML(){
     var nummer=(type==="waarbenik"||type==="foto")?(i+1)+". ":"";
     if(type==="krantenkop")
       extra="<small>"+(it.jaar?esc(it.jaar)+" · ":"")+esc(it.kop||"")+"</small>"+extra;
-    var vol=!it.foundBy && (it.closed || foundCount(cur)>=roundTarget(type,cur));
+    var vol=botTurn || (!it.foundBy && (it.closed || foundCount(cur)>=roundTarget(type,cur)));
     html+='<button type="button" data-mark="'+i+'" class="'+(it.foundBy?"found":"")+'"'+
       (vol?" disabled":"")+'>'+
       '<span>'+nummer+(type==="krantenkop"
@@ -3091,7 +3126,7 @@ function juryPanelHTML(){
         it.closed?"✗ gemist":"+"+per)+'</span></button>';
   });
   html+="</div>";
-  if(type==="geluid" && G.phase==="turn"){
+  if(type==="geluid" && G.phase==="turn" && !botTurn){
     var jaar=null;
     cur.items.forEach(function(x){ if(x.soort==="Jaartal") jaar=x; });
     if(jaar && !jaar.foundBy && !jaar.closed)
@@ -3165,10 +3200,13 @@ function renderGame(){
     if(G.saying) html+='<div class="saying">'+esc(G.saying)+'</div>';
     if(G.phase==="buzz-judge"){
       var juryPhone=jury && hostClaims[jury];
+      var botWait=G.botSpeaking?" disabled":"";
       html+='<div class="btnrow">'+
-        '<button type="button" class="btn primary big" data-action="judge-juist">Juist</button>'+
-        '<button type="button" class="btn big" data-action="judge-fout">Fout</button>'+
-        '<button type="button" class="btn ghost" data-action="judge-skip">Niemand weet het</button></div>'+
+        '<button type="button" class="btn primary big" data-action="judge-juist"'+botWait+'>Juist</button>'+
+        '<button type="button" class="btn big" data-action="judge-fout"'+botWait+'>Fout</button>'+
+        '<button type="button" class="btn ghost" data-action="judge-skip"'+botWait+'>Niemand weet het</button></div>'+
+        (G.botSpeaking
+          ? '<p>Wacht tot '+esc(G.buzzer)+' zijn antwoord gezegd heeft.</p>' : "")+
         (juryPhone
           ? '<p>'+esc(jury)+' beslist op zijn telefoon.</p>'
           : '<div class="btnrow"><button type="button" class="btn ghost" data-action="jury-toggle">'+
@@ -3231,12 +3269,17 @@ function renderGame(){
       html+=questionHTML();
       if(G.saying) html+='<div class="saying">'+esc(G.saying)+'</div>';
       var juryHasPhone=cur.jury && hostClaims[cur.jury];
+      var botTurn=!!G.virtual[cur.player];
       html+='<div class="btnrow">'+
-        '<button type="button" class="btn big" data-action="pas">Pas / klaar</button>'+
-        (isMediaType(currentType())&&currentType()!=="waarbenik"
-          ? '<button type="button" class="btn" data-action="volgende-media">Volgende foto</button>' : "")+
+        (botTurn
+          ? '<span class="badge">'+esc(cur.player)+
+            ' zegt zijn antwoorden hardop</span>'
+          : '<button type="button" class="btn big" data-action="pas">Pas / klaar</button>'+
+            (isMediaType(currentType())&&currentType()!=="waarbenik"
+              ? '<button type="button" class="btn" data-action="volgende-media">Volgende foto</button>' : ""))+
         (juryHasPhone
-          ? '<span class="badge">Jury: '+esc(cur.jury)+' vinkt aan</span>'
+          ? '<span class="badge">Jury: '+esc(cur.jury)+
+            (botTurn?' luistert mee':' vinkt aan')+'</span>'
           : '<button type="button" class="btn ghost" data-action="jury-toggle">'+
             (juryPanelOpen?"Verberg juryantwoorden":
              "Toon antwoorden — alleen jury ("+esc(cur.jury||"op dit scherm")+") kijkt")+
@@ -3354,6 +3397,12 @@ function doAction(action,actor,data){
   if(juryActions.indexOf(action)>=0 && !isJuryActor(actor) &&
      !(action==="judge-skip" && G.phase==="buzz" && isAdminActor(actor))) return;
   if(adminActions.indexOf(action)>=0 && !isAdminActor(actor)) return;
+  /* Tijdens de beurt van een virtuele speler luistert de jury alleen:
+     hij zegt zijn antwoorden hardop en ze tellen pas daarna mee.
+     Voortijdig aanvinken, passen of doorspoelen kan dus niet. */
+  if(G.phase==="turn" && G.current && G.virtual[G.current.player] &&
+     (action==="mark"||action==="jaar-fout"||action==="pas"||
+      action==="volgende-media")) return;
   if(action==="start-round" && G.phase==="intro") beginRound();
   else if(action==="start-turn" && G.phase==="turn-intro") beginTurn();
   else if(action==="next-round" && G.phase==="round-end") nextRound();
@@ -3595,6 +3644,7 @@ function publicState(){
     prompt:publicPrompt(),found:found,
     turnOrder:G.phase==="intro"?roundTurnOrder():(G.turnOrder||[]),
     buzzer:G.buzzer,lockedOut:G.lockedOut.slice(),saying:G.saying,
+    botSpeaking:!!G.botSpeaking,
     q369:G.q369,lastEliminated:G.lastEliminated,winner:G.winner,
     tieCandidates:G.tieCandidates.slice(),
     adminAction:adminAction()
@@ -4130,7 +4180,7 @@ function renderPhone(){
   /* Alleen opnieuw tekenen als er echt iets verandert; seconden werken
      apart bij, zodat knoppen niet onder je vinger verschuiven. */
   var key=JSON.stringify([st.phase,st.paused,st.answerer,st.juryName,st.adminName,st.q369,
-    st.buzzer,st.lockedOut,st.found,st.saying,st.tieCandidates,st.winner,
+    st.buzzer,st.lockedOut,st.found,st.saying,st.botSpeaking,st.tieCandidates,st.winner,
     st.adminAction,juryState,playerName,st.type,st.audioStatus,st.mediaMissing,
     st.eliminated,st.alive,st.prompt,st.startReady,st.startProblems,st.turnOrder]);
   if(key===lastPhoneKey){
@@ -4186,17 +4236,23 @@ function renderPhone(){
         : st.phase==="buzz-done" ? esc(st.saying||"")
         : st.buzzer===playerName
           ? "Antwoord hardop. "+esc(st.juryName||"De jury")+" beslist."
-          : esc(st.buzzer||"")+" antwoordt. "+esc(st.juryName||"De jury")+" is jury.")+'</p>';
+          : esc(st.buzzer||"")+" antwoordt. "+esc(st.juryName||"De jury")+" is jury.")+'</p>'+
+      (st.phase==="buzz-judge" && st.saying
+        ? '<p><strong>'+esc(st.saying)+'</strong></p>' : "");
     if(isAdmin && st.phase==="buzz"){
       html+='<div class="admin-bar"><h3>Beheerder</h3><div class="btnrow">'+
         '<button type="button" class="btn" data-paction="judge-skip">'+
         'Niemand weet het — volgende vraag</button></div></div>';
     }
     if(isJury && st.phase==="buzz-judge"){
-      html+='<div class="admin-bar"><h3>Jij bent jury</h3><div class="btnrow">'+
-        '<button type="button" class="btn primary big" data-paction="judge-juist">Juist</button>'+
-        '<button type="button" class="btn big" data-paction="judge-fout">Fout</button>'+
-        '<button type="button" class="btn ghost" data-paction="judge-skip">Niemand weet het</button>'+
+      var botWaitPhone=st.botSpeaking?" disabled":"";
+      html+='<div class="admin-bar"><h3>Jij bent jury</h3>'+
+        (st.botSpeaking
+          ? '<p>Wacht tot '+esc(st.buzzer||"")+' zijn antwoord gezegd heeft.</p>' : "")+
+        '<div class="btnrow">'+
+        '<button type="button" class="btn primary big" data-paction="judge-juist"'+botWaitPhone+'>Juist</button>'+
+        '<button type="button" class="btn big" data-paction="judge-fout"'+botWaitPhone+'>Fout</button>'+
+        '<button type="button" class="btn ghost" data-paction="judge-skip"'+botWaitPhone+'>Niemand weet het</button>'+
         '</div>'+juryItemsHTML(st)+'</div>';
     }
   }else if(st.phase==="reveal"){
@@ -4237,9 +4293,13 @@ function renderPhone(){
     }
     if(isJury && (st.phase==="turn" ||
         (st.phase==="turn-intro" && st.mode==="supplement"))){
-      html+='<div class="admin-bar"><h3>Jij bent jury — tik aan wat juist is</h3>'+
+      var botTurnPhone=st.phase==="turn" && st.virtual && st.virtual[st.answerer];
+      html+='<div class="admin-bar"><h3>Jij bent jury — '+
+        (botTurnPhone
+          ? esc(st.answerer||"")+' zegt zijn antwoorden hardop'
+          : 'tik aan wat juist is')+'</h3>'+
         juryItemsHTML(st)+
-        (st.phase==="turn"
+        (st.phase==="turn" && !botTurnPhone
           ? '<div class="btnrow" style="margin-top:12px">'+
             '<button type="button" class="btn" data-paction="pas">Pas / beurt klaar</button>'+
             (st.type==="foto"
@@ -4331,14 +4391,17 @@ function juryItemsHTML(st){
   var gevondenNu=juryState.items.filter(function(x){ return x.foundBy; }).length;
   var doelNu=juryState.type==="samengesteld"
     ? Math.min(SAMEN_TARGET,juryState.items.length) : juryState.items.length;
-  var note=juryState.type==="samengesteld"
-    ? '<p>Vink aan tot er samen '+doelNu+' gevonden zijn (nu '+gevondenNu+').</p>' : "";
+  var botTurnPhone=st.phase==="turn" && st.virtual && st.virtual[st.answerer];
+  var note=botTurnPhone
+    ? '<p>Luister mee: antwoorden tellen vanzelf zodra hij ze gezegd heeft.</p>'
+    : juryState.type==="samengesteld"
+      ? '<p>Vink aan tot er samen '+doelNu+' gevonden zijn (nu '+gevondenNu+').</p>' : "";
   if(juryState.type==="foto" && juryState.verband)
     note+='<p>Verband: '+esc(juryState.verband)+' — niet voorlezen.</p>';
-  if(juryState.type==="geluid")
+  if(juryState.type==="geluid" && !botTurnPhone)
     note+='<p>Jaartal: twee gokken; tik een foute gok aan.</p>';
   var jaarKnop="";
-  if(juryState.type==="geluid" && st.phase==="turn"){
+  if(juryState.type==="geluid" && st.phase==="turn" && !botTurnPhone){
     var jaar=null;
     juryState.items.forEach(function(x){ if(x.soort==="Jaartal") jaar=x; });
     if(jaar && !jaar.foundBy && !jaar.closed)
@@ -4355,7 +4418,8 @@ function juryItemsHTML(st){
       ? (i+1)+". " : "";
     if(juryState.type==="krantenkop")
       extra="<small>"+(it.jaar?esc(it.jaar)+" · ":"")+esc(it.kop||"")+"</small>"+extra;
-    var volNu=st.phase!=="turn" || (!it.foundBy && (it.closed || gevondenNu>=doelNu));
+    var volNu=botTurnPhone || st.phase!=="turn" ||
+      (!it.foundBy && (it.closed || gevondenNu>=doelNu));
     return '<button type="button" data-pmark="'+i+'" class="'+(it.foundBy?"found":"")+'"'+
       (volNu?" disabled":"")+'>'+
       '<span>'+nummer+(juryState.type==="krantenkop"

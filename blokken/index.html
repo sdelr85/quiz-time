@@ -343,7 +343,7 @@
     font-size:clamp(1rem,1.8vw,1.3rem);color:var(--ice);font-variant-numeric:tabular-nums}
   .pchip.buzzed{border-color:var(--green);background:rgba(20,83,45,.92);box-shadow:0 0 26px rgba(74,222,128,.5)}
   .pchip.judging{border-color:var(--gold)}
-  .pchip.placing{border-color:var(--steel);box-shadow:0 0 22px rgba(56,189,248,.5)}
+  .pchip.placing,.pchip.turn{border-color:var(--steel);box-shadow:0 0 22px rgba(56,189,248,.5)}
   .pchip.locked{opacity:.45}
   .pchip.out{opacity:.36}
   .pchip.out .pname{text-decoration:line-through}
@@ -473,11 +473,11 @@
       <h2 id="h-regels">Spelregels in het kort</h2>
       <ul>
         <li><strong>Juist antwoord:</strong> punten + blokken laten vallen. Volle lijn = 50 punten.</li>
-        <li><strong>Elke ronde anders</strong> (drukken, inzetten, gokken …); de laagste valt af.</li>
+        <li><strong>Elke ronde anders;</strong> bij inzetten krijgt iedereen 3 vragen op een eigen leeg bord. De laagste valt af.</li>
         <li><strong>Finale:</strong> gokronde tussen 2 finalisten; de winnaar zoekt in 2 minuten
           het woord van 8 letters, verstopt in de onderste 4 rijen.</li>
         <li><strong>Meespelen:</strong> 2 tot 12 spelers, tv + telefoon als drukknop.
-          Virtueel aanvullen kan tot 6 in totaal.</li>
+          Virtueel aanvullen kan tot 6 in totaal; virtuele spelers zeggen hun antwoord hardop.</li>
       </ul>
     </section>
     <div class="steps">
@@ -606,6 +606,10 @@ var SKILL_PROFILE={
 };
 function cleanSkill(v){return SKILL_PROFILE[v]?v:"gemiddeld";}
 
+/* Inzetronde: elke speler speelt zijn 3 vragen achter elkaar op een
+   eigen speelveld dat leeg begint; de volgende speler krijgt opnieuw
+   een leeg bord. */
+var INZET_VRAGEN_PER_SPELER=3;
 /* Tien verschillende rondetypes; telkens valt de laagste af. Met
    12 spelers zijn er precies tien afvalrondes (12 naar 2 finalisten),
    dus geen enkele ronde komt twee keer voor, ook niet bij het
@@ -615,8 +619,8 @@ var ROUND_TYPES=[
    rule:"Drukken mag. Juist: +10 punten en 2 blokken.",
    questions:function(alive){return alive>=8?10:8;}},
   {id:"inzet",name:"Inzetronde",
-   rule:"Hint eerst, dan 1, 2 of 3 blokken inzetten. Juist: punten + blokken. Fout: inzet kwijt.",
-   questions:function(alive){return alive;}},
+   rule:"Elke speler krijgt 3 vragen op een eigen leeg speelveld. Hint eerst, dan 1, 2 of 3 blokken inzetten. Juist: punten + blokken. Fout: inzet kwijt.",
+   questions:function(alive){return alive*INZET_VRAGEN_PER_SPELER;}},
   {id:"gok",name:"Gokronde",
    rule:"Alleen een hint: druk voor de vraag. Juist +50 en 2 blokken, fout −50.",
    questions:function(){return 6;}},
@@ -1295,7 +1299,21 @@ var EXAMPLE_Q=[
 ["Hoe heet het bevroren water dat uit de lucht valt in vlokken?","Sneeuw","Hagel","Neerslag in de winter"],
 ["Welke maand komt na september?","Oktober","November","Een maand"],
 ["Wat is het tegenovergestelde van warm?","Koud","Nat","Een tegenstelling"],
-["Hoeveel wielen heeft een driewieler?","3","2","Een aantal wielen"]
+["Hoeveel wielen heeft een driewieler?","3","2","Een aantal wielen"],
+["Wat is de hoofdstad van Italië?","Rome","Milaan","Een Europese hoofdstad"],
+["Hoeveel dagen zitten er in een week?","7","5","Een aantal dagen"],
+["Welk dier geeft melk en loeit?","Koe","Geit","Een boerderijdier"],
+["In welk land staat de stad Sydney?","Australië","Nieuw-Zeeland","Een land in Oceanië"],
+["Hoe heet het seizoen waarin de bladeren vallen?","Herfst","Lente","Een seizoen"],
+["Welke planeet wordt de rode planeet genoemd?","Mars","Venus","Een planeet"],
+["Hoeveel minuten zitten er in een kwartier?","15","25","Een aantal minuten"],
+["Welke kleur heeft een banaan als ze rijp is?","Geel","Groen","Een kleur"],
+["In welke Belgische stad stroomt de Schelde langs de haven?","Antwerpen","Gent","Een Belgische stad"],
+["Hoe heet een baby van een hond?","Puppy","Kitten","Een jong dier"],
+["Wat is het tegenovergestelde van groot?","Klein","Lang","Een tegenstelling"],
+["Hoeveel maanden telt een jaar?","12","10","Een aantal maanden"],
+["Welk instrument bespeel je met strijkstok en snaren onder je kin?","Viool","Gitaar","Een muziekinstrument"],
+["Wat is de hoofdstad van Duitsland?","Berlijn","München","Een Europese hoofdstad"]
 ];
 function exampleQuiz(){
   return {titel:"Voorbeeldquiz",
@@ -1351,14 +1369,17 @@ function confettiBurst(big){
   },280);
 }
 var VOICE_STYLE={
-  question:{rate:1.05,synthRate:1.04},
-  presenter:{rate:1.1,synthRate:1.08}
+  question:{rate:1.05,synthRate:1.04,pitch:1,voicePitch:0.5},
+  presenter:{rate:1.1,synthRate:1.08,pitch:1,voicePitch:0.5},
+  /* Virtuele spelers zeggen hun antwoord zelf, in een eigen stem die
+     duidelijk van de presentator verschilt. */
+  player:{rate:0.96,synthRate:0.96,pitch:0.82,voicePitch:0.35}
 };
 var voiceAudio=null,voiceToken=0,voiceCache={};
-function voiceUrl(text){
+function voiceUrl(text,pitch){
   return "https://texttospeech.responsivevoice.org/v1/text:synthesize"+
     "?text="+encodeURIComponent(text)+
-    "&lang=nl-BE&engine=g1&pitch=0.5&rate=0.5&volume=1";
+    "&lang=nl-BE&engine=g1&pitch="+(pitch==null?0.5:pitch)+"&rate=0.5&volume=1";
 }
 function chunkText(text){
   var clean=String(text==null?"":text).replace(/["\u201C\u201D]/g,"").trim();
@@ -1399,20 +1420,24 @@ function fetchVoiceOnce(url){
     });
   });
 }
-function fetchVoiceUrl(text){
-  if(voiceCache[text])return voiceCache[text];
-  var url=voiceUrl(text);
+function fetchVoiceUrl(text,pitch){
+  var key=(pitch==null?0.5:pitch)+"|"+text;
+  if(voiceCache[key])return voiceCache[key];
+  var url=voiceUrl(text,pitch);
   var promise=fetchVoiceOnce(url).catch(function(){
     return new Promise(function(res){setTimeout(res,700);})
       .then(function(){return fetchVoiceOnce(url);})
       .catch(function(){return url;});
   });
-  voiceCache[text]=promise;
+  voiceCache[key]=promise;
   return promise;
 }
-function prefetchVoice(text){
+function prefetchVoice(text,kind){
   if(!text||!soundOn)return;
-  chunkText(text).forEach(function(c){fetchVoiceUrl(c).catch(function(){});});
+  var style=VOICE_STYLE[kind]||VOICE_STYLE.presenter;
+  chunkText(text).forEach(function(c){
+    fetchVoiceUrl(c,style.voicePitch).catch(function(){});
+  });
 }
 function cancelSpeech(){
   voiceToken++;
@@ -1433,7 +1458,7 @@ function synthSpeak(chunks,style,token,done){
       })[0];
       chunks.forEach(function(chunk,idx){
         var u=new SpeechSynthesisUtterance(chunk);
-        u.lang="nl-BE";u.rate=style.synthRate;u.pitch=1;
+        u.lang="nl-BE";u.rate=style.synthRate;u.pitch=style.pitch||1;
         if(pick)u.voice=pick;
         if(idx===chunks.length-1){u.onend=done;u.onerror=done;}
         speechSynthesis.speak(u);
@@ -1458,7 +1483,9 @@ function speakText(text,kind,onDone){
     voiceAudio.mozPreservesPitch=true;
   }catch(e){}
   var chunks=chunkText(text);
-  chunks.forEach(function(c){fetchVoiceUrl(c).catch(function(){});});
+  chunks.forEach(function(c){
+    fetchVoiceUrl(c,style.voicePitch).catch(function(){});
+  });
   (function playChunk(i,attempt){
     attempt=attempt||0;
     if(token!==voiceToken)return;
@@ -1471,7 +1498,7 @@ function speakText(text,kind,onDone){
       },600*(attempt+1));return;}
       synthSpeak(chunks.slice(i),style,token,done);
     }
-    fetchVoiceUrl(chunks[i]).then(function(url){
+    fetchVoiceUrl(chunks[i],style.voicePitch).then(function(url){
       if(token!==voiceToken)return;
       voiceAudio.onended=function(){if(token===voiceToken)playChunk(i+1);};
       voiceAudio.onerror=fail;
@@ -1591,7 +1618,8 @@ function startGame(){
     pieceFallAt:0,pieceGroundedAt:0,
     qIndex:0,qTotal:0,question:null,serial:0,jury:"",permanentJury:"",juryCursor:-1,
     locked:[],buzzer:"",answerer:"",bet:0,betOpen:false,stage:1,gokRevealed:false,
-    steal:false,soloDouble:false,virtualAnswer:"",knows:{},revealAnswer:false,
+    steal:false,soloDouble:false,virtualAnswer:"",virtualSpeaking:false,
+    knows:{},revealAnswer:false,
     message:null,eliminatedName:"",tied:[],tiebreakRemaining:[],tiebreakSafe:[],
     finalists:[],winner:"",finalist:"",finaleWord:"",finaleLetters:[],wordFound:false,
     finaleCorrect:0,clockRemaining:0,clockEndsAt:0,deadline:0,onDeadline:null,
@@ -1656,13 +1684,25 @@ function startRound(){
   G.clockRemaining=type.id==="bliksem"?60000:0;
   G.clockEndsAt=0;
   if(type.id==="inzet"){
-    G.turnOrder=alive.map(function(p){return p.name;});
+    /* Drie vragen achter elkaar per speler, zodat iedereen op zijn
+       eigen bord kan bouwen; daarna is de volgende aan de beurt. */
+    G.turnOrder=[];
+    alive.forEach(function(p){
+      for(var k=0;k<INZET_VRAGEN_PER_SPELER;k++)G.turnOrder.push(p.name);
+    });
   }else if(type.id==="doorgeef"){
     G.turnOrder=alive.slice().sort(function(a,b){
       return a.scoreTotal-b.scoreTotal;
     }).map(function(p){return p.name;});
   }
   nextQuestion();
+}
+/* Welke van de 3 inzetvragen van de huidige speler loopt er (1-3),
+   of 0 buiten de inzetronde. */
+function inzetVraagNr(){
+  if(!G||G.context!=="round"||!G.roundType||G.roundType.id!=="inzet")return 0;
+  if(G.qTotal&&G.qIndex>=G.qTotal)return 0;
+  return (G.qIndex%INZET_VRAGEN_PER_SPELER)+1;
 }
 function computeKnows(){
   G.knows={};
@@ -1685,15 +1725,25 @@ function nextQuestion(){
   G.serial++;judgeSentSerial=-1;
   G.locked=[];G.buzzer="";G.answerer="";G.bet=0;G.betOpen=false;
   G.stage=1;G.gokRevealed=false;G.steal=false;G.soloDouble=false;
-  G.virtualAnswer="";G.revealAnswer=false;G.message=null;G.piece=null;
+  resetVirtualAnswer();G.revealAnswer=false;G.message=null;G.piece=null;
   computeKnows();
   var typeId=G.context==="duel"?"gok":G.roundType.id;
   if(G.context==="round"&&typeId==="inzet"){
     G.answerer=G.turnOrder[G.qIndex];
     G.jury=chooseJury(G.answerer);
     G.phase="bet";
+    var vraagNr=inzetVraagNr();
+    if(vraagNr===1){
+      /* Nieuwe speler: nieuw, leeg speelveld. De blokken van de
+         vorige speler verdwijnen; binnen de eigen 3 vragen blijft
+         het bord staan, zodat lijnen opgebouwd kunnen worden. */
+      G.board=emptyBoard();G.piece=null;G.placing=null;G.flashRows=[];
+    }
     renderGame();broadcastState();
-    speakGame("Hint: "+hintFor(G.question)+". "+G.answerer+
+    speakGame((vraagNr===1
+        ?G.answerer+", nieuw leeg speelveld. Drie vragen voor jou. "
+        :"Vraag "+vraagNr+" van "+INZET_VRAGEN_PER_SPELER+" voor "+G.answerer+". ")+
+      "Hint: "+hintFor(G.question)+". "+G.answerer+
       ", zet één, twee of drie blokken in.","presenter",function(){
         G.betOpen=true;
         setDeadline(25000,function(){placeBet(G.answerer,1);});
@@ -1735,7 +1785,7 @@ function nextQuestion(){
 }
 function presentTurnQuestion(points,blocks){
   G.pointsValue=points;G.blocksValue=blocks;
-  G.phase="turn-speaking";G.virtualAnswer="";G.revealAnswer=false;
+  G.phase="turn-speaking";resetVirtualAnswer();G.revealAnswer=false;
   renderGame();broadcastState();
   speakGame(G.question.vraag,"question",function(){
     G.phase="turn-judging";
@@ -1757,7 +1807,7 @@ function eligibleBuzzers(){
 }
 function openBuzz(ms){
   clearTimers();
-  G.phase="buzz";G.buzzer="";G.virtualAnswer="";
+  G.phase="buzz";G.buzzer="";resetVirtualAnswer();
   if(G.context==="round"&&G.roundType.id==="bliksem"){
     G.clockEndsAt=Date.now()+G.clockRemaining;
     setDeadline(G.clockRemaining,function(){
@@ -1819,7 +1869,7 @@ function onBuzz(name){
     G.clockRemaining=Math.max(0,G.clockEndsAt-Date.now());
     G.clockEndsAt=0;
   }
-  G.buzzer=name;G.answerer=name;G.virtualAnswer="";
+  G.buzzer=name;G.answerer=name;resetVirtualAnswer();
   if(!G.jury){
     /* Twee spelers zonder vaste jury: de ander beoordeelt. */
     var others=alivePlayers().filter(function(p){
@@ -1870,7 +1920,7 @@ function awardForBuzz(){
   return {points:10,blocks:2};
 }
 function judgeAnswer(good,isPass){
-  if(!G||G.paused)return;
+  if(!G||G.paused||G.virtualSpeaking)return;
   if(G.context==="finale"){judgeFinaleAnswer(good,isPass);return;}
   if(G.phase!=="judging"&&G.phase!=="turn-judging")return;
   clearTimers();clearDeadline();
@@ -2065,7 +2115,7 @@ function risicoChoice(name,doubleDown){
     return;
   }
   G.question=drawQuestion();G.serial++;judgeSentSerial=-1;
-  G.locked=[];G.buzzer="";G.virtualAnswer="";G.revealAnswer=false;
+  G.locked=[];G.buzzer="";resetVirtualAnswer();G.revealAnswer=false;
   G.soloDouble=true;computeKnows();
   G.jury=chooseJury(name);
   G.message=null;
@@ -2357,7 +2407,7 @@ function eliminatePlayer(name){
 }
 function nextTiebreakQuestion(){
   G.question=drawQuestion();G.serial++;judgeSentSerial=-1;
-  G.locked=[];G.buzzer="";G.answerer="";G.virtualAnswer="";G.revealAnswer=false;
+  G.locked=[];G.buzzer="";G.answerer="";resetVirtualAnswer();G.revealAnswer=false;
   G.message=null;computeKnows();
   G.jury=G.permanentJury||chooseJury("");
   if(G.tiebreakRemaining.indexOf(G.jury)>=0)G.jury=G.permanentJury||"";
@@ -2469,7 +2519,7 @@ function nextFinaleQuestion(){
   clearTimers();clearDeadline();
   if(G.clockRemaining<=0){finaleTimeUp();return;}
   G.question=drawQuestion();G.serial++;judgeSentSerial=-1;
-  G.answerer=G.finalist;G.buzzer=G.finalist;G.virtualAnswer="";
+  G.answerer=G.finalist;G.buzzer=G.finalist;resetVirtualAnswer();
   G.revealAnswer=false;G.message=null;computeKnows();
   G.phase="finale-speaking";
   G.clockEndsAt=Date.now()+G.clockRemaining;
@@ -2524,6 +2574,7 @@ function judgeFinaleAnswer(good,isPass){
   }
 }
 function guessPhase(optional){
+  resetVirtualAnswer();
   G.phase="finale-guess";G.guessReturn=optional?"question":"";
   G.message={title:"Raad het woord",
     sub:"Tot nu toe: "+finaleWordDisplay()+
@@ -2538,14 +2589,14 @@ function guessPhase(optional){
   scheduleVirtualGuess(optional);
 }
 function requestGuess(name){
-  if(!G||G.paused||G.context!=="finale"||name!==G.finalist)return;
+  if(!G||G.paused||G.virtualSpeaking||G.context!=="finale"||name!==G.finalist)return;
   if(G.phase!=="finale-judging"&&G.phase!=="finale-speaking")return;
   clearTimers();cancelSpeech();G.voiceSerial++;G.speaking=false;
   pauseFinaleClock();
   guessPhase(true);
 }
 function submitGuess(name,guess){
-  if(!G||G.paused||G.phase!=="finale-guess"||name!==G.finalist)return;
+  if(!G||G.paused||G.virtualSpeaking||G.phase!=="finale-guess"||name!==G.finalist)return;
   clearTimers();clearDeadline();
   if(normalizeWord(guess)===G.finaleWord){
     G.finaleLetters.forEach(function(l){l.found=true;});
@@ -2564,13 +2615,13 @@ function submitGuess(name,guess){
   });
 }
 function skipGuess(name){
-  if(!G||G.paused||G.phase!=="finale-guess"||name!==G.finalist)return;
+  if(!G||G.paused||G.virtualSpeaking||G.phase!=="finale-guess"||name!==G.finalist)return;
   clearTimers();clearDeadline();
   if(G.clockRemaining>0)nextFinaleQuestion();
   else finaleTimeUp();
 }
 function finaleTimeUp(){
-  clearTimers();clearDeadline();pauseFinaleClock();
+  clearTimers();clearDeadline();pauseFinaleClock();resetVirtualAnswer();
   G.clockRemaining=0;
   if(G.wordFound){finaleEnd(true);return;}
   G.phase="finale-guess";G.guessReturn="";
@@ -2607,6 +2658,29 @@ function finaleEnd(found){
 }
 
 /* ================= virtuele spelers ================= */
+function resetVirtualAnswer(){
+  if(G){G.virtualAnswer="";G.virtualSpeaking=false;}
+}
+function spokenAnswer(answer){
+  var text=String(answer||"").trim();
+  return /[.!?…]$/.test(text)?text:text+".";
+}
+function virtualAnswerFor(name){
+  return G.knows[name]?G.question.antwoord:wrongVirtualAnswer(G.question);
+}
+/* Een virtuele speler zegt zijn antwoord hardop, net als een echte
+   speler: het verschijnt op tv en bij de jury en klinkt in de eigen
+   spelersstem. Beoordelen kan pas als hij uitgesproken is. */
+function sayVirtualAnswer(name,answer,after){
+  G.virtualAnswer=answer;G.virtualSpeaking=true;
+  renderGame();broadcastState();
+  speakGame(spokenAnswer(answer),"player",function(){
+    if(!G)return;
+    G.virtualSpeaking=false;
+    renderGame();broadcastState();
+    if(after)after();
+  });
+}
 function wrongVirtualAnswer(q){
   if(q.verkeerd&&q.verkeerd.length)
     return q.verkeerd[Math.floor(Math.random()*q.verkeerd.length)];
@@ -2632,21 +2706,23 @@ function scheduleVirtualBuzz(){
 }
 function scheduleVirtualBuzzAnswer(){
   var name=G.buzzer;
-  if(!isVirtualPlayer(name))return;
+  if(!isVirtualPlayer(name)||G.virtualAnswer)return;
+  var answer=virtualAnswerFor(name);
+  prefetchVoice(spokenAnswer(answer),"player");
   schedule(900+Math.random()*900,function(){
-    if(G.phase!=="judging"||G.buzzer!==name)return;
-    G.virtualAnswer=G.knows[name]?G.question.antwoord:wrongVirtualAnswer(G.question);
-    renderGame();broadcastState();
+    if(G.phase!=="judging"||G.buzzer!==name||G.virtualAnswer)return;
+    sayVirtualAnswer(name,answer);
   });
 }
 function scheduleVirtualTurnAnswer(){
   var name=G.answerer;
-  if(!isVirtualPlayer(name))return;
+  if(!isVirtualPlayer(name)||G.virtualAnswer)return;
   var profile=SKILL_PROFILE[skillOf(name)];
+  var answer=virtualAnswerFor(name);
+  prefetchVoice(spokenAnswer(answer),"player");
   schedule(profile.buzzMin*0.8+Math.random()*1200,function(){
-    if(G.phase!=="turn-judging"||G.answerer!==name)return;
-    G.virtualAnswer=G.knows[name]?G.question.antwoord:wrongVirtualAnswer(G.question);
-    renderGame();broadcastState();
+    if(G.phase!=="turn-judging"||G.answerer!==name||G.virtualAnswer)return;
+    sayVirtualAnswer(name,answer);
   });
 }
 function scheduleVirtualBet(){
@@ -2669,12 +2745,12 @@ function scheduleVirtualChoice(name){
   });
 }
 function scheduleVirtualFinaleAnswer(){
-  if(!isVirtualPlayer(G.finalist))return;
+  if(!isVirtualPlayer(G.finalist)||G.virtualAnswer)return;
+  var name=G.finalist,answer=virtualAnswerFor(name);
+  prefetchVoice(spokenAnswer(answer),"player");
   schedule(1000+Math.random()*1300,function(){
-    if(G.phase!=="finale-judging")return;
-    G.virtualAnswer=G.knows[G.finalist]
-      ?G.question.antwoord:wrongVirtualAnswer(G.question);
-    renderGame();broadcastState();
+    if(G.phase!=="finale-judging"||G.virtualAnswer)return;
+    sayVirtualAnswer(name,answer);
   });
 }
 function scheduleVirtualGuess(optional){
@@ -2685,7 +2761,9 @@ function scheduleVirtualGuess(optional){
     var skill=skillOf(G.finalist);
     var threshold=skill==="sterk"?4:skill==="gemiddeld"?5:6;
     if(found>=threshold||(!optional&&found>=3&&Math.random()<found/8)){
-      submitGuess(G.finalist,G.finaleWord);
+      var name=G.finalist,word=G.finaleWord;
+      prefetchVoice(spokenAnswer(word),"player");
+      sayVirtualAnswer(name,word,function(){submitGuess(name,word);});
     }else if(optional){
       skipGuess(G.finalist);
     }
@@ -2864,6 +2942,9 @@ function playersHTML(){
       if(G.buzzer===p.name&&(G.phase==="judging"||G.phase==="choice"))cls+=" buzzed";
       if(G.jury===p.name&&G.phase!=="round-intro")cls+=" judging";
       if(G.placing&&G.placing.name===p.name)cls+=" placing";
+      if(inzetVraagNr()&&G.answerer===p.name&&
+         (G.phase==="bet"||G.phase==="turn-speaking"||G.phase==="turn-judging"))
+        cls+=" turn";
       if(G.locked.indexOf(p.name)>=0&&G.phase==="buzz")cls+=" locked";
       var clickable=eligible.indexOf(p.name)>=0;
       if(clickable)cls+=" clickable";
@@ -2911,10 +2992,13 @@ function sideHTML(){
     return html;
   }
   if(G.phase==="bet"){
+    var betNr=inzetVraagNr();
     html+='<div class="turn-line">Hint voor <strong>'+esc(G.answerer)+"</strong>"+
+      (betNr?" · vraag "+betNr+" van "+INZET_VRAGEN_PER_SPELER:"")+
       (G.jury?" · jury: <strong>"+esc(G.jury)+"</strong>":"")+"</div>"+
       '<div class="hint-big">'+esc(hintFor(q))+"</div>"+
-      '<div class="sub-message">'+(G.betOpen
+      '<div class="sub-message">'+(betNr===1
+        ?"Nieuw leeg speelveld voor "+esc(G.answerer)+". ":"")+(G.betOpen
         ?esc(G.answerer)+" zet in op de telefoon."
         :"De presentator spreekt…")+"</div>";
     return html;
@@ -2944,7 +3028,10 @@ function sideHTML(){
     html+='<div class="big-message result-gold">'+esc(G.message.title)+"</div>"+
       '<div class="hint-big">'+esc(finaleWordDisplay())+"</div>"+
       '<div class="sub-message">'+esc(G.message.sub)+"</div>"+
-      '<div class="sub-message">'+esc(G.finalist)+" raadt op de telefoon.</div>";
+      (G.virtualAnswer
+        ?'<div class="sub-message"><strong>'+esc(G.finalist)+
+          "</strong> raadt: <strong>"+esc(G.virtualAnswer)+"</strong></div>"
+        :'<div class="sub-message">'+esc(G.finalist)+" raadt op de telefoon.</div>");
     return html;
   }
   if(G.phase==="result"){
@@ -2962,7 +3049,8 @@ function sideHTML(){
   if(G.jury)turnNames.push("jury: <strong>"+esc(G.jury)+"</strong>");
   if(G.phase==="turn-speaking"||G.phase==="turn-judging")
     turnNames.unshift("vraag voor <strong>"+esc(G.answerer)+"</strong>"+
-      (typeId==="inzet"?" · inzet "+G.bet+" blokken":"")+
+      (typeId==="inzet"?" · vraag "+inzetVraagNr()+" van "+
+        INZET_VRAGEN_PER_SPELER+" · inzet "+G.bet+" blokken":"")+
       (G.soloDouble?" · verdubbeling":""));
   else if(G.buzzer&&(G.phase==="judging"))
     turnNames.unshift("<strong>"+esc(G.buzzer)+"</strong> heeft gedrukt");
@@ -3001,7 +3089,9 @@ function sideHTML(){
     html+='<div class="buzz-wait-banner">Presentator spreekt…</div>';
   else if(G.phase==="judging"||G.phase==="turn-judging"||
           G.phase==="finale-judging")
-    html+='<div class="sub-message">Antwoord hardop; de jury beoordeelt.</div>';
+    html+='<div class="sub-message">'+(G.virtualSpeaking
+      ?esc(G.answerer)+" zegt het antwoord…"
+      :"Antwoord hardop; de jury beoordeelt.")+"</div>";
   if(G.context==="finale")
     html+='<div class="hint-big">'+esc(finaleWordDisplay())+"</div>";
   return html;
@@ -3037,14 +3127,17 @@ function controlsHTML(){
       '<button type="button" class="btn primary" data-move="drop">▼ Laat vallen</button>';
   }else if(G.phase==="judging"||G.phase==="turn-judging"||
            G.phase==="finale-judging"){
-    html+='<button type="button" class="btn judge-good-btn" data-judge="good">Juist</button>'+
-      '<button type="button" class="btn judge-bad-btn" data-judge="bad">Fout</button>'+
-      '<button type="button" class="btn ghost" data-judge="pass">Pas</button>';
+    var judgeOff=G.virtualSpeaking?" disabled":"";
+    html+='<button type="button" class="btn judge-good-btn" data-judge="good"'+judgeOff+">Juist</button>"+
+      '<button type="button" class="btn judge-bad-btn" data-judge="bad"'+judgeOff+">Fout</button>"+
+      '<button type="button" class="btn ghost" data-judge="pass"'+judgeOff+">Pas</button>";
   }else if(G.phase==="finale-guess"){
     html+='<input type="text" id="hostGuess" class="guess-input" maxlength="8" '+
       'placeholder="WOORD" aria-label="Raad het finalewoord" style="max-width:240px;margin-top:0" />'+
-      '<button type="button" class="btn primary" data-act="guess">Raad</button>'+
-      (G.guessReturn?'<button type="button" class="btn ghost" data-act="skip-guess">Doorspelen</button>':"");
+      '<button type="button" class="btn primary" data-act="guess"'+
+        (G.virtualSpeaking?" disabled":"")+">Raad</button>"+
+      (G.guessReturn?'<button type="button" class="btn ghost" data-act="skip-guess"'+
+        (G.virtualSpeaking?" disabled":"")+">Doorspelen</button>":"");
   }
   html+='<span class="spacer"></span>'+
     '<button type="button" class="btn ghost" data-act="sound">Geluid: '+
@@ -3084,6 +3177,9 @@ function renderGame(){
   var caption="";
   if(G.placing)caption="<strong>"+esc(G.placing.name)+"</strong> plaatst blok "+
     (G.placing.total-G.placing.remaining+1)+" van "+G.placing.total;
+  else if(inzetVraagNr()&&G.answerer)
+    caption="Speelveld van <strong>"+esc(G.answerer)+"</strong> · vraag "+
+      inzetVraagNr()+" van "+INZET_VRAGEN_PER_SPELER;
   else if(G.context==="finale"&&G.finaleLetters.length)
     caption="Verborgen woord: <strong>"+esc(finaleWordDisplay())+"</strong>";
   else caption="Volledige lijn = <strong>"+
@@ -3154,6 +3250,10 @@ function bindStageButtons(){
         soundOn=!soundOn;
         if(!soundOn){
           cancelSpeech();G.voiceSerial++;G.speaking=false;
+          if(G.virtualSpeaking){
+            var speakDone=G.afterSpeak;G.afterSpeak=null;
+            if(speakDone)speakDone();
+          }
           if(G.pendingAfter&&!G.placing){
             var pending=G.pendingAfter;G.pendingAfter=null;pending();
           }
@@ -3444,8 +3544,9 @@ function publicState(){
     virtuals:rosterVirtualNames(),skills:rosterSkills(),
     eligible:G.phase==="buzz"?eligibleBuzzers():[],
     locked:G.locked.slice(),buzzer:G.buzzer,answerer:G.answerer,
-    bet:G.bet,betOpen:G.betOpen,stage:G.stage,steal:G.steal,
-    virtualAnswer:G.virtualAnswer||"",
+    bet:G.bet,betOpen:G.betOpen,betQuestion:inzetVraagNr(),
+    betQuestionTotal:INZET_VRAGEN_PER_SPELER,stage:G.stage,steal:G.steal,
+    virtualAnswer:G.virtualAnswer||"",virtualSpeaking:!!G.virtualSpeaking,
     deadline:G.deadline||0,clockRemaining:timerRemainingMs(),
     board:G.board,pieceColor:G.piece?G.piece.shape.color:0,
     pieceCells:pieceCells,ghostCells:ghostCells,
@@ -3852,8 +3953,12 @@ function phoneStatus(st){
   if(out&&st.judgeName!==me&&st.adminName!==me)
     return "Je bent afgevallen — je kijkt mee";
   if(st.phase==="bet"){
-    if(st.answerer===me)return st.betOpen?"Zet je blokken in!":"Luister naar de hint…";
-    return st.answerer+" zet blokken in";
+    var betVoortgang=st.betQuestion
+      ?" · vraag "+st.betQuestion+" van "+(st.betQuestionTotal||3):"";
+    if(st.answerer===me)
+      return (st.betOpen?"Zet je blokken in!":"Luister naar de hint…")+betVoortgang+
+        (st.betQuestion===1?" · nieuw leeg speelveld":"");
+    return st.answerer+" zet blokken in"+betVoortgang;
   }
   if(st.phase==="choice")
     return st.answerer===me?"Bankeren of verdubbelen?":
@@ -3884,7 +3989,8 @@ function phoneStatus(st){
       return "Jij bent jury voor "+who+" — antwoord hieronder";
     }
     if(st.answerer===me||(st.context==="finale"&&st.finalist===me))
-      return "Jij antwoordt — zeg het hardop!";
+      return "Jij antwoordt — zeg het hardop!"+(st.betQuestion
+        ?" · vraag "+st.betQuestion+" van "+(st.betQuestionTotal||3):"");
     return (st.context==="finale"?st.finalist:st.answerer)+" antwoordt — kijk naar de tv";
   }
   if(st.phase==="result")return "Kijk naar de tv";
@@ -4033,7 +4139,7 @@ function renderPhone(){
     var who=st.context==="finale"?st.finalist:st.answerer;
     var hasAnswer=refereeData&&refereeData.serial===st.serial;
     var virtualTurn=(st.virtuals||[]).indexOf(who)>=0;
-    var waitingVirtual=virtualTurn&&!st.virtualAnswer;
+    var waitingVirtual=virtualTurn&&(!st.virtualAnswer||st.virtualSpeaking);
     if(virtualTurn){
       html+='<div class="given-box"><span class="lbl">'+esc(who)+
         ' zegt</span><span class="val">'+
