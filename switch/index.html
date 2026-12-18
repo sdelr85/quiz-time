@@ -136,6 +136,7 @@
   .names input{flex:1 1 120px;min-width:0}
   .names select.kind{flex:0 1 178px;width:auto;margin-top:0;padding:9px 10px}
   .names li.virtual input{border-color:rgba(45,212,191,.55)}
+  .names li.virtual input::placeholder{color:var(--teal);opacity:.9}
   .names li.virtual .pos{background:rgba(45,212,191,.16);color:var(--teal);border-color:rgba(45,212,191,.55)}
   .virtual-note{color:var(--muted);margin:14px 0 0;line-height:1.5}
   .virtual-note strong{color:var(--ink)}
@@ -981,7 +982,8 @@
 
         <label class="field">Namen in startvolgorde
           <small>Plaats 1 vooraan, laatste plaats = gevarenzone. Pijltjes om te wisselen;
-          kies per plaats echt of virtueel.</small>
+          kies per plaats echt of virtueel; bij virtueel worden naam en thema automatisch
+          ingevuld (de naam mag je aanpassen).</small>
         </label>
         <ol class="names" id="nameList"></ol>
         <div class="btnrow">
@@ -1264,6 +1266,10 @@ var MIN_PLAYERS=2, MAX_PLAYERS=20;
    fictief drukt en hoe vaak hij juist antwoordt. */
 var MAX_WITH_VIRTUAL=6, MIN_REAL_PLAYERS=2;
 var BOT_NAMES=["Robo","Bibi","Kiki","Zeno","Pip","Nova"];
+/* Elke virtuele speler krijgt automatisch een eigen thema toegewezen,
+   zodat de gebruiker dat niet zelf hoeft te bedenken. Het thema gaat mee
+   in de vragenprompt als richtingaanwijzer voor één ronde. */
+var BOT_THEMES=["sport","muziek","film","dieren","eten","geschiedenis"];
 var config = { players:11, names:[], virtual:[], qPerRound:10, finaleSeconds:60, ageFrom:12, ageTo:70, media:true };
 for(var i=0;i<MAX_PLAYERS;i++){ config.names.push(""); config.virtual.push(""); }
 function virtualCountUpTo(n){
@@ -1293,6 +1299,31 @@ function playerNames(){
     seen[n.toLowerCase()]=true; out.push(n);
   }
   return out;
+}
+function virtualThemes(){
+  var names=playerNames(), out=[], botIdx=0;
+  for(var i=0;i<config.players;i++){
+    if(!config.virtual[i]) continue;
+    out.push({name:names[i], theme:BOT_THEMES[botIdx++%BOT_THEMES.length]});
+  }
+  return out;
+}
+/* Net zoals het thema wordt ook de naam van een virtuele speler automatisch
+   ingevuld zodra je "Virtueel" kiest: de eerste botnaam die nog niemand
+   gebruikt. Staat er al een naam (zelf ingevuld), dan blijft die staan;
+   de automatisch ingevulde naam mag je altijd aanpassen. */
+function autoVirtualName(idx){
+  if((config.names[idx]||"").trim()) return;
+  var used={};
+  config.names.forEach(function(n,i){
+    if(i!==idx && (n||"").trim()) used[n.trim().toLowerCase()]=true;
+  });
+  for(var i=0;i<BOT_NAMES.length;i++){
+    if(!used[BOT_NAMES[i].toLowerCase()]){ config.names[idx]=BOT_NAMES[i]; return; }
+  }
+  var suffix=2;
+  while(used[(BOT_NAMES[0]+" "+suffix).toLowerCase()]) suffix++;
+  config.names[idx]=BOT_NAMES[0]+" "+suffix;
 }
 function roundsCount(){ return config.players-1; }
 function finaleNeededCount(){ return Math.ceil(config.finaleSeconds/2)+20; }
@@ -1378,13 +1409,17 @@ function updateVirtualNote(warn){
   el.className="virtual-note"+((warn||err)?" warn":"");
   if(warn || err){ el.innerHTML="<strong>Let op:</strong> "+esc(warn||err); return; }
   if(!virtualCount()){
-    el.innerHTML="<strong>Virtuele spelers:</strong> zet een plaats op “Virtueel” om aan te vullen "+
-      "tot maximaal "+MAX_WITH_VIRTUAL+" spelers (minstens "+MIN_REAL_PLAYERS+" echt).";
+    el.innerHTML="<strong>Virtuele spelers:</strong> zet een plaats op “Virtueel” en naam en "+
+      "thema worden automatisch ingevuld, om aan te vullen tot maximaal "+MAX_WITH_VIRTUAL+
+      " spelers (minstens "+MIN_REAL_PLAYERS+" echt).";
     return;
   }
   el.innerHTML="<strong>"+realCount()+" echte + "+virtualCount()+" virtuele "+
-    plural(virtualCount(),"speler","spelers")+"</strong>. Virtuele spelers drukken en antwoorden "+
-    "vanzelf; de beheerder beoordeelt. Zwak/gemiddeld/sterk = snelheid en kans op juist.";
+    plural(virtualCount(),"speler","spelers")+"</strong>. Naam en thema worden automatisch "+
+    "ingevuld (de naam mag je aanpassen): "+
+    virtualThemes().map(function(v){ return esc(v.name)+" = "+esc(v.theme); }).join(", ")+
+    ". Ze drukken en antwoorden vanzelf; de beheerder beoordeelt. "+
+    "Zwak/gemiddeld/sterk = snelheid en kans op juist.";
 }
 function renderNames(){
   var list=$("nameList"); list.innerHTML="";
@@ -1395,9 +1430,17 @@ function renderNames(){
       li.innerHTML='<span class="pos">'+(idx+1)+'</span>';
       var input=document.createElement("input");
       input.type="text";
-      input.placeholder=config.virtual[idx] ? "Naam virtuele speler (bv. Robo)" : "Naam speler "+(idx+1);
-      input.value=config.names[idx]; input.setAttribute("aria-label","Naam op plaats "+(idx+1));
-      input.addEventListener("input",function(){ config.names[idx]=input.value; scheduleRosterChanged(); });
+      input.placeholder=config.virtual[idx] ? "Naam virtuele speler" : "Naam speler "+(idx+1);
+      input.value=config.names[idx];
+      input.setAttribute("aria-label",config.virtual[idx]
+        ? "Naam van virtuele speler op plaats "+(idx+1)+" — automatisch ingevuld, aanpassen mag"
+        : "Naam op plaats "+(idx+1));
+      input.addEventListener("input",function(){
+        config.names[idx]=input.value; scheduleRosterChanged();
+        /* Naam van een virtuele speler staat ook bij zijn automatisch
+           thema en in de prompt: meteen bijwerken tijdens het typen. */
+        if(config.virtual[idx]){ updateVirtualNote(); refreshPrompt(); }
+      });
       li.appendChild(input);
       var kind=document.createElement("select");
       kind.className="kind";
@@ -1418,6 +1461,10 @@ function renderNames(){
           renderNames(); updateVirtualNote(err);
           return;
         }
+        /* Virtueel gekozen: vul meteen automatisch een naam in als het
+           veld nog leeg is, net zoals het thema automatisch wordt
+           ingevuld. Aanpassen mag altijd. */
+        if(kind.value) autoVirtualName(idx);
         onConfigChanged();
       });
       li.appendChild(kind);
@@ -1553,6 +1600,7 @@ function buildPrompt(){
     });
     mediaPlanText=planParts.join("; ");
   }
+  var botThemes=virtualThemes();
   var themaKeuze="Meng standaardthema's (bijvoorbeeld muziek, sport, eten, film, dieren, geschiedenis, wetenschap of België) "+
     "met specialere thema's, bijvoorbeeld boeken, tv-programma's, Disney, Pokémon, spelletjes (bord- en videogames), "+
     "reizen of aardrijkskunde — of bedenk zelf iets originelers, zoals ruimte, uitvindingen, feestdagen, beroepen, "+
@@ -1610,6 +1658,14 @@ function buildPrompt(){
       "rondes dan suggesties, vul dan aan met andere afwisselende thema's zonder herhaling, en zijn er meer suggesties "+
       "dan rondes, kies dan een deel ervan. "+themaKeuze
            : "- Kies voor elke ronde een ander, verrassend thema "+themeAudience+". "+themaKeuze,
+    botThemes.length
+      ? "- Virtuele spelers en hun automatisch toegewezen thema: "+
+        botThemes.map(function(v){ return v.name+" = "+v.theme; }).join(", ")+
+        ". Gebruik elk van die thema's als richtingaanwijzer voor precies één ronde, zodat elke "+
+        "virtuele speler een ronde in zijn thema krijgt: niet letterlijk als themawoord, maar kies "+
+        "een gelinkt, smaller of aangrenzend subthema als themawoord, met vragen die daarbij passen. "+
+        "Geef deze thema's voorrang op eventuele thema-suggesties hierboven als er te weinig rondes zijn."
+      : null,
     config.media
       ? "- FOTO- EN GELUIDSVRAGEN — evenwichtig verdeeld over de rondes, foto en geluid om en om: "+mediaPlanText+". Zo komen beide soorten aan bod zonder dat het overheerst. "+(rounds===1?"De enige ronde krijgt er dus meerdere, foto en geluid om en om; ":"Elke ronde krijgt er dus minstens één, ook de laatste twee duelrondes; ")+"alleen de finale blijft zonder foto of fragment, daar moet het snel gaan. Houd je aan deze verdeling: sla er geen over en zet er ook geen extra bij. Plaats mediavragen vooraan in de ronde, als vraag 2 tot en met 5 en nooit als laatste vragen, zodat ze zeker aan bod komen, ook als een duel vroeg beslist is. De app laadt de foto of het fragment zelf vanuit een zoekterm of url in de JSON; er wordt niets apart opgeladen. Twee soorten, zoals in het voorbeeld hierboven: (1) FOTOVRAAG: voeg \"wikipedia\" toe met de zoekterm voor de foto: de exacte titel van het Nederlandstalige Wikipedia-artikel over de persoon, het monument, de plek, het dier of het voorwerp dat geraden moet worden (bv. \"Eddy Merckx\", \"Atomium\", \"Reuzenpanda\"). Vermijd doorverwijspagina's: heeft het artikel een toevoeging tussen haakjes of een plaatsnaam nodig om eenduidig te zijn, zet die erbij (bv. \"Vrijheidsbeeld (New York)\", niet alleen \"Vrijheidsbeeld\"). Zet het antwoord op de volledige, exacte naam van het onderwerp en neem die naam ook op in \"alternatieven\", zodat de app daarop kan terugvallen als de zoekterm geen foto oplevert. Kies alleen onderwerpen waarvan je zeker weet dat er een herkenbare foto van bestaat."+mediaFotoLevel+" De vraagtekst mag het antwoord niet verraden (bv. \"Welke persoon herken je op deze foto?\", \"Welk monument herken je hier?\" of \"Welk gebouw zie je hier?\"). Een \"foto\"-veld met een rechtstreekse https-url naar een afbeelding (liefst upload.wikimedia.org) mag alleen als je die url exact en zeker weet; verzin nooit een url en laat \"foto\" anders weg — de zoekterm volstaat. (2) GELUIDSVRAAG: voeg \"liedje\" toe met de zoekterm \"Artiest - Titel\" van een liedje dat zeker op iTunes/Apple Music staat en "+mediaSongLevel+"; de app zoekt en speelt zelf een fragment af. De vraag is bv. \"Van welk liedje hoor je een fragment?\" (antwoord = de titel, zet ook \"Artiest - Titel\" in \"alternatieven\") of \"Wie zingt dit fragment?\" (antwoord = de artiest). Een \"geluid\"-veld met een rechtstreekse https-url naar een mp3-fragment mag alleen als je die url exact en zeker weet; verzin nooit een url en laat \"geluid\" anders weg. Een geluidsvraag kan in elke ronde, ook als het thema geen muziek is: kies een liedje dat bij het thema past (bij SPORT bijvoorbeeld een stadion- of sportklassieker, bij FILM een bekend soundtracknummer, bij ETEN een liedje waarin eten voorkomt, bij BELGIË een Belgische artiest) en lukt dat echt niet, neem dan een herkenbaar liedje uit de periode van de deelnemers met een algemene vraag. Sla een geluidsvraag uit de verdeling nooit over omdat het thema geen muziek is, en vervang ze ook niet door een extra fotovraag."
       : "- Geen foto- of geluidsvragen: alleen gewone tekstvragen, zonder media-velden.",

@@ -123,6 +123,10 @@
   .names input.age{margin-top:0;flex:0 0 84px;width:84px}
   .names select.kind{width:auto;margin-top:0;flex:0 1 200px}
   .names li.virtual .pos{border-color:var(--cyan);color:var(--cyan)}
+  /* Naam van een virtuele speler wordt automatisch ingevuld: het veld
+     licht op zodra de speler virtueel wordt. */
+  .names li.virtual input.name{border-color:rgba(87,200,232,.75);
+    background:rgba(87,200,232,.08)}
   .virtual-note{color:var(--muted);margin:16px 0 0}
   .virtual-note.warn{color:#ffb4ae}
   .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
@@ -801,13 +805,35 @@ function selectedTypes(){
 }
 
 /* ================= instelscherm ================= */
+/* Een virtuele speler krijgt automatisch een naam (Robo, Bibi, …),
+   net zoals een thema automatisch wordt ingevuld: kiezen volstaat,
+   je hoeft niets te typen. De naam blijft gewoon aanpasbaar in het
+   naamveld. Altijd een naam die nog geen andere speler heeft. */
+function autoVirtualName(i){
+  var used=config.names.slice(0,config.players).filter(function(n,j){
+    return j!==i;
+  });
+  return BOT_NAMES.filter(function(b){ return used.indexOf(b)<0; })[0]
+    || ("Bot "+(i+1));
+}
+function fillVirtualName(i,force){
+  var cur=(config.names[i]||"").trim();
+  if(!force && cur && !/^Speler \d+$/i.test(cur)) return;
+  config.names[i]=autoVirtualName(i);
+}
 function renderNames(){
+  /* Ook een herstelde of geschudde opstelling: een virtuele speler
+     zonder eigen naam (leeg of nog "Speler N") krijgt er meteen een. */
+  for(var k=0;k<config.players;k++)
+    if(config.virtual[k]) fillVirtualName(k,false);
   var html="";
   for(var i=0;i<config.players;i++){
     var v=config.virtual[i];
     html+='<li class="'+(v?"virtual":"")+'"><span class="pos">'+(i+1)+'</span>'+
       '<input type="text" class="name" data-name="'+i+'" value="'+esc(config.names[i])+'" '+
-        'aria-label="Naam speler '+(i+1)+'" maxlength="24" />'+
+        'placeholder="'+(v?"Naam virtuele speler":"Naam speler")+'" autocomplete="off" '+
+        'aria-label="'+(v?"Naam virtuele speler "+(i+1)+" (automatisch ingevuld, aanpasbaar)"
+                        :"Naam speler "+(i+1))+'" maxlength="24" />'+
       '<input type="number" class="age" data-age="'+i+'" value="'+config.ages[i]+'" min="4" max="99" '+
         'inputmode="numeric" aria-label="Leeftijd speler '+(i+1)+'" title="Leeftijd (bij gelijke score: jongste start de ronde en mag aanvullen)" />'+
       '<select class="kind" data-kind="'+i+'" aria-label="Soort speler '+(i+1)+'">'+
@@ -834,12 +860,13 @@ function renderNames(){
     el.addEventListener("change",function(){
       var i=+el.getAttribute("data-kind"), prev=config.virtual[i];
       config.virtual[i]=el.value||null;
-      if(config.virtual[i] && /^Speler \d+$/.test(config.names[i])){
-        var used=playerNames();
-        config.names[i]=BOT_NAMES.filter(function(b){ return used.indexOf(b)<0; })[0]||("Bot "+(i+1));
-      }
       var err=virtualConfigError();
       if(err){ config.virtual[i]=prev; renderNames(); updateVirtualNote(err); return; }
+      /* Virtueel kiezen = automatisch een naam ingevuld krijgen,
+         zonder dat het toetsenbord opengaat of je iets moet typen.
+         Alleen van niveau wisselen (zwak/gemiddeld/sterk) laat de
+         naam staan, zodat een zelf aangepaste naam behouden blijft. */
+      if(config.virtual[i]) fillVirtualName(i,!prev);
       renderNames(); onConfigChanged(true);
     });
   });
@@ -851,9 +878,11 @@ function updateVirtualNote(warn){
   if(warn){ el.textContent=warn; return; }
   el.textContent=v
     ? v+" virtuele speler"+(v===1?"":"s")+" speelt vanzelf mee (max. "+MAX_WITH_VIRTUAL+
-      " spelers, min. "+MIN_REAL_PLAYERS+" echt). Geen telefoon nodig; geen beheerder of jury."
+      " spelers, min. "+MIN_REAL_PLAYERS+" echt). De naam is automatisch ingevuld; "+
+      "aanpassen kan in het naamveld. Geen telefoon nodig; geen beheerder of jury."
     : "Tip: vul aan met virtuele spelers (zwak/gemiddeld/sterk), tot max. "+
-      MAX_WITH_VIRTUAL+" spelers, min. "+MIN_REAL_PLAYERS+" echt.";
+      MAX_WITH_VIRTUAL+" spelers, min. "+MIN_REAL_PLAYERS+" echt. "+
+      "Hun naam wordt automatisch ingevuld.";
 }
 function renderRoundPick(){
   $("roundPick").innerHTML=MIDDLE.map(function(t){

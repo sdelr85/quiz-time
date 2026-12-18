@@ -482,7 +482,8 @@
   <div id="hostSetup">
     <section class="panel" aria-labelledby="h-spelers">
       <h2 id="h-spelers">1 · Spelers</h2>
-      <p class="sub">3–12 spelers. Virtuele spelers kunnen aanvullen tot 6 (min. 2 echt).</p>
+      <p class="sub">3–12 spelers. Virtuele spelers kunnen aanvullen tot 6 (min. 2 echt);
+         hun naam wordt automatisch ingevuld (aanpassen mag).</p>
       <div class="grid2">
         <div>
           <label class="field">Aantal spelers
@@ -623,6 +624,26 @@ function playerNames(){
   return out;
 }
 function isVirtualIndex(i){return config.types[i]==="virtueel";}
+/* Wie een virtuele speler kiest, krijgt meteen een naam ingevuld,
+   net zoals het thema in de andere spellen automatisch wordt ingevuld.
+   De naam blijft gewoon aanpasbaar in het veld. */
+var VIRTUAL_NAMES=["Robo-Rita","Slimme Sam","Quizbot Quinn","Data-Daan",
+  "Professor Pixel","Tante Turbo","Kapitein Kennis","Mega Miep",
+  "Bliksem Bert","Wijsneus Wout","Super Suus","Bitsie"];
+function autoVirtualName(idx){
+  var used={};
+  config.names.forEach(function(n,i){
+    if(i!==idx&&(n||"").trim())used[n.trim().toLowerCase()]=1;
+  });
+  for(var i=0;i<VIRTUAL_NAMES.length;i++)
+    if(!used[VIRTUAL_NAMES[i].toLowerCase()])return VIRTUAL_NAMES[i];
+  var n=1;
+  while(used["virtuele speler "+n])n++;
+  return "Virtuele speler "+n;
+}
+function ensureVirtualName(idx){
+  if(!(config.names[idx]||"").trim())config.names[idx]=autoVirtualName(idx);
+}
 function realCount(){
   var n=0;for(var i=0;i<config.players;i++)if(!isVirtualIndex(i))n++;return n;
 }
@@ -648,7 +669,8 @@ function renderNames(){
     var virtual=isVirtualIndex(i);
     html+='<li><span class="pos">'+(i+1)+'</span>'+
       '<input type="text" data-name="'+i+'" value="'+esc(config.names[i])+'" '+
-        'placeholder="Naam speler '+(i+1)+'" aria-label="Naam speler '+(i+1)+'" maxlength="24" />'+
+        'placeholder="'+(virtual?"Naam virtuele speler":"Naam speler "+(i+1))+'" '+
+        'aria-label="'+(virtual?"Naam virtuele speler "+(i+1)+", automatisch ingevuld, aanpassen mag":"Naam speler "+(i+1))+'" maxlength="24" />'+
       '<select data-type="'+i+'" aria-label="Soort speler '+(i+1)+'">'+
         '<option value="echt"'+(!virtual?" selected":"")+'>Echte speler</option>'+
         '<option value="virtueel"'+(virtual?" selected":"")+'>Virtuele speler</option>'+
@@ -668,10 +690,25 @@ function renderNames(){
       config.names[+el.getAttribute("data-name")]=el.value;
       onRosterChanged();
     });
+    /* Veld van een virtuele speler leeggemaakt? Bij het verlaten komt er
+       weer automatisch een naam in, zodat die nooit naamloos blijft. */
+    el.addEventListener("blur",function(){
+      var idx=+el.getAttribute("data-name");
+      if(isVirtualIndex(idx)&&!el.value.trim()){
+        config.names[idx]=autoVirtualName(idx);
+        el.value=config.names[idx];
+        $("configProblem").textContent=configProblems().join(" ");
+        onRosterChanged();
+      }
+    });
   });
   list.querySelectorAll("[data-type]").forEach(function(el){
     el.addEventListener("change",function(){
-      config.types[+el.getAttribute("data-type")]=el.value;
+      var idx=+el.getAttribute("data-type");
+      config.types[idx]=el.value;
+      /* Meteen een naam invullen als het veld nog leeg is; een zelf
+         getypte naam blijft staan. */
+      if(el.value==="virtueel")ensureVirtualName(idx);
       renderNames();onRosterChanged();
     });
   });

@@ -934,6 +934,10 @@
   .names li .skill-select{flex:0 1 210px;min-width:0}
   .names li .skill-select:disabled{opacity:.35}
   .names li.virtual .pos{background:var(--teal);color:#04302a;border-color:var(--teal)}
+  /* Virtuele speler: naam en thema worden automatisch ingevuld;
+     het naamveld blijft herkenbaar omrand en is altijd te overschrijven. */
+  .names li.virtual .name-input{border-color:rgba(34,211,238,.65);border-style:dashed}
+  .names li.virtual .name-input:focus{border-style:solid}
   .player-mix{margin:12px 0 0;color:var(--muted);font-weight:600}
   .player-mix strong{color:var(--ink)}
   .player-mix .warn{color:#fecdd3}
@@ -1209,7 +1213,7 @@
       </div>
     </div>
     <label class="field" style="margin-top:22px">Naam en thema per speler
-      <small>Bv. Emma — wielrennen. Virtueel? Kies ook het niveau: zwak, gemiddeld of sterk.</small>
+      <small>Bv. Emma — wielrennen. Virtueel? Naam en thema worden automatisch ingevuld (overschrijven mag); kies ook het niveau: zwak, gemiddeld of sterk.</small>
     </label>
     <ol class="names" id="nameList"></ol>
   </section>
@@ -1436,6 +1440,40 @@ var SKILL_PROFILE={
   sterk:{accuracy:0.85,reactMin:1500,reactMax:3400,label:"sterk (±85% juist, snel)"}
 };
 function cleanSkill(v){ return SKILL_PROFILE[v]?v:"gemiddeld"; }
+/* Namen voor virtuele spelers worden automatisch ingevuld (eerste nog
+   ongebruikte uit deze lijst), net zoals het thema. Alleen een leeg
+   naamveld wordt gevuld; een zelf ingevulde naam blijft staan en de
+   automatisch ingevulde naam kan je altijd overschrijven. Maak je het
+   veld daarna weer leeg, dan heet hij in het spel "Virtuele speler 1",
+   enz. */
+var VIRTUAL_NAME_IDEAS=["Nova","Robbie","Pixel","Echo","Vera","Bram",
+  "Fien","Jules","Lotte","Sem"];
+function fillVirtualName(i){
+  if((config.names[i]||"").trim()) return;
+  var used=[];
+  for(var j=0;j<config.players;j++)
+    if(j!==i&&(config.names[j]||"").trim()) used.push(normalize(config.names[j].trim()));
+  var free=VIRTUAL_NAME_IDEAS.filter(function(n){
+    return used.indexOf(normalize(n))<0;
+  });
+  if(free.length){ config.names[i]=free[0]; return; }
+  var base=VIRTUAL_NAME_IDEAS[0],k=2;
+  while(used.indexOf(normalize(base+" "+k))>=0) k++;
+  config.names[i]=base+" "+k;
+}
+/* Thema's voor virtuele spelers worden automatisch ingevuld (eerste nog
+   ongebruikte uit deze lijst), zodat je dat niet zelf hoeft te bedenken.
+   Alleen een leeg themaveld wordt gevuld; een zelf ingevuld thema blijft
+   staan en het automatisch ingevulde thema kan je altijd overschrijven. */
+var VIRTUAL_THEME_IDEAS=["Dieren","Film","Sport","Eten","Muziek","Geschiedenis",
+  "Aardrijkskunde","Wetenschap","Boeken","Spelletjes"];
+function fillVirtualTheme(i){
+  if((config.themes[i]||"").trim()) return;
+  var used=playerThemes().map(normalize);
+  config.themes[i]=VIRTUAL_THEME_IDEAS.filter(function(t){
+    return used.indexOf(normalize(t))<0;
+  })[0]||"";
+}
 var config={players:11,names:[],themes:[],types:[],skills:[],
   duelSeconds:45,qPerTheme:30,ageFrom:12,ageTo:70};
 for(var ci=0;ci<MAX_PLAYERS;ci++){
@@ -1498,15 +1536,35 @@ function renderPlayerMix(){
   var fill=$("fillVirtualBtn");
   if(fill) fill.disabled=config.players>=MAX_WITH_VIRTUAL||realCount()<MIN_REAL;
 }
+/* Zet de cursor meteen in het naamveld van een virtuele speler: de
+   automatisch ingevulde naam staat geselecteerd, zodat je hem meteen
+   kan overschrijven als je liever een andere naam wil. */
+function focusVirtualName(i){
+  var inp=$("nameList").querySelector('[data-name="'+i+'"]');
+  if(!inp) return;
+  inp.scrollIntoView({block:"center",behavior:"smooth"});
+  inp.focus({preventScroll:true});
+  if(inp.value) inp.select();
+}
 function renderNames(){
   $("playerCount").textContent=config.players;
   var names=playerNames();
+  var virtualSeen=0;
   $("nameList").innerHTML=names.map(function(n,i){
     var virtual=isVirtualIndex(i);
+    if(virtual) virtualSeen++;
+    /* Virtueel maar naam weer leeggemaakt: toon een suggestie als
+       placeholder (bij het kiezen van "Virtueel" wordt de naam
+       automatisch ingevuld, dus dit is alleen na zelf leegmaken). */
+    var namePlaceholder=(virtual&&!(config.names[i]||"").trim())
+      ? "naam, bv. "+VIRTUAL_NAME_IDEAS[(virtualSeen-1)%VIRTUAL_NAME_IDEAS.length]
+      : n;
     return '<li class="'+(virtual?"virtual":"")+'"><span class="pos">'+(i+1)+'</span>'+
       '<span class="dot" style="background:'+playerColor(i)+'" aria-hidden="true"></span>'+
       '<input type="text" class="name-input" data-name="'+i+'" value="'+esc(config.names[i]||"")+
-      '" placeholder="'+esc(n)+'" aria-label="Naam speler '+(i+1)+'" autocomplete="off" />'+
+      '" placeholder="'+esc(namePlaceholder)+'" aria-label="'+
+      (virtual?"Naam virtuele speler "+(i+1):"Naam speler "+(i+1))+
+      '" autocomplete="off" />'+
       '<input type="text" class="theme-input" data-theme="'+i+'" value="'+esc(config.themes[i]||"")+
       '" placeholder="thema, bv. wielrennen" aria-label="Thema speler '+(i+1)+'" autocomplete="off" />'+
       '<select class="type-select" data-type="'+i+'" aria-label="Echt of virtueel, speler '+(i+1)+'">'+
@@ -1535,7 +1593,9 @@ function renderNames(){
     sel.addEventListener("change",function(){
       var i=parseInt(sel.getAttribute("data-type"),10);
       config.types[i]=sel.value==="virtueel"?"virtueel":"echt";
+      if(config.types[i]==="virtueel"){ fillVirtualName(i); fillVirtualTheme(i); }
       renderNames(); refreshPrompt(); revalidate(); onRosterChanged();
+      if(config.types[i]==="virtueel") focusVirtualName(i);
     });
   });
   Array.prototype.forEach.call($("nameList").querySelectorAll("[data-skill]"),function(sel){
@@ -5338,28 +5398,20 @@ $("plusBtn").addEventListener("click",function(){
 });
 $("fillVirtualBtn").addEventListener("click",function(){
   if(config.players>=MAX_WITH_VIRTUAL||realCount()<MIN_REAL) return;
-  var nameIdeas=["Nova","Robbie","Pixel","Echo","Vera","Bram"];
-  var themeIdeas=["Dieren","Film","Sport","Eten","Muziek","Geschiedenis",
-    "Aardrijkskunde","Wetenschap","Boeken","Spelletjes"];
+  var firstAdded=-1;
   while(config.players<MAX_WITH_VIRTUAL){
     var i=config.players;
+    if(firstAdded<0) firstAdded=i;
     config.players++;
     config.types[i]="virtueel";
     config.skills[i]="gemiddeld";
-    if(!(config.names[i]||"").trim()){
-      var usedNames=playerNames().map(normalize);
-      config.names[i]=nameIdeas.filter(function(n){
-        return usedNames.indexOf(normalize(n))<0;
-      })[0]||("Virtuele speler "+(virtualCount()));
-    }
-    if(!(config.themes[i]||"").trim()){
-      var usedThemes=playerThemes().map(normalize);
-      config.themes[i]=themeIdeas.filter(function(t){
-        return usedThemes.indexOf(normalize(t))<0;
-      })[0]||"";
-    }
+    /* Naam en thema worden automatisch ingevuld; een eerder zelf
+       ingevulde naam of thema in dit vak blijft staan. */
+    fillVirtualName(i);
+    fillVirtualTheme(i);
   }
   onConfigChanged();
+  if(firstAdded>=0) focusVirtualName(firstAdded);
 });
 $("duelSeconds").addEventListener("change",function(){
   config.duelSeconds=parseInt(this.value,10); refreshPrompt(); renderRulesNote(); broadcastState();

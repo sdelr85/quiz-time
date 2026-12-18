@@ -374,7 +374,8 @@
         <li><strong>Laagste score wint:</strong> juist is 0 tot 100 punten (bekend = hoog),
             fout of leeg is 100. Juist maar buiten de lijst? Dan zoeken we het
             online op en telt de bekendheid. Lukt dat niet, dan beslist de jury:
-            0 of 100. <strong>Pointless</strong> is 0.</li>
+            0 of 100. <strong>Pointless</strong> is 0. Spelfout gemaakt? Dan zoeken
+            we het juiste woord erbij en rekenen daarmee.</li>
         <li><strong>Afvallen:</strong> wie over beide vragen de meeste punten heeft, valt af.
             Gelijk bovenaan? Dan volgt een extra vraag.</li>
         <li><strong>Finale:</strong> de laatste 2 spelen een finaleronde. De winnaar kiest
@@ -419,7 +420,8 @@
         </div>
       </div>
       <p class="hint" style="margin:20px 0 0"><strong style="color:var(--ink)">Namen</strong> —
-         virtueel kan zwak, gemiddeld of sterk zijn.</p>
+         virtueel kan zwak, gemiddeld of sterk zijn; hun naam wordt automatisch
+         ingevuld, aanpassen mag.</p>
       <ol class="names" id="namesList"></ol>
       <div class="btnrow" style="margin-top:16px">
         <button type="button" class="btn" id="shuffleBtn">Loot volgorde</button>
@@ -512,18 +514,82 @@ function normAnswer(s){
     .replace(/['’`]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()
     .replace(/^(de|het|een|the|a|an) /,"");
 }
+/* Damerau-Levenshtein: ook omgewisselde letters (wandelign) tellen
+   als één tikfout. */
 function editDistance(a,b){
-  var m=a.length,n=b.length;
-  if(Math.abs(m-n)>1)return 2;
-  var prev=[],cur=[],i,j;
-  for(j=0;j<=n;j++)prev[j]=j;
-  for(i=1;i<=m;i++){
-    cur[0]=i;
-    for(j=1;j<=n;j++)
-      cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
-    var t=prev;prev=cur;cur=t;
+  var m=a.length,n=b.length,i,j;
+  var d=[];
+  for(i=0;i<=m;i++){d[i]=[i];}
+  for(j=1;j<=n;j++)d[0][j]=j;
+  for(i=1;i<=m;i++)for(j=1;j<=n;j++){
+    var cost=a[i-1]===b[j-1]?0:1;
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+cost);
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])
+      d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
   }
-  return prev[n];
+  return d[m][n];
+}
+/* Spelfouten herkennen: vouw Nederlandse klank- en spellingvarianten
+   op elkaar (ij/ei, au/ou, sj/ch, f/v, s/z, dubbele letters, dt/t,
+   cadeau/kado, politie/poliesie), zodat een fout gespeld antwoord
+   toch bij het juiste woord uitkomt. */
+function spellingKey(s){
+  var w=normAnswer(s).replace(/ /g,"");
+  w=w.replace(/eau/g,"o").replace(/sch/g,"sg")
+     .replace(/x/g,"ks").replace(/sj/g,"1").replace(/ch/g,"1")
+     .replace(/ph/g,"f").replace(/qu/g,"kw")
+     .replace(/c(?=[eiy])/g,"s").replace(/c/g,"k")
+     .replace(/tie$/,"sie")
+     .replace(/ij/g,"i").replace(/ei/g,"i").replace(/ey/g,"i")
+     .replace(/ie/g,"i").replace(/y/g,"i")
+     .replace(/au/g,"ou")
+     .replace(/th/g,"t").replace(/sh/g,"s")
+     .replace(/v/g,"f").replace(/z/g,"s")
+     .replace(/dt$/,"t").replace(/d$/,"t")
+     .replace(/(.)\1+/g,"$1");
+  return w;
+}
+function spellingDistance(a,b){
+  var na=normAnswer(a),nb=normAnswer(b);
+  var ta=na.split(" ").filter(Boolean),tb=nb.split(" ").filter(Boolean);
+  if(ta.length>1&&ta.length===tb.length){
+    var sum=0,sumKey=0;
+    for(var i=0;i<ta.length;i++){
+      sum+=editDistance(ta[i],tb[i]);
+      sumKey+=editDistance(spellingKey(ta[i]),spellingKey(tb[i]));
+    }
+    return Math.min(sum,sumKey);
+  }
+  return Math.min(
+    editDistance(na.replace(/ /g,""),nb.replace(/ /g,"")),
+    editDistance(spellingKey(a),spellingKey(b)));
+}
+function allowedTypos(len){
+  if(len<4)return 0;
+  if(len<=6)return 1;
+  if(len<=10)return 2;
+  return 3;
+}
+/* Is `a` plausibel een foute spelling van `b`? Niet als het ene woord
+   gewoon een verlenging van het andere is (Niger/Nigeria). */
+function isSpellingVariant(a,b){
+  var na=normAnswer(a).replace(/ /g,""),nb=normAnswer(b).replace(/ /g,"");
+  if(!na||!nb||na===nb)return false;
+  var len=Math.max(na.length,nb.length);
+  if(len<4)return false;
+  if(spellingKey(a)===spellingKey(b))return true;
+  /* Kort woord dat alleen in de laatste letter verschilt is eerder
+     een ander woord (Iran/Irak) dan een spelfout. */
+  if(len<=4&&na.length===nb.length&&
+     na.slice(0,-1)===nb.slice(0,-1))return false;
+  if((na.indexOf(nb)===0||nb.indexOf(na)===0)&&
+     Math.abs(na.length-nb.length)>=2&&spellingDistance(a,b)>1)
+    return false;
+  return spellingDistance(a,b)<=allowedTypos(len);
+}
+function correctionLabel(typed,correct){
+  if(!correct||normAnswer(typed)===normAnswer(correct))return "";
+  return isSpellingVariant(typed,correct)?correct:"";
 }
 
 var MIN_PLAYERS=2,MAX_PLAYERS=12,MAX_WITH_VIRTUAL=6,MIN_REAL=1;
@@ -548,13 +614,48 @@ var config={players:6,names:[],types:[],skills:[],ageMin:12,ageMax:45};
 for(var ci=0;ci<MAX_PLAYERS;ci++){
   config.names.push("");config.types.push("echt");config.skills.push("gemiddeld");
 }
+function isVirtualIndex(i){return config.types[i]==="virtueel";}
+/* Elke virtuele speler krijgt automatisch een naam, net zoals het thema
+   in de andere spellen automatisch wordt ingevuld. De naam komt meteen
+   zichtbaar in het naamveld te staan en kan altijd overschreven worden;
+   een zelf ingevulde naam blijft staan. */
+var BOT_NAMES=["Robo","Bibi","Kiki","Zeno","Pip","Nova"];
+function suggestedBotName(idx){
+  var used={};
+  for(var i=0;i<config.players;i++){
+    if(i===idx)continue;
+    var n=(config.names[i]||"").trim();
+    if(n)used[n.toLowerCase()]=1;
+  }
+  for(var j=0;j<BOT_NAMES.length;j++)
+    if(!used[BOT_NAMES[j].toLowerCase()])return BOT_NAMES[j];
+  var base=BOT_NAMES[idx%BOT_NAMES.length],suffix=2;
+  while(used[(base+" "+suffix).toLowerCase()])suffix++;
+  return base+" "+suffix;
+}
+function fillVirtualName(idx){
+  if(isVirtualIndex(idx)&&!(config.names[idx]||"").trim())
+    config.names[idx]=suggestedBotName(idx);
+}
 function playerNames(){
-  var out=[];
-  for(var i=0;i<config.players;i++)
-    out.push((config.names[i]||"").trim()||("Speler "+(i+1)));
+  var out=[],used={};
+  for(var i=0;i<config.players;i++){
+    var n=(config.names[i]||"").trim();
+    if(n)used[n.toLowerCase()]=1;
+  }
+  for(var i=0;i<config.players;i++){
+    var name=(config.names[i]||"").trim();
+    if(!name&&isVirtualIndex(i)){
+      /* Naamveld leeggemaakt: toch automatisch een vrije naam. */
+      name=suggestedBotName(i);
+      var base=name,suffix=2;
+      while(used[name.toLowerCase()])name=base+" "+(suffix++);
+      used[name.toLowerCase()]=1;
+    }
+    out.push(name||("Speler "+(i+1)));
+  }
   return out;
 }
-function isVirtualIndex(i){return config.types[i]==="virtueel";}
 function realCount(){
   var n=0;for(var i=0;i<config.players;i++)if(!isVirtualIndex(i))n++;return n;
 }
@@ -574,12 +675,18 @@ function configProblems(){
 }
 function renderNames(){
   var list=$("namesList");if(!list)return;
+  /* Virtuele spelers zonder naam krijgen er automatisch een, ook via
+     "Vul aan tot 6 virtueel" en "Alleen: ik tegen 3 virtueel". */
+  for(var vi=0;vi<config.players;vi++)fillVirtualName(vi);
   var html="";
   for(var i=0;i<config.players;i++){
     var virtual=isVirtualIndex(i);
     html+='<li><span class="pos">'+(i+1)+'</span>'+
       '<input type="text" data-name="'+i+'" value="'+esc(config.names[i])+'" '+
-        'placeholder="Naam speler '+(i+1)+'" aria-label="Naam speler '+(i+1)+'" maxlength="24" />'+
+        'placeholder="'+(virtual?"Naam virtuele speler"
+          :"Naam speler "+(i+1))+'" '+
+        'aria-label="'+(virtual?"Naam virtuele speler ":"Naam speler ")+(i+1)+
+        '" maxlength="24" />'+
       '<select data-type="'+i+'" aria-label="Soort speler '+(i+1)+'">'+
         '<option value="echt"'+(!virtual?" selected":"")+'>Echte speler</option>'+
         '<option value="virtueel"'+(virtual?" selected":"")+'>Virtuele speler</option>'+
@@ -602,8 +709,15 @@ function renderNames(){
   });
   list.querySelectorAll("[data-type]").forEach(function(el){
     el.addEventListener("change",function(){
-      config.types[+el.getAttribute("data-type")]=el.value;
+      var idx=+el.getAttribute("data-type");
+      config.types[idx]=el.value;
+      /* renderNames vult de naam automatisch in; selecteer hem zodat
+         een eigen naam er meteen overheen getypt kan worden. */
       renderNames();onRosterChanged();
+      if(el.value==="virtueel"){
+        var input=list.querySelector('[data-name="'+idx+'"]');
+        if(input){input.focus();input.select();}
+      }
     });
   });
   list.querySelectorAll("[data-skill]").forEach(function(el){
@@ -680,7 +794,8 @@ function buildPrompt(){
     "score 0 hebben, en alleen als het echt juist maar bijna onbekend is. Zet niet alle "+
     "scores rond dezelfde waarde. Elk antwoord in de lijst moet echt juist zijn; controleer dat.\n"+
     "- \"alternatieven\" bij een antwoord (optioneel): andere formuleringen die ook juist zijn, "+
-    "bijvoorbeeld zonder lidwoord of een synoniem.\n"+
+    "bijvoorbeeld zonder lidwoord of een synoniem. Schrijf antwoorden in de juiste spelling; "+
+    "spelfouten van spelers herkent de app zelf, dus geen fout gespelde alternatieven.\n"+
     "- \"verkeerd\": precies drie plausibele maar echt foute antwoorden, zoals een speler die het "+
     "niet zeker weet zou kunnen zeggen. Controleer dat ze echt fout zijn: antwoorden buiten "+
     "de lijst worden online opgezocht. Die worden gebruikt voor virtuele spelers.\n\n"+
@@ -1435,22 +1550,48 @@ function maybeFinishInput(){
   var all=G.participants.every(function(n){return G.answers[n]&&G.answers[n].locked;});
   if(all)finishInput();
 }
+/* Antwoord tegen de lijst houden. Exact eerst; daarna spelfouten:
+   zoek het juiste woord dat erbij hoort, maar alleen als dat
+   ondubbelzinnig is (geen tweede antwoord even dichtbij), anders
+   beslist online opzoeken of de jury. */
 function matchAnswer(q,text){
   var n=normAnswer(text);
   if(!n)return null;
   var i,j;
   for(i=0;i<q.antwoorden.length;i++){
     var a=q.antwoorden[i];
-    if(normAnswer(a.antwoord)===n)return a;
+    if(normAnswer(a.antwoord)===n)
+      return {answer:a,corrected:""};
     for(j=0;j<a.alternatieven.length;j++)
-      if(normAnswer(a.alternatieven[j])===n)return a;
+      if(normAnswer(a.alternatieven[j])===n)
+        return {answer:a,corrected:correctionLabel(text,a.antwoord)};
   }
-  /* Kleine tikfouten vergeven bij langere antwoorden. */
-  if(n.length>=6){
-    for(i=0;i<q.antwoorden.length;i++){
-      var b=q.antwoorden[i];
-      if(editDistance(normAnswer(b.antwoord),n)<=1)return b;
-    }
+  var scored=[];
+  q.antwoorden.forEach(function(ans){
+    var forms=[ans.antwoord].concat(ans.alternatieven||[]);
+    var best=null;
+    forms.forEach(function(form){
+      var candidates=[form];
+      /* Alleen de achternaam noemen mag ook, ook fout gespeld. */
+      var tokens=normAnswer(form).split(" ").filter(Boolean);
+      if(n.indexOf(" ")<0&&n.length>=5&&tokens.length>1)
+        candidates.push(tokens[tokens.length-1]);
+      candidates.forEach(function(cand){
+        if(normAnswer(cand)!==n&&!isSpellingVariant(text,cand))return;
+        var dist=spellingDistance(text,cand);
+        if(best===null||dist<best)best=dist;
+      });
+    });
+    if(best!==null)scored.push({answer:ans,distance:best});
+  });
+  scored.sort(function(x,y){return x.distance-y.distance;});
+  if(scored.length&&
+     (scored.length===1||scored[1].distance>scored[0].distance)){
+    var full=scored[0].answer.antwoord;
+    var tokens=normAnswer(full).split(" ").filter(Boolean);
+    return {answer:scored[0].answer,
+      corrected:scored[0].distance===0&&tokens[tokens.length-1]===n
+        ?"":full};
   }
   return null;
 }
@@ -1460,9 +1601,12 @@ function matchAnswer(q,text){
    het duidelijk bij de categorie, dan volgt de score uit de
    bekendheid: het aantal paginabezoeken in 30 dagen, vergeleken
    met de antwoorden uit de lijst zelf. Lukt dat niet duidelijk,
-   dan beslist de jury: 0 of 100 punten, geen 5 meer. */
+   dan beslist de jury: 0 of 100 punten, geen 5 meer.
+   Spelfouten tellen mee: eerst het juiste woord zoeken dat erbij
+   hoort (spellingvarianten, zoekresultaten en de "bedoelde je"-
+   suggestie van Wikipedia/Wiktionary), daarna pas beoordelen. */
 var onlineCache={};
-function fetchJsonTimeout(url,ms){
+function fetchJsonTimeout(url,ms,retried){
   return new Promise(function(resolve){
     var done=false;
     var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
@@ -1472,7 +1616,17 @@ function fetchJsonTimeout(url,ms){
       resolve(null);
     },ms||4200);
     fetch(url,ctrl?{signal:ctrl.signal}:undefined)
-      .then(function(r){return r.ok?r.json():null;})
+      .then(function(r){
+        if(r.status===429&&!retried){
+          if(done)return null;
+          done=true;clearTimeout(timer);
+          setTimeout(function(){
+            fetchJsonTimeout(url,ms,true).then(resolve);
+          },900);
+          return null;
+        }
+        return r.ok?r.json():null;
+      })
       .then(function(d){if(done)return;done=true;clearTimeout(timer);resolve(d);})
       .catch(function(){if(done)return;done=true;clearTimeout(timer);resolve(null);});
   });
@@ -1523,8 +1677,11 @@ function titleCloseness(answer,candTitle){
   if(!a||!b)return 0;
   if(a===b||a===full)return 3;
   if((" "+b+" ").indexOf(" "+a+" ")>=0||(" "+a+" ").indexOf(" "+b+" ")>=0)return 2;
-  if(a.length>=5&&Math.abs(a.length-b.length)<=1&&editDistance(a,b)<=1)return 2;
-  if(a.length>=9&&Math.abs(a.length-b.length)<=2&&editDistance(a,b)<=2)return 1;
+  /* Fout gespeld, maar herkenbaar hetzelfde woord. */
+  if(isSpellingVariant(answer,baseTitle(candTitle)))return 2;
+  if(a.replace(/ /g,"").length>=8&&
+     spellingDistance(answer,baseTitle(candTitle))<=
+       allowedTypos(a.replace(/ /g,"").length)+1)return 1;
   return 0;
 }
 /* Woorden vergelijken met een lichte stam: gemeenten/gemeente,
@@ -1549,7 +1706,8 @@ var ONLINE_STOP={noem:1,een:1,de:1,het:1,van:1,die:1,dat:1,met:1,in:1,op:1,
   leven:1,wild:1,alle:1,elke:1,ander:1,andere:1,meer:1,meest:1,veel:1,
   groot:1,grote:1,klein:1,kleine:1,oud:1,oude:1,nieuw:1,nieuwe:1,kan:1,
   kunnen:1,wordt:1,zou:1,dan:1,daar:1,hier:1,per:1,ten:1,ter:1,door:1,
-  over:1,onder:1,tussen:1,zonder:1,tegen:1,achter:1,naast:1,rond:1};
+  over:1,onder:1,tussen:1,zonder:1,tegen:1,achter:1,naast:1,rond:1,
+  iets:1,kunt:1,wilt:1,moet:1,mag:1,graag:1};
 var ONLINE_SYN={
   land:["country","staat","republiek","koninkrijk"],
   stad:["city","gemeente","plaats","hoofdstad"],
@@ -1586,6 +1744,8 @@ var ONLINE_SYN={
   biermerk:["bier","brouwerij","brewery","merk"],bier:["beer","biermerk"],
   auto:["car","automerk","automodel"],automerk:["auto","fabrikant"],
   kleur:["color","colour"],element:["chemical element"],
+  eten:["voedingsmiddel","voedsel","gerecht","snack","eetbaar","lekkernij","consumeerbaar","keuken"],
+  drinken:["drank","drankje","beverage"],
   planeet:["planet"],ster:["star"],
   winnaar:["winner","won","winnares"],won:["winnaar","winner","wint"],
   muziek:["music","muzikaal"],
@@ -1842,47 +2002,258 @@ function scoreFromViews(cand,calib){
     score=(Math.log10(eff+1)-1.7)*28;
   return clamp(Math.round(score),0,98);
 }
-function juryResult(note){return {status:"jury",score:null,title:"",note:note};}
-function confidentResult(q,cand,fit,calib){
+function juryResult(note,corrected){
+  return {status:"jury",score:null,title:"",note:note,corrected:corrected||""};
+}
+/* Staat dit (juiste) woord op de lijst met foute antwoorden, ook als
+   het fout gespeld werd ingevoerd? */
+function wrongListMatch(q,text){
+  var hit="";
+  (q.verkeerd||[]).forEach(function(v){
+    if(normAnswer(v)===normAnswer(text)||isSpellingVariant(text,v))hit=v;
+  });
+  return hit;
+}
+/* "Bedoelde je …?" en zoekresultaten van Wikipedia/Wiktionary:
+   de zoekmachine stelt zelf de juiste spelling voor bij een
+   spelfout. Alleen overnemen als het herkenbaar hetzelfde woord is. */
+function wikiSearchHints(host,text){
+  return fetchJsonTimeout(wikiUrl(host,{action:"query",format:"json",
+    origin:"*",list:"search",srsearch:text,srlimit:"6",
+    srinfo:"suggestion",srprop:"title"}),4200).then(function(data){
+    var info=data&&data.query&&data.query.searchinfo;
+    var sug=info&&(info.suggestion||
+      String(info.suggestionsnippet||"").replace(/<[^>]+>/g,""));
+    var titles=((data&&data.query&&data.query.search)||[])
+      .map(function(r){return baseTitle(r.title);});
+    return {suggestion:String(sug||"").trim(),titles:titles};
+  }).catch(function(){return {suggestion:"",titles:[]};});
+}
+function plausibleCorrection(text,cand){
+  if(!cand||normAnswer(cand)===normAnswer(text))return false;
+  var len=Math.max(normAnswer(cand).replace(/ /g,"").length,
+                   normAnswer(text).replace(/ /g,"").length);
+  return isSpellingVariant(text,cand)||
+    spellingDistance(text,cand)<=allowedTypos(len);
+}
+function wikiSuggestion(host,text){
+  return wikiSearchHints(host,text).then(function(hints){
+    return plausibleCorrection(text,hints.suggestion)?hints.suggestion:"";
+  });
+}
+/* Kandidaten voor het juiste woord bij een spelfout: suggesties en
+   zoekresultaten van Wiktionary/Wikipedia én afleidingen uit de
+   vraag zelf (begint met een B: delgie -> belgie; eindigt op -ing:
+   wandelign -> wandeling; rijmt op huis: kuus -> kuis). Elke
+   kandidaat wordt daarna online geverifieerd voor hij telt. */
+function generatedCorrections(q,text){
+  var vraag=String(q.vraag||""),a=normAnswer(text),out=[],m;
+  m=vraag.match(/begint met\s+["'‘“]([^"'’”]{1,6})["'’”]/i)||
+    vraag.match(/begint met (?:een |de |het )?(?:letter )?([A-Za-z])(?=[\s.,;:!?)]|$)/i);
+  if(m){
+    var start=normAnswer(m[1]).replace(/ /g,"");
+    if(start&&a.indexOf(start)!==0){
+      out.push(start+a.slice(start.length));
+      out.push(start+a);
+    }
+  }
+  m=vraag.match(/eindigt op\s+-?["'‘“]([^"'’”]{1,6})["'’”]/i)||
+    vraag.match(/eindigt op\s+-([A-Za-zÀ-ÿ]{1,6})(?=[\s.,;:!?)]|$)/i)||
+    vraag.match(/eindigt op (?:een |de |het )?(?:letter )?([A-Za-z])(?=[\s.,;:!?)]|$)/i);
+  if(m){
+    var end=normAnswer(m[1]).replace(/ /g,"");
+    if(end&&a.slice(-end.length)!==end&&a.length>end.length)
+      out.push(a.slice(0,a.length-end.length)+end);
+  }
+  m=vraag.match(/rijmt op\s+["'‘“]([^"'’”]+)["'’”]/i);
+  if(m){
+    var target=normAnswer(m[1]).replace(/ /g,""),vowelAt=-1,i;
+    for(i=target.length-1;i>=0;i--){
+      if("aeiouy".indexOf(target[i])>=0){
+        vowelAt=i;
+        while(vowelAt>0&&"aeiouy".indexOf(target[vowelAt-1])>=0)vowelAt--;
+        break;
+      }
+    }
+    var rhyme=vowelAt>=0?target.slice(vowelAt):target;
+    var prefix=a.replace(/ /g,"").match(/^[^aeiouy]*/)[0];
+    if(prefix&&rhyme)out.push(prefix+rhyme);
+  }
+  return out.filter(function(c){return c&&normAnswer(c)!==a;});
+}
+function spellingVariants(text){
+  var a=normAnswer(text),out=[],seen={};
+  function add(c){
+    if(!c||c===a||seen[c]||out.length>=14)return;
+    seen[c]=1;out.push(c);
+  }
+  [["sj","ch"],["ch","sj"],["ch","g"],["ij","ei"],["ei","ij"],
+   ["au","ou"],["ou","au"],["ph","f"],["f","v"],["v","f"],
+   ["z","s"],["c","k"],["y","ij"],["eau","o"]].forEach(function(pair){
+    if(a.indexOf(pair[0])>=0){
+      add(a.split(pair[0]).join(pair[1]));
+      add(a.replace(pair[0],pair[1]));
+    }
+  });
+  for(var i=1;i<a.length;i++)
+    if(a[i]===a[i-1])add(a.slice(0,i)+a.slice(i+1));
+  if(/dt$/.test(a))add(a.slice(0,-2)+"t");
+  else if(/d$/.test(a))add(a.slice(0,-1)+"t");
+  else if(/t$/.test(a))add(a.slice(0,-1)+"d");
+  return out;
+}
+function correctionCandidates(q,text){
+  return Promise.all([
+    wikiSearchHints("nl.wiktionary.org",text),
+    wikiSearchHints("nl.wikipedia.org",text),
+    wikiSearchHints("en.wikipedia.org",text)
+  ]).then(function(all){
+    var seen={},out=[];
+    all.forEach(function(hints){
+      [hints.suggestion].concat(hints.titles).forEach(function(c){
+        if(!plausibleCorrection(text,c))return;
+        var key=normAnswer(c);
+        if(seen[key])return;
+        seen[key]=1;out.push(c);
+      });
+    });
+    generatedCorrections(q,text).concat(spellingVariants(text))
+    .forEach(function(c){
+      var key=normAnswer(c);
+      if(seen[key]||key===normAnswer(text))return;
+      seen[key]=1;out.push(c);
+    });
+    out=out.slice(0,12);
+    if(!out.length)return out;
+    /* Bestaat de kandidaat echt als pagina of woord? Dan gaat hij
+       voor op een even waarschijnlijke maar verzonnen variant. */
+    return Promise.all(["nl.wikipedia.org","nl.wiktionary.org"].map(
+      function(host){
+        return fetchJsonTimeout(wikiUrl(host,{action:"query",format:"json",
+          origin:"*",prop:"info",redirects:"1",
+          titles:out.join("|")}),4200);
+      })).then(function(results){
+      var exists={};
+      results.forEach(function(data){
+        if(!data||!data.query)return;
+        var alias={};
+        (data.query.normalized||[]).concat(data.query.redirects||[])
+          .forEach(function(r){alias[normAnswer(r.from)]=normAnswer(r.to);});
+        var pages={};
+        Object.keys(data.query.pages||{}).forEach(function(k){
+          var pg=data.query.pages[k];
+          if(pg&&pg.missing===undefined&&pg.title)
+            pages[normAnswer(pg.title)]=1;
+        });
+        out.forEach(function(c){
+          var key=normAnswer(c),guard=0;
+          while(alias[key]&&guard++<4)key=alias[key];
+          if(pages[key])exists[normAnswer(c)]=1;
+        });
+      });
+      out.sort(function(x,y){
+        var px=mechanicalCheck(q,x).fail?1:0,
+            py=mechanicalCheck(q,y).fail?1:0;
+        var ex=exists[normAnswer(x)]?0:1,
+            ey=exists[normAnswer(y)]?0:1;
+        return px-py||ex-ey||
+          spellingDistance(text,x)-spellingDistance(text,y);
+      });
+      return out;
+    });
+  });
+}
+function confidentResult(q,cand,fit,calib,typedText){
   var listHit=null;
   q.antwoorden.forEach(function(a){
     if(normAnswer(a.antwoord)===normAnswer(baseTitle(cand.title))||
        normAnswer(a.antwoord)===normAnswer(cand.title))listHit=a;
   });
   var score=listHit?listHit.score:scoreFromViews(cand,calib);
+  var correct=listHit?listHit.antwoord:baseTitle(cand.title);
   return {status:"online",score:score,title:cand.title,
+    corrected:typedText?correctionLabel(typedText,correct):"",
     note:"Online: "+cand.host+" · “"+cand.title+"”"+
       (fit&&fit.matched.length?" · past bij "+fit.matched.slice(0,4).join(", "):"")};
 }
-function tryWikiLang(q,text,keywords,lang,calibPromise){
+function tryWikiLang(q,text,keywords,lang,calibPromise,typedText,allowSuggestion){
   var host=lang+".wikipedia.org";
+  typedText=typedText||text;
   return wikiFetch(host,{titles:text}).then(function(data){
     var exact=candidatesFromData(data,lang,host)
       .filter(function(c){return titleCloseness(text,c.title)>=2;})[0]||null;
     if(exact&&!exact.disambig){
+      if(wrongListMatch(q,baseTitle(exact.title)))
+        return {result:juryResult("Bedoeld: “"+baseTitle(exact.title)+
+          "” — staat op de lijst met foute antwoorden, jury beslist.",
+          correctionLabel(typedText,baseTitle(exact.title))),best:exact};
       var fit=evaluateFit(q,exact,keywords);
       if(fit.ok)
         return calibPromise.then(function(calib){
-          return {result:confidentResult(q,exact,fit,calib),best:exact};
+          return {result:confidentResult(q,exact,fit,calib,typedText),best:exact};
         });
-      return searchWiki(q,text,keywords,lang,calibPromise,exact);
+      return searchWiki(q,text,keywords,lang,calibPromise,exact,typedText);
     }
-    return searchWiki(q,text,keywords,lang,calibPromise,null);
+    return searchWiki(q,text,keywords,lang,calibPromise,null,typedText);
+  }).then(function(res){
+    if(res.result||allowSuggestion===false)return res;
+    /* Niets gevonden: misschien is het fout gespeld. Vraag de
+       zoekmachine zelf om de juiste spelling en probeer opnieuw. */
+    return wikiSuggestion(host,text).then(function(sug){
+      if(!sug)return res;
+      return wikiFetch(host,{titles:sug}).then(function(data){
+        var cand=candidatesFromData(data,lang,host).filter(function(c){
+          return !c.disambig&&titleCloseness(sug,c.title)>=2&&
+            (normAnswer(baseTitle(c.title))===normAnswer(sug)||
+             titleCloseness(typedText,c.title)>=2);
+        })[0]||null;
+        if(cand&&!wrongListMatch(q,baseTitle(cand.title))){
+          var fit=evaluateFit(q,cand,keywords);
+          if(fit.ok)
+            return calibPromise.then(function(calib){
+              return {result:confidentResult(q,cand,fit,calib,typedText),
+                best:cand};
+            });
+        }
+        return searchWiki(q,sug,keywords,lang,calibPromise,
+          cand||res.best,typedText);
+      });
+    });
   });
 }
-function searchWiki(q,text,keywords,lang,calibPromise,bestSoFar){
+function searchWiki(q,text,keywords,lang,calibPromise,bestSoFar,typedText){
   var host=lang+".wikipedia.org";
+  typedText=typedText||text;
   function evaluate(data,best){
-    var cands=candidatesFromData(data,lang,host).filter(function(c){
-      return !c.disambig&&titleCloseness(text,c.title)>=2;
+    var seen={},cands=[];
+    candidatesFromData(data,lang,host).forEach(function(c){
+      var key=normAnswer(baseTitle(c.title));
+      if(c.disambig||seen[key]||titleCloseness(text,c.title)<2)return;
+      seen[key]=1;cands.push(c);
     });
-    var bestRank=-1,chosen=null,chosenRank=-1;
+    var bestRank=-1,options=[];
     cands.forEach(function(c){
       var fit=evaluateFit(q,c,keywords);
-      var rank=titleCloseness(text,c.title)*10+fit.matched.length-c.index*0.1;
-      if(rank>bestRank){bestRank=rank;best=c;}
-      if(fit.ok&&rank>chosenRank){chosenRank=rank;chosen={cand:c,fit:fit};}
+      var close=titleCloseness(text,c.title);
+      var dist=spellingDistance(text,baseTitle(c.title));
+      var rank=close*10-dist*2+fit.matched.length-c.index*0.1;
+      if(rank>bestRank&&(titleCloseness(typedText,c.title)>=2||
+         normAnswer(baseTitle(c.title))===normAnswer(text))){
+        bestRank=rank;best=c;
+      }
+      if(fit.ok&&!wrongListMatch(q,baseTitle(c.title))&&
+         (titleCloseness(typedText,c.title)>=2||
+          normAnswer(baseTitle(c.title))===normAnswer(text)))
+        options.push({cand:c,fit:fit,rank:rank,close:close,dist:dist});
     });
+    options.sort(function(x,y){return y.rank-x.rank;});
+    var chosen=options[0]||null;
+    /* Twee even waarschijnlijke juiste woorden: niet gokken, jury. */
+    if(chosen&&options[1]&&options[1].close===chosen.close&&
+       options[1].dist===chosen.dist&&
+       normAnswer(baseTitle(options[1].cand.title))!==
+         normAnswer(baseTitle(chosen.cand.title)))
+      chosen=null;
     return {best:best,chosen:chosen};
   }
   return wikiFetch(host,{generator:"search",gsrsearch:text,
@@ -1890,8 +2261,8 @@ function searchWiki(q,text,keywords,lang,calibPromise,bestSoFar){
     var first=evaluate(data,bestSoFar);
     if(first.chosen)
       return calibPromise.then(function(calib){
-        return {result:confidentResult(q,first.chosen.cand,first.chosen.fit,calib),
-          best:first.chosen.cand};
+        return {result:confidentResult(q,first.chosen.cand,first.chosen.fit,
+          calib,typedText),best:first.chosen.cand};
       });
     var extra=keywords.slice(0,3).map(function(kw){return kw.word;}).join(" ");
     if(!extra)return {result:null,best:first.best};
@@ -1900,60 +2271,154 @@ function searchWiki(q,text,keywords,lang,calibPromise,bestSoFar){
       var second=evaluate(data2,first.best);
       if(!second.chosen)return {result:null,best:second.best};
       return calibPromise.then(function(calib){
-        return {result:confidentResult(q,second.chosen.cand,second.chosen.fit,calib),
-          best:second.chosen.cand};
+        return {result:confidentResult(q,second.chosen.cand,second.chosen.fit,
+          calib,typedText),best:second.chosen.cand};
       });
     });
   });
 }
-function lookupWord(q,text,calibPromise){
+function lookupWord(q,text,calibPromise,typedText){
   var host="nl.wiktionary.org";
+  typedText=typedText||text;
+  function accept(cand){
+    if(wrongListMatch(q,baseTitle(cand.title)))
+      return Promise.resolve(juryResult("Bedoeld: “"+baseTitle(cand.title)+
+        "” — staat op de lijst met foute antwoorden, jury beslist.",
+        correctionLabel(typedText,baseTitle(cand.title))));
+    return calibPromise.then(function(calib){
+      return confidentResult(q,cand,{matched:["woord"]},calib,typedText);
+    });
+  }
   return wikiFetch(host,{titles:text.toLowerCase()}).then(function(data){
     var exact=candidatesFromData(data,"nl",host)
       .filter(function(c){return titleCloseness(text,c.title)>=2;})[0]||null;
-    if(exact&&!exact.disambig)
-      return calibPromise.then(function(calib){
-        return confidentResult(q,exact,{matched:["woord"]},calib);
-      });
+    if(exact&&!exact.disambig)return accept(exact);
     return wikiFetch(host,{generator:"search",gsrsearch:text.toLowerCase(),
       gsrlimit:"5",gsrnamespace:"0"}).then(function(data2){
-      var found=candidatesFromData(data2,"nl",host).filter(function(c){
-        return !c.disambig&&titleCloseness(text,c.title)>=3;
-      })[0]||null;
-      if(!found)
-        return juryResult("Online niet als Nederlands woord gevonden — jury beslist.");
-      return calibPromise.then(function(calib){
-        return confidentResult(q,found,{matched:["woord"]},calib);
+      /* Ook een fout gespeld woord mag hier gevonden worden. */
+      var seen={},options=[];
+      candidatesFromData(data2,"nl",host).forEach(function(c){
+        var key=normAnswer(baseTitle(c.title));
+        if(c.disambig||seen[key]||titleCloseness(text,c.title)<2)return;
+        seen[key]=1;
+        options.push({cand:c,close:titleCloseness(text,c.title),
+          dist:spellingDistance(text,baseTitle(c.title))});
+      });
+      options.sort(function(x,y){
+        return y.close-x.close||x.dist-y.dist||x.cand.index-y.cand.index;
+      });
+      var found=options[0]&&
+        !(options[1]&&options[1].close===options[0].close&&
+          options[1].dist===options[0].dist)
+        ?options[0].cand:null;
+      if(found)return accept(found);
+      return wikiSuggestion(host,text.toLowerCase()).then(function(sug){
+        if(!sug)
+          return juryResult("Online niet als Nederlands woord gevonden — jury beslist.");
+        return wikiFetch(host,{titles:sug.toLowerCase()}).then(function(data3){
+          var cand=candidatesFromData(data3,"nl",host).filter(function(c){
+            return !c.disambig&&titleCloseness(sug,c.title)>=2&&
+              (normAnswer(baseTitle(c.title))===normAnswer(sug)||
+               titleCloseness(typedText,c.title)>=2);
+          })[0]||null;
+          if(!cand)
+            return juryResult("Online niet als Nederlands woord gevonden — jury beslist.");
+          return accept(cand);
+        });
       });
     });
   });
 }
 function lookupOnline(q,text){
+  return lookupOnlineInner(q,text,text,false);
+}
+function lookupOnlineInner(q,text,typedText,correctedAlready){
   var aNorm=normAnswer(text);
   if(aNorm.length<2||/^\d+$/.test(aNorm))
     return Promise.resolve(juryResult("Te kort of alleen een getal — jury beslist."));
-  var isWrongListed=(q.verkeerd||[]).some(function(v){
-    return normAnswer(v)===aNorm;
-  });
-  if(isWrongListed)
-    return Promise.resolve(juryResult("Staat op de lijst met foute antwoorden — jury beslist."));
+  var wrongHit=wrongListMatch(q,text);
+  if(wrongHit){
+    /* Alleen naar de jury als het niet even goed een juist
+       lijstantwoord kan zijn met een spelfout. */
+    var alsoRight=q.antwoorden.some(function(a){
+      return isSpellingVariant(text,a.antwoord)||
+        (a.alternatieven||[]).some(function(alt){
+          return isSpellingVariant(text,alt);
+        });
+    });
+    if(normAnswer(wrongHit)===aNorm||!alsoRight)
+      return Promise.resolve(juryResult(
+        "Staat op de lijst met foute antwoorden — jury beslist.",
+        correctionLabel(typedText,wrongHit)));
+  }
   var mech=mechanicalCheck(q,text);
+  if(mech.fail&&!correctedAlready){
+    /* Misschien faalt alleen de spelling (begint met, eindigt op,
+       rijmt op): zoek het juiste woord dat erbij hoort, verifieer
+       het online en toets dat. Lukt dat niet, dan blijft het fout. */
+    return correctionCandidates(q,text).then(function(cands){
+      var passing=cands.filter(function(c){
+        return !mechanicalCheck(q,c).fail;
+      }).slice(0,3);
+      function attempt(i){
+        if(i>=passing.length)
+          return {status:"wrong",score:100,title:"",note:mech.note,corrected:""};
+        return lookupOnlineInner(q,passing[i],typedText,true)
+          .then(function(res){
+            if(res.status==="online"||res.corrected)return res;
+            return attempt(i+1);
+          });
+      }
+      return attempt(0);
+    }).catch(function(){
+      return {status:"wrong",score:100,title:"",note:mech.note,corrected:""};
+    });
+  }
   if(mech.fail)
-    return Promise.resolve({status:"wrong",score:100,title:"",note:mech.note});
+    return Promise.resolve({status:"wrong",score:100,title:"",
+      note:mech.note,corrected:correctionLabel(typedText,text)});
   var keywords=questionKeywords(q,text);
   if(keywords.some(function(kw){return kw.word===aNorm;}))
     return Promise.resolve(juryResult("Te algemeen antwoord — jury beslist."));
-  if(mech.wordOnly&&keywords.length<=1)
-    return lookupWord(q,text,calibrationFor(q,"nl.wiktionary.org"));
+  if(mech.wordOnly&&(keywords.length<=1||correctedAlready))
+    return lookupWord(q,text,calibrationFor(q,"nl.wiktionary.org"),typedText);
   var calibPromise=calibrationFor(q,"nl.wikipedia.org");
-  return tryWikiLang(q,text,keywords,"nl",calibPromise).then(function(nl){
+  return tryWikiLang(q,text,keywords,"nl",calibPromise,typedText,
+    !correctedAlready).then(function(nl){
     if(nl.result)return nl.result;
-    return tryWikiLang(q,text,keywords,"en",calibPromise).then(function(en){
+    return tryWikiLang(q,text,keywords,"en",calibPromise,typedText,
+      !correctedAlready).then(function(en){
       if(en.result)return en.result;
+      if(mech.wordOnly)
+        return lookupWord(q,text,calibrationFor(q,"nl.wiktionary.org"),typedText);
+      if(!correctedAlready)
+        return correctionCandidates(q,text).then(function(cands){
+          var passing=cands.filter(function(c){
+            return !mechanicalCheck(q,c).fail;
+          }).slice(0,2);
+          function attempt(i){
+            if(i>=passing.length)return null;
+            return lookupOnlineInner(q,passing[i],typedText,true)
+              .then(function(res){
+                return res.status==="online"||res.corrected
+                  ?res:attempt(i+1);
+              });
+          }
+          return attempt(0);
+        }).then(function(res){
+          if(res)return res;
+          var best=en.best||nl.best;
+          if(best)
+            return juryResult("Online gevonden: “"+best.title+"” ("+best.host+
+              "), maar past niet duidelijk bij de categorie — jury beslist.",
+              correctionLabel(typedText,baseTitle(best.title)));
+          return juryResult("Online niets gevonden dat duidelijk past — jury beslist.");
+        });
       var best=en.best||nl.best;
       if(best)
         return juryResult("Online gevonden: “"+best.title+"” ("+best.host+
-          "), maar past niet duidelijk bij de categorie — jury beslist.");
+          "), maar past niet duidelijk bij de categorie — jury beslist.",
+          correctionLabel(typedText,baseTitle(best.title)));
       return juryResult("Online niets gevonden dat duidelijk past — jury beslist.");
     });
   }).catch(function(){
@@ -1968,6 +2433,7 @@ function startOnlineLookup(q,a){
     if(a.lookupCancelled||a.verdict!=="lookup")return;
     a.onlineNote=res.note||"";
     a.onlineTitle=res.title||"";
+    a.corrected=res.corrected||a.corrected||"";
     if(res.status==="online"){
       a.score=res.score;a.verdict="online";a.matched=res.title||a.text;
     }else if(res.status==="wrong"){
@@ -2009,7 +2475,8 @@ function finishInput(){
     if(!a.text){a.score=100;a.verdict="empty";}
     else{
       var m=matchAnswer(G.question,a.text);
-      if(m){a.score=m.score;a.verdict="list";a.matched=m.antwoord;}
+      if(m){a.score=m.answer.score;a.verdict="list";
+        a.matched=m.answer.antwoord;a.corrected=m.corrected||"";}
       else if(isVirtualPlayer(name)){a.score=100;a.verdict="wrong";}
       else{a.score=null;a.verdict="lookup";a.lookupCancelled=false;a.onlineNote="";}
     }
@@ -2097,23 +2564,23 @@ function countdownDone(){
   var p=playerByName(name);
   if(p){p.scoreRound+=a.score;p.scoreTotal+=a.score;}
   renderGame();broadcastState();
-  var text;
+  var text,said=a.corrected||a.text;
   if(a.verdict==="empty"){
     sndBad();
     text=name+": geen antwoord. 100 punten.";
   }else if(a.score===0){
     sndPointless();confettiBurst(false);
-    text=name+": "+a.text+". Pointless! Nul punten!";
+    text=name+": "+said+". Pointless! Nul punten!";
   }else if(a.score===100){
     sndBad();
-    text=name+": "+a.text+". "+(a.onlineNote?a.onlineNote+" ":"")+
+    text=name+": "+said+". "+(a.onlineNote?a.onlineNote+" ":"")+
       "Fout antwoord, 100 punten.";
   }else if(a.verdict==="online"){
     sndGood();
-    text=name+": "+a.text+". Online opgezocht: juist, "+a.score+" punten.";
+    text=name+": "+said+". Online opgezocht: juist, "+a.score+" punten.";
   }else{
     sndGood();
-    text=name+": "+a.text+". "+a.score+" punten.";
+    text=name+": "+said+". "+a.score+" punten.";
   }
   speakGame(text,"presenter",function(){
     schedule(500,function(){revealNext();});
@@ -2281,7 +2748,8 @@ function finishFinaleInput(){
     if(!a.text){a.score=100;a.verdict="empty";}
     else{
       var m=matchAnswer(G.finaleQuestion,a.text);
-      if(m){a.score=m.score;a.verdict="list";a.matched=m.antwoord;}
+      if(m){a.score=m.answer.score;a.verdict="list";
+        a.matched=m.answer.antwoord;a.corrected=m.corrected||"";}
       else if(isVirtualPlayer(G.duelWinner)){a.score=100;a.verdict="wrong";}
       else{a.score=null;a.verdict="lookup";a.lookupCancelled=false;a.onlineNote="";}
     }
@@ -2340,14 +2808,14 @@ function finaleCountdownDone(){
   r.stage="done";r.current=r.target;
   var a=G.finaleAnswers[r.idx];
   renderGame();broadcastState();
-  var text;
+  var text,said=a.corrected||a.text;
   if(a.verdict==="empty"){sndBad();text="Geen antwoord. 100 punten.";}
   else if(a.score===0){
     sndPointless();confettiBurst(true);
-    text=a.text+". Pointless! Nul punten!";
-  }else if(a.score===100){sndBad();text=a.text+". "+(a.onlineNote?a.onlineNote+" ":"")+"Fout antwoord, 100 punten.";}
-  else if(a.verdict==="online"){sndGood();text=a.text+". Online opgezocht: juist, "+a.score+" punten.";}
-  else{sndGood();text=a.text+". "+a.score+" punten.";}
+    text=said+". Pointless! Nul punten!";
+  }else if(a.score===100){sndBad();text=said+". "+(a.onlineNote?a.onlineNote+" ":"")+"Fout antwoord, 100 punten.";}
+  else if(a.verdict==="online"){sndGood();text=said+". Online opgezocht: juist, "+a.score+" punten.";}
+  else{sndGood();text=said+". "+a.score+" punten.";}
   speakGame(text,"presenter",function(){
     schedule(600,function(){finaleRevealNext();});
   });
@@ -2638,6 +3106,11 @@ function columnHTML(){
     '<div class="ticks"></div></div>'+
     '<div class="column-num'+(current===0?" zero":"")+'" id="colNum">'+current+"</div></div>";
 }
+function correctionHTML(a){
+  return a&&a.corrected
+    ? '<div class="online-note">Juiste spelling: “'+esc(a.corrected)+'”</div>'
+    : "";
+}
 function verdictHTML(a){
   if(!a)return "";
   var note=a.onlineNote
@@ -2706,19 +3179,19 @@ function stageMainHTML(){
         '<div class="reveal-info"><div class="who">'+esc(name)+" — antwoord buiten de lijst</div>"+
         '<div class="what">'+esc(a?a.text:"")+"</div>"+
         '<div class="verdict lookup-dots">Online opzoeken</div>'+
-        '<div class="online-note">We controleren via Wikipedia of het past bij de categorie.</div>'+
+        '<div class="online-note">We zoeken het juiste woord op en controleren of het past bij de categorie.</div>'+
         "</div></div>";
     }else if(r&&r.stage==="jury"){
       html2+='<div class="reveal-wrap">'+columnHTML()+
         '<div class="reveal-info"><div class="who">'+esc(name)+" — antwoord buiten de lijst</div>"+
-        '<div class="what">'+esc(a?a.text:"")+"</div>"+
+        '<div class="what">'+esc(a?a.text:"")+"</div>"+correctionHTML(a)+
         (a&&a.onlineNote?'<div class="online-note">'+esc(a.onlineNote)+"</div>":"")+
         '<div class="verdict">Jury'+(G.juryName?" ("+esc(G.juryName)+")":"")+": juist?</div>"+
         juryButtonsHTML()+"</div></div>";
     }else if(name){
       html2+='<div class="reveal-wrap">'+columnHTML()+
         '<div class="reveal-info"><div class="who">Antwoord van '+esc(name)+"</div>"+
-        '<div class="what">'+esc(a&&a.text?a.text:"—")+"</div>"+
+        '<div class="what">'+esc(a&&a.text?a.text:"—")+"</div>"+correctionHTML(a)+
         (r.stage==="done"?verdictHTML(a):'<div class="verdict">De kolom telt af…</div>')+
         "</div></div>";
     }
@@ -2765,12 +3238,12 @@ function stageMainHTML(){
         '<div class="reveal-info"><div class="who">Antwoord '+(fr.idx+1)+" — buiten de lijst</div>"+
         '<div class="what">'+esc(fa?fa.text:"")+"</div>"+
         '<div class="verdict lookup-dots">Online opzoeken</div>'+
-        '<div class="online-note">We controleren via Wikipedia of het past bij de categorie.</div>'+
+        '<div class="online-note">We zoeken het juiste woord op en controleren of het past bij de categorie.</div>'+
         "</div></div>";
     }else if(fr&&fr.stage==="jury"){
       html4+='<div class="reveal-wrap">'+columnHTML()+
         '<div class="reveal-info"><div class="who">Antwoord '+(fr.idx+1)+" — buiten de lijst</div>"+
-        '<div class="what">'+esc(fa?fa.text:"")+"</div>"+
+        '<div class="what">'+esc(fa?fa.text:"")+"</div>"+correctionHTML(fa)+
         (fa&&fa.onlineNote?'<div class="online-note">'+esc(fa.onlineNote)+"</div>":"")+
         '<div class="verdict">Jury'+(G.juryName?" ("+esc(G.juryName)+")":"")+": juist?</div>"+
         juryButtonsHTML()+"</div></div>";
@@ -2778,7 +3251,7 @@ function stageMainHTML(){
       html4+='<div class="reveal-wrap">'+columnHTML()+
         '<div class="reveal-info"><div class="who">Antwoord '+(fr.idx+1)+" van "+
         esc(G.duelWinner)+"</div>"+
-        '<div class="what">'+esc(fa.text||"—")+"</div>"+
+        '<div class="what">'+esc(fa.text||"—")+"</div>"+correctionHTML(fa)+
         (fr.stage==="done"?verdictHTML(fa):'<div class="verdict">De kolom telt af…</div>')+
         "</div></div>";
     }
@@ -3220,13 +3693,14 @@ function publicState(){
       answer:G.reveal.stage==="lookup"||G.reveal.stage==="jury"||
         G.reveal.stage==="done"||G.reveal.stage==="counting"
         ?(ra?ra.text:""):"",
+      corrected:ra?ra.corrected||"":"",
       score:G.reveal.stage==="done"&&ra?ra.score:null};
   }
   var finaleRevealInfo=null;
   if(G.phase==="finale-reveal"&&G.reveal&&G.reveal.idx>=0){
     var fa2=G.finaleAnswers[G.reveal.idx];
     finaleRevealInfo={idx:G.reveal.idx,stage:G.reveal.stage,
-      answer:fa2?fa2.text:"",
+      answer:fa2?fa2.text:"",corrected:fa2?fa2.corrected||"":"",
       score:G.reveal.stage==="done"&&fa2?fa2.score:null};
   }
   return {
@@ -3278,11 +3752,15 @@ function sendJudgeUpdate(){
   var answer,question,finale=false,note="";
   if(G.phase==="finale-reveal"){
     answer=G.finaleAnswers[G.juryFinaleIndex].text;
-    note=G.finaleAnswers[G.juryFinaleIndex].onlineNote||"";
+    note=(G.finaleAnswers[G.juryFinaleIndex].corrected
+      ?"Juiste spelling: “"+G.finaleAnswers[G.juryFinaleIndex].corrected+"”. ":"")+
+      (G.finaleAnswers[G.juryFinaleIndex].onlineNote||"");
     question=G.finaleQuestion.vraag;finale=true;
   }else{
     answer=G.answers[G.juryForName].text;
-    note=G.answers[G.juryForName].onlineNote||"";
+    note=(G.answers[G.juryForName].corrected
+      ?"Juiste spelling: “"+G.answers[G.juryForName].corrected+"”. ":"")+
+      (G.answers[G.juryForName].onlineNote||"");
     question=G.question.vraag;
   }
   sendTo(hostConns[peerId].conn,{type:"referee-answer",serial:G.serial,
@@ -3760,6 +4238,7 @@ function renderPhone(){
           (rv
             ? '<div class="big">'+esc(rv.name)+
               (rv.answer?": "+esc(rv.answer):"")+"</div>"+
+              (rv.corrected?'<p class="phone-sub">Juiste spelling: “'+esc(rv.corrected)+'”</p>':"")+
               (rv.stage==="done"&&rv.score!=null
                 ? '<p class="'+(rv.score===100?"result-bad":"result-good")+'">'+
                   (rv.score===0?"POINTLESS! 0 punten":rv.score+" punten")+"</p>"
@@ -3804,6 +4283,7 @@ function renderPhone(){
           (frv
             ? '<div class="big">Antwoord '+(frv.idx+1)+
               (frv.answer?": "+esc(frv.answer):"")+"</div>"+
+              (frv.corrected?'<p class="phone-sub">Juiste spelling: “'+esc(frv.corrected)+'”</p>':"")+
               (frv.stage==="done"&&frv.score!=null
                 ? '<p class="'+(frv.score===100?"result-bad":"result-good")+'">'+
                   (frv.score===0?"POINTLESS! 0 punten":frv.score+" punten")+"</p>"

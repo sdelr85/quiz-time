@@ -153,8 +153,16 @@
   .name-row{display:grid;grid-template-columns:34px 1fr 150px 140px;gap:10px;margin-bottom:10px;align-items:center}
   .name-row .pos{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
     background:var(--panel2);border:1px solid var(--line);font-weight:800}
-  @media(max-width:640px){.name-row{grid-template-columns:34px 1fr 1fr}.name-row input{grid-column:2/-1}}
+  @media(max-width:640px){.name-row{grid-template-columns:34px 1fr 1fr}
+    .name-row input{grid-column:2/-1}
+    .name-row select[data-type]{grid-column:2}
+    .name-row select[data-skill]{grid-column:3}}
   .name-row input,.name-row select{margin-top:0}
+  /* Virtuele speler: automatisch ingevulde naam in een gouden veld. */
+  .name-row.virtual .pos{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+  .name-row input.virtual-name{border-color:rgba(251,191,36,.75);
+    background:rgba(58,33,0,.35)}
+  .name-row input.virtual-name::placeholder{color:#fcd34d;opacity:.85}
   .hint{color:var(--faint);font-size:.95rem}
   .warn{color:#fda4af;font-weight:600}
   .btn{
@@ -552,7 +560,7 @@
         <span class="pic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.9-2.8 3-4.2 5.5-4.2s4.6 1.4 5.5 4.2"/><path d="M16 5.6a3.2 3.2 0 0 1 0 5.9M17.8 15.5c1.4.6 2.4 1.9 2.9 3.8"/></svg></span>
         <div>
           <h2>Met virtuele spelers: tot <span class="num">6</span></h2>
-          <p>Tot 6 spelers in totaal. Kies per virtuele speler: zwak, gemiddeld of sterk.</p>
+          <p>Tot 6 spelers in totaal. Elke virtuele speler krijgt automatisch een naam; kies zwak, gemiddeld of sterk.</p>
         </div>
       </article>
       <article>
@@ -565,7 +573,7 @@
     </div>
     <section class="panel" aria-labelledby="playersH">
       <h2 id="playersH">1 · Spelers</h2>
-      <p class="sub">Tot 12 echte spelers, of alleen tegen virtuelen (max. 6 in totaal).</p>
+      <p class="sub">Tot 12 echte spelers, of alleen tegen virtuelen (max. 6 in totaal). Een virtuele speler krijgt automatisch een naam in het gouden naamveld; aanpassen mag altijd.</p>
       <div class="btn-row" style="margin:0 0 18px">
         <button class="btn gold" type="button" id="soloPreset">Alleen tegen 3 virtuelen</button>
       </div>
@@ -747,10 +755,39 @@ function patternLabel(pat){
 var LETTER_SECONDS=30,NUMBER_SECONDS=45,PICK_SECONDS=12;
 var LONGEST_BONUS=3;
 
-var config={players:6,names:[],types:[],skills:[],finaleTarget:40};
+var config={players:6,names:[],types:[],skills:[],finaleTarget:40,autoNames:{}};
 function defaultNames(){
   return ["Speler 1","Speler 2","Speler 3","Speler 4","Speler 5","Speler 6",
     "Speler 7","Speler 8","Speler 9","Speler 10","Speler 11","Speler 12"];
+}
+/* Virtuele spelers krijgen automatisch een naam, net zoals hun thema
+   in de andere spellen automatisch wordt ingevuld: een nog ongebruikte
+   naam uit deze lijst, altijd aanpasbaar in het naamveld. */
+var VIRTUAL_NAME_POOL=["Emma","Liam","Mila","Noah","Lotte","Lucas","Ella","Finn",
+  "Nora","Louis","Amber","Arthur","Liv","Milan","Julie","Robbe","Marie","Stan",
+  "Fleur","Wout","Elena","Jules","Mats","Lina"];
+function pickVirtualName(idx){
+  var used={};
+  for(var i=0;i<config.players;i++){
+    if(i===idx)continue;
+    var n=String(config.names[i]||"").trim().toLowerCase();
+    if(n)used[n]=1;
+  }
+  var free=VIRTUAL_NAME_POOL.filter(function(n){return !used[n.toLowerCase()];});
+  if(free.length)return free[Math.floor(Math.random()*free.length)];
+  var k=1;
+  while(used[("Virtuele speler "+k).toLowerCase()])k++;
+  return "Virtuele speler "+k;
+}
+function ensureVirtualName(idx){
+  if(!isVirtualIndex(idx))return;
+  var current=String(config.names[idx]||"").trim();
+  if(current&&!isDefaultName(current))return; /* zelf gekozen naam blijft staan */
+  config.names[idx]=pickVirtualName(idx);
+  config.autoNames[idx]=config.names[idx];
+}
+function ensureAllVirtualNames(){
+  for(var i=0;i<config.players;i++)ensureVirtualName(i);
 }
 function playerNames(){
   var def=defaultNames(),out=[],seen={};
@@ -777,13 +814,22 @@ function configProblems(){
     p.push("Met virtuelen: maximaal "+MAX_WITH_VIRTUAL+" spelers in totaal.");
   return p;
 }
+function isDefaultName(v){return /^Speler \d+$/.test(String(v||"").trim());}
 function renderNames(){
+  /* Elke virtuele speler zonder eigen naam krijgt er meteen automatisch
+     een ingevuld (bij het laden, bij "Alleen tegen 3 virtuelen" en zodra
+     je iemand op "Virtuele speler" zet). */
+  ensureAllVirtualNames();
   var def=defaultNames(),html="";
   for(var i=0;i<config.players;i++){
     var virtual=isVirtualIndex(i);
-    html+='<div class="name-row"><span class="pos" aria-hidden="true">'+(i+1)+'</span>'+
-      '<input type="text" data-name="'+i+'" maxlength="24" placeholder="'+esc(def[i])+
-        '" value="'+esc(config.names[i]||"")+'" aria-label="Naam speler '+(i+1)+'" />'+
+    var shownName=config.names[i]||"";
+    html+='<div class="name-row'+(virtual?" virtual":"")+'"><span class="pos" aria-hidden="true">'+(i+1)+'</span>'+
+      '<input type="text" data-name="'+i+'" maxlength="24" autocomplete="off"'+
+        (virtual?' class="virtual-name" placeholder="Naam virtuele speler"'
+                :' placeholder="'+esc(def[i])+'"')+
+        ' value="'+esc(shownName)+'" aria-label="'+
+        (virtual?"Naam virtuele speler "+(i+1):"Naam speler "+(i+1))+'" />'+
       '<select data-type="'+i+'" aria-label="Soort speler '+(i+1)+'">'+
         '<option value="echt"'+(!virtual?" selected":"")+'>Echte speler</option>'+
         '<option value="virtueel"'+(virtual?" selected":"")+'>Virtuele speler</option>'+
@@ -799,12 +845,38 @@ function renderNames(){
   var rows=$("nameRows").querySelectorAll("[data-name]");
   rows.forEach(function(el){
     el.addEventListener("input",function(){
-      config.names[+el.getAttribute("data-name")]=el.value;onRosterChanged();
+      var idx=+el.getAttribute("data-name");
+      config.names[idx]=el.value;
+      /* Automatische naam aangepast = voortaan een eigen naam. */
+      if(config.autoNames[idx]&&el.value!==config.autoNames[idx])
+        delete config.autoNames[idx];
+      onRosterChanged();
+    });
+    el.addEventListener("change",function(){
+      /* Naamveld van een virtuele speler leeggemaakt: vul meteen weer
+         automatisch een naam in, zonder de lijst opnieuw op te bouwen. */
+      var idx=+el.getAttribute("data-name");
+      if(!isVirtualIndex(idx))return;
+      var current=String(el.value||"").trim();
+      if(current&&!isDefaultName(current))return;
+      config.names[idx]=pickVirtualName(idx);
+      config.autoNames[idx]=config.names[idx];
+      el.value=config.names[idx];
+      onRosterChanged();
     });
   });
   $("nameRows").querySelectorAll("[data-type]").forEach(function(el){
     el.addEventListener("change",function(){
-      config.types[+el.getAttribute("data-type")]=el.value;
+      var idx=+el.getAttribute("data-type");
+      config.types[idx]=el.value;
+      /* Terug naar echte speler: een ongebruikte automatische naam
+         verdwijnt weer; een zelf aangepaste naam blijft staan.
+         Naar virtueel: renderNames vult automatisch een naam in. */
+      if(el.value!=="virtueel"&&config.autoNames[idx]&&
+         config.names[idx]===config.autoNames[idx]){
+        config.names[idx]=defaultNames()[idx];
+        delete config.autoNames[idx];
+      }
       renderNames();onRosterChanged();
     });
   });

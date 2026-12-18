@@ -322,6 +322,10 @@
   .local-panel .q-text{font-size:1.5rem}
   @media(max-width:640px){
     .panel{padding:20px 16px}
+    /* Naamveld breed genoeg om echt een (eigen) naam in te typen:
+       de soortkeuze schuift op smalle schermen onder het naamveld. */
+    .names li{display:grid;grid-template-columns:38px 1fr;gap:8px 10px}
+    .names select.kind{grid-column:2;width:100%;flex:none}
     .phone-card{padding:20px 16px}
     .startbar{padding:16px}
     .startbar .btn{flex:1 1 100%}
@@ -635,6 +639,11 @@ var PLUS=5, MINUS=5;
 var config={ players:11, names:[], virtual:[], qPerRound:8,
   startSeconds:60, finaleTarget:10, ageFrom:12, ageTo:70 };
 for(var ci=0;ci<MAX_PLAYERS;ci++){ config.names.push(""); config.virtual.push(""); }
+/* Welke namen automatisch voor een virtuele speler zijn ingevuld (en dus
+   weer verdwijnen als die speler weer echt wordt). Zodra de organisator
+   de naam zelf aanpast, is het een eigen naam en blijft hij staan. */
+var autoBotNames=[];
+for(var ai=0;ai<MAX_PLAYERS;ai++) autoBotNames.push("");
 var loadedQuiz=null, quizSource="", quizLoadedAt=null,
     quizLoadInfo={dropped:0, mediaDropped:0, mediaKinds:{}};
 
@@ -661,6 +670,29 @@ function playerNames(){
   }
   return out;
 }
+/* Eerstvolgende vrije standaardnaam voor een nieuwe virtuele speler,
+   zodat die meteen zichtbaar in het naamveld staat en de organisator
+   hem kan vervangen door een eigen naam. */
+function suggestedBotName(idx){
+  var used={}, botIdx=0;
+  for(var i=0;i<config.players;i++){
+    var fallback=config.virtual[i] ? BOT_NAMES[botIdx++%BOT_NAMES.length] : "";
+    if(i===idx) continue;
+    var effective=(config.names[i]||"").trim() || fallback;
+    if(effective) used[effective.toLowerCase()]=true;
+  }
+  for(var j=0;j<BOT_NAMES.length;j++)
+    if(!used[BOT_NAMES[j].toLowerCase()]) return BOT_NAMES[j];
+  return BOT_NAMES[virtualCount()%BOT_NAMES.length];
+}
+/* Vul automatisch een vrije naam in voor een virtuele speler zonder naam,
+   net zoals het thema automatisch wordt gekozen. Een zelf ingevulde naam
+   blijft altijd staan. */
+function fillVirtualName(idx){
+  if(!config.virtual[idx] || (config.names[idx]||"").trim()) return;
+  config.names[idx]=suggestedBotName(idx);
+  autoBotNames[idx]=config.names[idx];
+}
 function virtualLevelOf(name){
   if(G && G.virtual && G.virtual[name]) return G.virtual[name];
   var names=playerNames(), idx=names.indexOf(name);
@@ -676,14 +708,17 @@ function updateVirtualNote(warn){
   el.className="virtual-note"+((warn||err)?" warn":"");
   if(warn||err){ el.innerHTML="<strong>Let op:</strong> "+esc(warn||err); return; }
   if(!virtualCount()){
-    el.innerHTML="<strong>Virtuele spelers:</strong> vul aan tot max. "+MAX_WITH_VIRTUAL+" als jullie met minder zijn.";
+    el.innerHTML="<strong>Virtuele spelers:</strong> vul aan tot max. "+MAX_WITH_VIRTUAL+
+      " als jullie met minder zijn. Kies “Virtueel” bij een speler: de naam wordt automatisch ingevuld, aanpassen mag.";
     return;
   }
   el.innerHTML="<strong>"+realCount()+" echte + "+virtualCount()+" virtuele "+
-    plural(virtualCount(),"speler","spelers")+"</strong>. Virtuele spelers spelen vanzelf; geen telefoon nodig.";
+    plural(virtualCount(),"speler","spelers")+"</strong>. De naam van een virtuele speler is automatisch ingevuld; pas hem gerust aan in het naamveld. Ze spelen vanzelf, geen telefoon nodig, en de rondethema's worden automatisch gekozen.";
 }
 function renderNames(){
   var list=$("nameList"); list.innerHTML="";
+  /* Een virtuele speler heeft altijd meteen een naam in het veld. */
+  for(var fi=0;fi<config.players;fi++) fillVirtualName(fi);
   for(var i=0;i<config.players;i++){
     (function(idx){
       var li=document.createElement("li");
@@ -691,10 +726,18 @@ function renderNames(){
       li.innerHTML='<span class="pos">'+(idx+1)+'</span>';
       var input=document.createElement("input");
       input.type="text";
-      input.placeholder=config.virtual[idx] ? "Naam virtuele speler (bv. Robo)" : "Naam speler "+(idx+1);
+      input.placeholder=config.virtual[idx]
+        ? config.names[idx]
+        : "Naam speler "+(idx+1);
       input.value=config.names[idx];
-      input.setAttribute("aria-label","Naam op plaats "+(idx+1));
-      input.addEventListener("input",function(){ config.names[idx]=input.value; scheduleRosterChanged(); });
+      input.setAttribute("aria-label",config.virtual[idx]
+        ? "Naam van de virtuele speler op plaats "+(idx+1)+", automatisch ingevuld, aanpassen mag"
+        : "Naam op plaats "+(idx+1));
+      input.addEventListener("input",function(){
+        config.names[idx]=input.value;
+        if(input.value.trim()!==autoBotNames[idx]) autoBotNames[idx]="";
+        scheduleRosterChanged();
+      });
       li.appendChild(input);
       var kind=document.createElement("select");
       kind.className="kind";
@@ -711,6 +754,15 @@ function renderNames(){
         config.virtual[idx]=kind.value;
         var err=virtualConfigError();
         if(err){ config.virtual[idx]=prev; renderNames(); updateVirtualNote(err); return; }
+        if(kind.value){
+          /* Meteen automatisch een naam invullen; vervangen door een
+             eigen naam mag altijd. */
+          fillVirtualName(idx);
+        }else if(autoBotNames[idx] && (config.names[idx]||"").trim()===autoBotNames[idx]){
+          /* Weer een echte speler: de automatisch ingevulde naam gaat
+             weg, een zelf gekozen naam blijft staan. */
+          config.names[idx]=""; autoBotNames[idx]="";
+        }
         onConfigChanged();
       });
       li.appendChild(kind);
@@ -2035,6 +2087,17 @@ function loadSaveText(text,filename){
   quizLoadedAt=new Date();
   quizLoadInfo={dropped:0, mediaDropped:0, mediaKinds:{}};
   resumePending=true;
+  /* Oudere bewaarbestanden kunnen een virtuele speler zonder ingevulde
+     naam bevatten: zet dan de naam waarmee hij in het spel zit in het
+     veld, zodat het nooit leeg is. */
+  for(var ni=0;ni<MAX_PLAYERS;ni++){
+    autoBotNames[ni]="";
+    if(config.virtual[ni] && !(config.names[ni]||"").trim() &&
+       Array.isArray(g.names) && g.names[ni])
+      config.names[ni]=g.names[ni];
+    if(config.virtual[ni] && BOT_NAMES.indexOf((config.names[ni]||"").trim())>=0)
+      autoBotNames[ni]=(config.names[ni]||"").trim();
+  }
   renderNames(); renderRules(); refreshPrompt();
   var saveTotalQ=g.quiz.rondes.reduce(function(sum,r){
     return sum+((r.vragen||[]).length); },0);
@@ -2930,9 +2993,12 @@ $("plusBtn").addEventListener("click",function(){
 });
 $("shuffleBtn").addEventListener("click",function(){
   var pairs=[];
-  for(var i=0;i<config.players;i++) pairs.push({name:config.names[i],virtual:config.virtual[i]});
+  for(var i=0;i<config.players;i++)
+    pairs.push({name:config.names[i],virtual:config.virtual[i],auto:autoBotNames[i]});
   pairs=shuffle(pairs);
-  pairs.forEach(function(p,i){ config.names[i]=p.name; config.virtual[i]=p.virtual; });
+  pairs.forEach(function(p,i){
+    config.names[i]=p.name; config.virtual[i]=p.virtual; autoBotNames[i]=p.auto;
+  });
   onConfigChanged();
 });
 $("qPerRound").addEventListener("change",function(){

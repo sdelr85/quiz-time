@@ -151,6 +151,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   ol.names{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
   ol.names li{display:grid;grid-template-columns:34px 16px 1fr 1fr 118px 190px;gap:10px;align-items:center}
   ol.names li.virtual{opacity:.92}
+  /* Naamveld van een virtuele speler: lichter omlijnd; de naam wordt
+     automatisch ingevuld en mag aangepast worden. */
+  ol.names li.virtual .name-input{border-color:rgba(125,211,252,.8);
+    background:rgba(8,47,73,.85)}
+  ol.names li.virtual .name-input::placeholder{color:#bae6fd;opacity:.9}
   ol.names .pos{font-weight:800;color:var(--faint);text-align:right}
   ol.names .dot{width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.5);
     box-shadow:0 0 10px rgba(56,189,248,.5)}
@@ -350,14 +355,23 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   .tile.draw-flash{border-color:var(--cyan-soft);
     background:linear-gradient(180deg,rgba(56,189,248,.55),rgba(37,99,235,.5));
     box-shadow:0 0 22px rgba(56,189,248,.6)}
-  .big-center{text-align:center;margin:auto;max-width:640px}
+  .big-center{text-align:center;margin:auto;max-width:640px;width:100%;min-width:0}
+  .big-center h2{overflow-wrap:anywhere}
+  @media (max-width:560px){
+    .big-center h2{font-size:clamp(1.65rem,9vw,2.4rem)}
+  }
   .big-center h2{font-weight:800;letter-spacing:.01em;
     text-transform:uppercase;font-size:clamp(2rem,6vh,3.4rem);color:#fff;
     text-shadow:0 0 30px rgba(56,189,248,.55);
     margin:0 0 10px;line-height:1.1}
   .big-center p{color:var(--muted);font-size:1.15rem}
-  .score-table{width:100%;border-collapse:collapse;margin:16px 0;text-align:left}
-  .score-table th,.score-table td{padding:9px 10px;border-bottom:1px solid rgba(125,211,252,.22)}
+  .stage>*{min-width:0}
+  .score-table{width:100%;border-collapse:collapse;margin:16px 0;text-align:left;table-layout:fixed}
+  .score-table th,.score-table td{padding:9px 10px;border-bottom:1px solid rgba(125,211,252,.22);
+    overflow-wrap:anywhere}
+  @media (max-width:560px){
+    .score-table th,.score-table td{padding:7px 5px;font-size:.92rem}
+  }
   .score-table th{color:var(--faint);font-size:.9rem;text-transform:uppercase;letter-spacing:.05em}
   .pause-overlay{position:absolute;inset:0;z-index:20;background:rgba(3,12,34,.96);
     display:flex;align-items:center;justify-content:center;padding:20px}
@@ -402,13 +416,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     <ul>
       <li><strong>3 tot 20 spelers</strong>, elk met een eigen thema. Kleine groep? Vul aan met
         virtuele spelers tot 6 (minstens 2 echt).</li>
-      <li>De loting kiest de <strong>hoofdspeler</strong>: die speelt in zijn eigen thema tegen de muur.</li>
+      <li>De beheerder start de <strong>loting</strong>: die kiest de hoofdspeler uit wie nog
+        aan bod moet komen. <strong>Iedereen speelt eerst één keer</strong> in zijn eigen thema.</li>
       <li><strong>Meerkeuze, 3 opties.</strong> De groep antwoordt eerst geheim op de telefoon;
-        daarna de hoofdspeler hardop, de jury noteert.</li>
+        daarna de hoofdspeler op zijn telefoon of hardop (jury noteert).</li>
       <li>Aan de muur <strong>fout of te laat = af</strong>. Hoofdspeler fout = beurt voorbij,
         de volgende wordt geloot.</li>
-      <li>De <strong>hele groep uitschakelen = winnen</strong>. Wie faalt, mag later opnieuw
-        in hetzelfde thema.</li>
+      <li>De <strong>hele groep uitschakelen = winnen</strong>. Wie niet won, probeert daarna
+        opnieuw in hetzelfde thema — zoveel kansen tot het lukt (zolang er vragen over zijn).</li>
     </ul>
   </section>
 
@@ -439,7 +454,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           </select>
         </label>
         <label class="field">Vragen per thema
-          <span class="hint">Meer vragen = langer spel.</span>
+          <span class="hint">Meer vragen = meer herkansingen.</span>
           <select id="qPerTheme">
             <option value="12">12 vragen — korter spel</option>
             <option value="16">16 vragen</option>
@@ -463,7 +478,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     </div>
     <div class="rules-note" id="rulesNote" style="display:none"></div>
     <label class="field" style="margin-top:22px">Naam en eigen thema per speler
-      <span class="hint">Bijvoorbeeld: Emma — wielrennen. Kies per virtuele speler: zwak, gemiddeld of sterk.</span>
+      <span class="hint">Bijvoorbeeld: Emma — wielrennen. Virtuele speler? Naam en thema
+        vult de app automatisch in (aanpassen mag); kies alleen het niveau.</span>
     </label>
     <ol class="names" id="nameList"></ol>
   </section>
@@ -516,8 +532,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <p id="lobbyCount"></p>
         <p><button type="button" class="btn teal" id="roomBtn">Maak spelkamer</button></p>
         <p class="sub"><strong>Beheerder:</strong> één echte speler tikt op zijn telefoon
-           “Ik ben beheerder” en ziet daar dan de knop “Start het spel”. Hij speelt mee en
-           is jury: hij noteert het antwoord van de
+           “Ik ben beheerder” en ziet daar dan de knop “Start het spel”. Hij start ook
+           elke loting. Hij speelt mee en is jury: hij noteert een hardop antwoord van de
            hoofdspeler en klikt door. Is hij zelf hoofdspeler, dan neemt een afgevallen of
            andere echte speler het over.</p>
       </div>
@@ -561,7 +577,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       </a>
     </div>
     <h1>1 <span class="vs">tegen</span> <span class="accent">allen</span></h1>
-    <p>Aan de muur antwoord je geheim op je telefoon. Als hoofdspeler antwoord je hardop.</p>
+    <p>Aan de muur antwoord je geheim op je telefoon. Als hoofdspeler antwoord je daarna op je telefoon of hardop.</p>
   </header>
   <div class="phone-card" id="phoneApp" aria-live="polite"></div>
   <p style="text-align:center">
@@ -670,6 +686,82 @@ function themeProblems(){
   });
   return problems;
 }
+/* Naam en thema van een virtuele speler hoeft niemand te bedenken: de app
+   vult automatisch een naam in die nog niet gekozen is. Aanpassen mag
+   altijd; leegmaken of een dubbele naam wordt opnieuw automatisch
+   aangevuld. Echte spelers houden altijd hun eigen naam. */
+var VIRTUAL_NAMES=["Robo","Nova","Pixel","Bibi","Otto","Ziggy",
+  "Luna","Milo","Kiki","Tibo","Nono","Puck"];
+function autoVirtualName(exceptIndex){
+  var used={};
+  for(var i=0;i<config.players;i++){
+    if(i===exceptIndex) continue;
+    var n=(config.names[i]||"").trim();
+    if(n) used[normalize(n)]=true;
+  }
+  var free=VIRTUAL_NAMES.filter(function(n){ return !used[normalize(n)]; });
+  if(!free.length) return "Virtuele speler";
+  return free[Math.floor(Math.random()*free.length)];
+}
+function resolveVirtualNames(){
+  var seen={},changed=[];
+  for(var i=0;i<config.players;i++){
+    if(isVirtualIndex(i)) continue;
+    var n=(config.names[i]||"").trim();
+    if(n) seen[normalize(n)]=true;
+  }
+  for(var j=0;j<config.players;j++){
+    if(!isVirtualIndex(j)) continue;
+    var name=(config.names[j]||"").trim();
+    if(!name||seen[normalize(name)]){
+      config.names[j]=autoVirtualName(j);
+      name=config.names[j];
+      changed.push(j);
+    }
+    seen[normalize(name)]=true;
+  }
+  return changed;
+}
+/* Het thema van een virtuele speler hoeft niemand te bedenken: de app
+   vult automatisch een thema in dat nog niet gekozen is. Aanpassen mag
+   altijd; leegmaken of een dubbel thema wordt opnieuw automatisch
+   aangevuld. Echte spelers houden altijd hun eigen gekozen thema. */
+var VIRTUAL_THEMES=["Dieren","Geografie","Muziek","Film","Sport",
+  "Eten en drinken","Geschiedenis","Wetenschap","Natuur","Boeken",
+  "Ruimte","Kunst"];
+function autoVirtualTheme(exceptIndex){
+  var used={};
+  for(var i=0;i<config.players;i++){
+    if(i===exceptIndex) continue;
+    var t=(config.themes[i]||"").trim();
+    if(t) used[normalize(t)]=true;
+  }
+  var free=VIRTUAL_THEMES.filter(function(t){ return !used[normalize(t)]; });
+  if(!free.length) return "Algemene kennis";
+  return free[Math.floor(Math.random()*free.length)];
+}
+/* Na het bewerken van een thema: virtuele spelers met een leeg of dubbel
+   thema krijgen automatisch een ander thema. Geeft de gewijzigde rijen
+   terug, zodat alleen die velden bijgewerkt hoeven te worden. */
+function resolveVirtualThemes(){
+  var seen={},changed=[];
+  for(var i=0;i<config.players;i++){
+    if(isVirtualIndex(i)) continue;
+    var t=(config.themes[i]||"").trim();
+    if(t) seen[normalize(t)]=true;
+  }
+  for(var j=0;j<config.players;j++){
+    if(!isVirtualIndex(j)) continue;
+    var theme=(config.themes[j]||"").trim();
+    if(!theme||seen[normalize(theme)]){
+      config.themes[j]=autoVirtualTheme(j);
+      theme=config.themes[j];
+      changed.push(j);
+    }
+    seen[normalize(theme)]=true;
+  }
+  return changed;
+}
 function renderPlayerMix(){
   var el=$("playerMix"); if(!el) return;
   var problems=configProblems();
@@ -680,6 +772,10 @@ function renderPlayerMix(){
   if(fill) fill.disabled=config.players>=MAX_WITH_VIRTUAL||realCount()<MIN_REAL;
 }
 function renderNames(){
+  /* Virtuele spelers krijgen meteen een naam en thema ingevuld,
+     welke weg er ook gekozen werd om ze toe te voegen. */
+  resolveVirtualNames();
+  resolveVirtualThemes();
   $("playerCount").textContent=config.players;
   var names=playerNames();
   $("nameList").innerHTML=names.map(function(n,i){
@@ -687,9 +783,15 @@ function renderNames(){
     return '<li class="'+(virtual?"virtual":"")+'"><span class="pos">'+(i+1)+'</span>'+
       '<span class="dot" style="background:'+playerColor(i)+'" aria-hidden="true"></span>'+
       '<input type="text" class="name-input" data-name="'+i+'" value="'+esc(config.names[i]||"")+
-      '" placeholder="'+esc(n)+'" aria-label="Naam speler '+(i+1)+'" autocomplete="off" />'+
+      '" placeholder="'+esc(virtual?"naam automatisch gekozen":n)+'"'+
+      (virtual?' title="Automatisch gekozen naam — aanpassen mag"':"")+
+      ' aria-label="'+(virtual?"Naam virtuele speler ":"Naam speler ")+(i+1)+
+      (virtual?", automatisch ingevuld, aanpassen mag":"")+'" autocomplete="off" />'+
       '<input type="text" class="theme-input" data-theme="'+i+'" value="'+esc(config.themes[i]||"")+
-      '" placeholder="eigen thema, bv. wielrennen" aria-label="Thema speler '+(i+1)+'" autocomplete="off" />'+
+      '" placeholder="'+(virtual?"thema automatisch gekozen":"eigen thema, bv. wielrennen")+'"'+
+      (virtual?' title="Automatisch gekozen thema — aanpassen mag"':"")+
+      ' aria-label="'+(virtual?"Thema virtuele speler ":"Thema speler ")+(i+1)+
+      (virtual?", automatisch ingevuld, aanpassen mag":"")+'" autocomplete="off" />'+
       '<select class="type-select" data-type="'+i+'" aria-label="Echt of virtueel, speler '+(i+1)+'">'+
         '<option value="echt"'+(!virtual?" selected":"")+'>Echt</option>'+
         '<option value="virtueel"'+(virtual?" selected":"")+'>Virtueel</option></select>'+
@@ -705,10 +807,34 @@ function renderNames(){
       config.names[parseInt(inp.getAttribute("data-name"),10)]=inp.value;
       scheduleRosterChanged(); refreshPrompt(); revalidate();
     });
+    /* Veld verlaten met een lege of dubbele naam bij een virtuele speler
+       (of een echte naam die die van een virtuele speler overneemt):
+       de virtuele speler krijgt automatisch een andere naam. */
+    inp.addEventListener("blur",function(){
+      var changed=resolveVirtualNames();
+      if(!changed.length) return;
+      changed.forEach(function(j){
+        var field=$("nameList").querySelector('[data-name="'+j+'"]');
+        if(field) field.value=config.names[j];
+      });
+      refreshPrompt(); revalidate(); scheduleRosterChanged();
+    });
   });
   Array.prototype.forEach.call($("nameList").querySelectorAll("[data-theme]"),function(inp){
     inp.addEventListener("input",function(){
       config.themes[parseInt(inp.getAttribute("data-theme"),10)]=inp.value;
+      refreshPrompt(); revalidate(); renderRulesNote(); scheduleRosterChanged();
+    });
+    /* Veld verlaten met een leeg of dubbel thema bij een virtuele speler
+       (of een echt thema dat dat van een virtuele speler overneemt):
+       de virtuele speler krijgt automatisch een ander thema. */
+    inp.addEventListener("blur",function(){
+      var changed=resolveVirtualThemes();
+      if(!changed.length) return;
+      changed.forEach(function(j){
+        var field=$("nameList").querySelector('[data-theme="'+j+'"]');
+        if(field) field.value=config.themes[j];
+      });
       refreshPrompt(); revalidate(); renderRulesNote(); scheduleRosterChanged();
     });
   });
@@ -773,7 +899,7 @@ function buildPrompt(){
 "Zet in je antwoord alleen dat bestand (of alleen de JSON-inhoud als een bestand niet kan), geen uitleg erbij en geen vragen of antwoorden in de tekst van je antwoord. De bestandsnaam is neutraal en mag niets verraden; gebruik exact de structuur hieronder.",
 "",
 "HET SPEL",
-"Eén hoofdspeler speelt in zijn eigen gekozen thema tegen de hele groep. Elke vraag is meerkeuze met exact 3 opties. De groep antwoordt geheim op de telefoon, de hoofdspeler antwoordt hardop. Wie van de groep fout zit, valt af; zit de hoofdspeler fout, dan is zijn beurt voorbij en komt er een nieuwe uitdager. Wie faalt, mag later opnieuw proberen in hetzelfde thema met andere vragen — daarom heeft elk thema ruim vragen nodig, en mag geen enkele vraag terugkomen.",
+"Eén hoofdspeler speelt in zijn eigen gekozen thema tegen de hele groep. Elke vraag is meerkeuze met exact 3 opties. De groep antwoordt geheim op de telefoon, de hoofdspeler antwoordt daarna op zijn telefoon of hardop. Wie van de groep fout zit, valt af; zit de hoofdspeler fout, dan is zijn beurt voorbij en komt er een nieuwe uitdager. Eerst komt elke speler één keer aan bod als hoofdspeler; wie niet won, probeert daarna opnieuw in hetzelfde thema met andere vragen, zoveel kansen tot het lukt — daarom heeft elk thema ruim vragen nodig, en mag geen enkele vraag terugkomen.",
 "",
 "DE THEMA'S (exact deze, letterlijk overnemen in het veld \"thema\")",
 themeList,
@@ -1014,9 +1140,9 @@ function tryStartGame(){
   if(resumePending&&G){
     resumePending=false;
     enterGame();
-    if(G.phase==="draw"&&!G.challenger) drawChallenger();
-    else if(G.phase==="draw") renderGame();
-    speakPresenter("We gaan verder met 1 tegen "+(G.players.length-1)+".");
+    speakPresenter("We gaan verder met 1 tegen "+(G.players.length-1)+"."+
+      (G.phase==="draw"&&G.awaitingDraw
+        ?" Beheerder, start de loting zodra iedereen klaar is.":""));
     return;
   }
   if(G) return;
@@ -1365,8 +1491,9 @@ function speakPresenter(text){
 }
 
 /* ================= spelstatus =================
-   Fasen: draw (loting) -> question (groep antwoordt geheim) ->
-   challenger (hoofdspeler antwoordt hardop, jury noteert) ->
+   Fasen: draw (wachten tot de beheerder de loting start, dan loting) ->
+   question (groep antwoordt geheim) ->
+   challenger (hoofdspeler antwoordt op telefoon of hardop, jury noteert) ->
    reveal (uitslag) -> volgende vraag of run-end -> draw ... -> winner.
    Pauzeren is een vlag bovenop de fase, zodat hervatten exact verder gaat.
    Elke overgang na een antwoord gebeurt pas als de jury op Volgende klikt,
@@ -1391,6 +1518,21 @@ function wallPlayers(){
 function wallIn(){
   return wallPlayers().filter(function(p){ return G.wall[p.name]==="in"; });
 }
+function notWonPlayers(){
+  return G?G.players.filter(function(p){ return !p.won; }):[];
+}
+/* Wie zit er in de volgende loting? Eerst iedereen die in deze ronde nog
+   niet aan bod kwam; is de ronde rond, dan alleen wie nog niet won en
+   nog vragen over heeft in zijn thema. */
+function drawEligibleNames(){
+  if(!G) return [];
+  if(G.drawing&&G.challenger) return [G.challenger].concat(G.queue);
+  if(G.queue.length) return G.queue.slice();
+  return notWonPlayers().filter(function(p){
+    return questionsLeft(p.themeIdx)>0;
+  }).map(function(p){ return p.name; });
+}
+function hasNextChallenger(){ return drawEligibleNames().length>0; }
 function questionsLeft(playerIdx){
   if(!G) return 0;
   return G.quiz.themas[playerIdx].vragen.length-G.used[playerIdx];
@@ -1399,7 +1541,7 @@ function judgeName(){
   /* De beheerder is altijd de jury, behalve bij zijn eigen beurt als
      hoofdspeler: dan neemt een afgevallen echte speler over, of anders
      een andere echte speler (die aan de muur al geheim geantwoord heeft
-     voor de hoofdspeler hardop antwoordt). Virtuele spelers zijn nooit jury. */
+     voor de hoofdspeler antwoordt). Virtuele spelers zijn nooit jury. */
   if(!G||!hostAdminName) return "";
   if(hostAdminName!==G.challenger) return hostAdminName;
   var out=G.players.filter(function(p){
@@ -1425,15 +1567,17 @@ function startGame(){
     round:1, queue:[], challenger:"", wall:{}, answers:{},
     phase:"draw", paused:false, reading:false,
     q:null, qNum:0, serial:0, wallStart:0, challengerAnswer:null,
-    reveal:null, runEnd:null, winner:"", winNote:"", drawFlash:"",
+    reveal:null, runEnd:null, winner:"", winners:[], winNote:"", drawFlash:"",
+    awaitingDraw:true, drawing:false,
     deadline:0, selectedTile:""
   };
   G.queue=shuffle(G.players.map(function(p){ return p.name; }));
   enterGame();
   speakPresenter("Welkom bij 1 tegen "+(G.players.length-1)+"! "+
     "Eén hoofdspeler, in zijn eigen thema, tegen de hele groep aan de muur. "+
-    "Wie de hele groep uitschakelt, wint.");
-  setTimeout(function(){ if(G&&G.phase==="draw"&&!G.challenger) drawChallenger(); },600);
+    "Wie de hele groep uitschakelt, wint. Eerst komt iedereen één keer aan bod; "+
+    "wie niet won, probeert daarna opnieuw tot het lukt. "+
+    "Beheerder, start de loting zodra iedereen klaar is.");
 }
 function enterGame(){
   $("setupWrap").classList.add("hidden");
@@ -1452,22 +1596,40 @@ function stopGame(){
   $("setupWrap").classList.remove("hidden");
   updateStartBar(); broadcastState(); updateLobbyUI();
 }
+function prepareDraw(){
+  /* Na een beurt eerst terug naar het lotingscherm: de loting zelf
+     begint pas als de beheerder ze opstart (telefoon of tv-scherm). */
+  if(!G) return;
+  clearVirtualTimers();
+  G.phase="draw"; G.challenger=""; G.wall={}; G.answers={}; G.q=null;
+  G.challengerAnswer=null; G.reveal=null; G.runEnd=null; G.selectedTile="";
+  G.drawFlash=""; G.awaitingDraw=true; G.drawing=false;
+  renderGame(); broadcastState();
+}
+function startDraw(){
+  if(!G||G.paused||G.phase!=="draw"||!G.awaitingDraw) return;
+  G.awaitingDraw=false;
+  drawChallenger();
+}
 function drawChallenger(){
   if(!G) return;
   clearVirtualTimers();
   if(!G.queue.length){
-    /* Iedereen heeft een beurt gehad zonder de muur leeg te spelen:
-       nieuwe ronde, wie faalde mag opnieuw in hetzelfde thema met
-       andere vragen (de vragenlijst loopt gewoon door, niets herhaalt).
-       Zijn alle thema's leeg, dan wint de beste score. */
-    var canRetry=G.players.filter(function(p){
-      return !p.won&&questionsLeft(p.themeIdx)>=3;
+    /* De ronde is rond: iedereen is aan bod geweest. Wie nog niet won,
+       krijgt een nieuwe kans in hetzelfde thema met andere vragen —
+       ronde na ronde, tot het lukt of de vragen op zijn. Wie al won,
+       doet niet meer mee als hoofdspeler (wel nog aan de muur). */
+    var canRetry=notWonPlayers().filter(function(p){
+      return questionsLeft(p.themeIdx)>0;
     });
-    if(!canRetry.length){ finishByScore(); return; }
+    if(!canRetry.length){ G.drawing=false; finishGame(); return; }
     G.round++;
     G.queue=shuffle(canRetry.map(function(p){ return p.name; }));
-    speakPresenter("Niemand heeft de muur leeg gespeeld. Ronde "+G.round+
-      ": iedereen mag opnieuw proberen in zijn eigen thema, met andere vragen.");
+    speakPresenter(G.round===2
+      ?"Iedereen is aan bod geweest. Wie nog niet won, mag opnieuw proberen "+
+       "in zijn eigen thema, met andere vragen. Zoveel kansen tot het lukt!"
+      :"Nog niet iedereen heeft gewonnen. Herkansingsronde "+(G.round-1)+
+       ": wie nog niet won, probeert opnieuw.");
   }
   G.challenger=G.queue.shift();
   var ch=challenger();
@@ -1477,25 +1639,30 @@ function drawChallenger(){
   wallPlayers().forEach(function(p){ G.wall[p.name]="in"; });
   G.wallStart=wallIn().length;
   G.phase="draw";
-  /* Loting: namen lichten om beurten op aan de muur, dan blijft de
-     hoofdspeler staan. De jury klikt daarna op Volgende. */
-  var names=G.players.map(function(p){ return p.name; });
+  /* Loting: namen lichten om beurten op aan de muur; wie het wordt,
+     blijft verborgen tot het einde van de loting. De jury klikt daarna
+     op Volgende. */
+  G.drawing=true;
+  /* Alleen wie in deze ronde nog aan bod moet komen, licht op. */
+  var names=drawEligibleNames();
   var steps=0, total=14;
   renderGame(); broadcastState();
   (function flash(){
-    if(!G||G.phase!=="draw") return;
+    if(!G||G.phase!=="draw"||!G.drawing) return;
+    if(G.paused){ virtualTimers.push(setTimeout(flash,300)); return; }
     if(steps<total){
       G.drawFlash=names[Math.floor(Math.random()*names.length)];
       steps++;
       renderWallOnly();
       virtualTimers.push(setTimeout(flash,110+steps*22));
     }else{
+      G.drawing=false;
       G.drawFlash=G.challenger;
       renderGame(); broadcastState();
       speakPresenter("De loting heeft beslist. "+G.challenger+" is de hoofdspeler, "+
         "in het thema "+ch.theme+", tegen "+G.wallStart+" "+
         plural(G.wallStart,"tegenstander","tegenstanders")+" aan de muur!");
-      setTimeout(function(){ if(G) G.drawFlash=""; },1600);
+      setTimeout(function(){ if(G&&G.phase==="draw") G.drawFlash=""; },1600);
     }
   })();
 }
@@ -1601,7 +1768,7 @@ function lockGroupAnswers(timeUp){
     scheduleVirtualChallenger();
   }else{
     speakPresenter((timeUp?"De tijd is om. ":"Iedereen aan de muur heeft geantwoord. ")+
-      ch.name+", wat is jouw antwoord? Zeg het hardop.");
+      ch.name+", wat is jouw antwoord? Tik het aan op je telefoon of zeg het hardop.");
   }
 }
 function scheduleVirtualChallenger(){
@@ -1650,7 +1817,7 @@ function revealAnswer(){
     sndGood();
     if(!wallIn().length){
       speakPresenter("Juist! En daarmee is de hele muur uitgeschakeld. "+
-        ch.name+" wint!");
+        ch.name+" heeft gewonnen!");
     }else if(fallen.length){
       speakPresenter("Juist antwoord! "+fallen.length+" "+
         plural(fallen.length,"tegenstander valt","tegenstanders vallen")+" af: "+
@@ -1669,7 +1836,11 @@ function advance(){
   /* Alleen de jury (of het tv-scherm) klikt door; zo bepaalt de groep
      zelf het tempo en wordt geen presentatorzin afgebroken. */
   if(!G||G.paused) return;
-  if(G.phase==="draw"&&G.challenger){ nextQuestion(); }
+  if(G.phase==="draw"){
+    /* De loting start alleen via startDraw (beheerder/tv), nooit vanzelf
+       of via doorklikken; tijdens de loting valt er niets door te klikken. */
+    if(!G.awaitingDraw&&!G.drawing&&G.challenger) nextQuestion();
+  }
   else if(G.phase==="question"){
     /* Jury mag de groep eerder afsluiten als iedereen binnen is of het
        te lang duurt; wie nog niet antwoordde, telt als fout. */
@@ -1681,41 +1852,75 @@ function advance(){
     else if(!wallIn().length) endRun(true,"muur-leeg");
     else nextQuestion();
   }
-  else if(G.phase==="run-end"){ drawChallenger(); }
+  else if(G.phase==="run-end"){
+    if(hasNextChallenger()) prepareDraw();
+    else finishGame();
+  }
 }
 function endRun(won,reason){
   var ch=challenger();
-  if(won){
+  if(won&&!ch.won){
     ch.won=true;
-    G.winner=ch.name;
-    G.winNote=ch.name+" schakelde in "+ch.theme+" alle "+G.wallStart+
-      " tegenstanders uit in "+G.qNum+" "+plural(G.qNum,"vraag","vragen")+".";
-    G.phase="winner";
-    renderGame(); broadcastState();
-    sndFanfare(); confettiBurst(true);
-    speakPresenter("Wat een prestatie! "+G.winNote+" Gefeliciteerd, "+ch.name+"!");
-    return;
+    G.winners.push(ch.name);
   }
-  G.runEnd={name:ch.name,reason:reason,eliminated:G.wallStart-wallIn().length,
+  G.runEnd={name:ch.name,won:!!won,reason:reason,
+    eliminated:G.wallStart-wallIn().length,
     wallLeft:wallIn().length,questions:G.qNum};
   G.phase="run-end";
   renderGame(); broadcastState();
-  if(reason==="vragen-op"){
+  var next=hasNextChallenger()
+    ?" Beheerder, start de loting voor de volgende uitdager.":"";
+  if(won){
+    sndFanfare(); confettiBurst(false);
+    var remaining=notWonPlayers().length;
+    speakPresenter("Wat een prestatie! "+ch.name+" schakelde in "+ch.theme+
+      " alle "+G.wallStart+" tegenstanders uit en heeft gewonnen! "+
+      (G.queue.length
+        ?"Nog "+G.queue.length+" "+plural(G.queue.length,"speler moet","spelers moeten")+
+         " aan bod komen."
+        :remaining
+          ?"Iedereen is aan bod geweest; wie nog niet won, probeert opnieuw tot het lukt."
+          :"Iedereen heeft gewonnen!")+next);
+  }else if(reason==="vragen-op"){
     speakPresenter("De vragen in het thema "+ch.theme+" zijn op. "+
-      ch.name+" schakelde "+G.runEnd.eliminated+" tegenstanders uit. "+
-      "De volgende uitdager wordt geloot.");
+      ch.name+" schakelde "+G.runEnd.eliminated+" tegenstanders uit."+next);
   }else{
     speakPresenter(ch.name+" schakelde "+G.runEnd.eliminated+" van de "+G.wallStart+
-      " tegenstanders uit. Wie faalt, mag in een volgende ronde opnieuw proberen "+
-      "in hetzelfde thema, met andere vragen. Nu wordt de volgende uitdager geloot.");
+      " tegenstanders uit. "+
+      (G.queue.length
+        ?"Nog "+G.queue.length+" "+plural(G.queue.length,"speler moet","spelers moeten")+
+         " aan bod komen; daarna mag "+ch.name+" opnieuw proberen."
+        :"Wie nog niet won, probeert opnieuw in hetzelfde thema, met andere vragen.")+next);
   }
+}
+function finishGame(){
+  /* Klaar als iedereen gewonnen heeft, of als wie nog niet won geen
+     vragen meer over heeft in zijn thema. */
+  var winners=G.winners.slice();
+  var remaining=notWonPlayers().map(function(p){ return p.name; });
+  if(!remaining.length){
+    G.winner="Iedereen";
+    G.winNote="Alle spelers hebben de muur leeg gespeeld: "+
+      winners.join(", ")+".";
+  }else if(winners.length){
+    G.winner=winners.join(", ");
+    G.winNote="De vragen zijn op. Gewonnen: "+winners.join(", ")+
+      ". Niet gelukt: "+remaining.join(", ")+".";
+  }else{
+    finishByScore();
+    return;
+  }
+  G.phase="winner";
+  renderGame(); broadcastState();
+  sndFanfare(); confettiBurst(true);
+  speakPresenter(G.winNote+" Gefeliciteerd!");
 }
 function finishByScore(){
   var sorted=G.players.slice().sort(function(a,b){
     return b.best-a.best||b.eliminatedTotal-a.eliminatedTotal;
   });
   G.winner=sorted[0].name;
-  G.winNote="Alle vragen zijn op. "+sorted[0].name+
+  G.winNote="Alle vragen zijn op en niemand speelde de muur leeg. "+sorted[0].name+
     " wint met de beste beurt: "+sorted[0].best+" uitgeschakeld.";
   G.phase="winner";
   renderGame(); broadcastState();
@@ -1751,7 +1956,8 @@ function downloadSave(){
       challenger:G.challenger,wall:G.wall,answers:G.answers,phase:G.phase,
       q:G.q,qNum:G.qNum,serial:G.serial,wallStart:G.wallStart,
       challengerAnswer:G.challengerAnswer,reveal:G.reveal,runEnd:G.runEnd,
-      winner:G.winner,winNote:G.winNote}};
+      awaitingDraw:!!G.awaitingDraw,
+      winner:G.winner,winners:G.winners,winNote:G.winNote}};
   var blob=new Blob([JSON.stringify(data)],{type:"application/json"});
   var a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
@@ -1782,7 +1988,11 @@ function loadSaveData(data){
     phase:g.phase==="question"||g.phase==="challenger"?"draw":g.phase,
     paused:false,reading:false,q:g.q,qNum:g.qNum,serial:g.serial,
     wallStart:g.wallStart,challengerAnswer:g.challengerAnswer,
-    reveal:g.reveal,runEnd:g.runEnd,winner:g.winner,winNote:g.winNote,
+    reveal:g.reveal,runEnd:g.runEnd,winner:g.winner,
+    winners:g.winners||g.players.filter(function(p){return p.won;})
+      .map(function(p){return p.name;}),
+    winNote:g.winNote,
+    awaitingDraw:!!g.awaitingDraw,drawing:false,
     drawFlash:"",deadline:0,selectedTile:""};
   /* Midden in een vraag bewaard: die vraag opnieuw stellen kan niet
      eerlijk (antwoorden waren al binnen), dus de beurt gaat verder
@@ -1792,7 +2002,11 @@ function loadSaveData(data){
     var ch=playerByName(G.challenger);
     if(ch&&ch.runs>0) ch.runs--;
     G.challenger="";
+    G.awaitingDraw=true;
   }
+  /* Oud bewaarbestand zonder vlag, midden in de loting bewaard: ook dan
+     start de beheerder de loting opnieuw op. */
+  if(G.phase==="draw"&&!G.challenger) G.awaitingDraw=true;
   resumePending=true;
   box.className="feedback show ok";
   box.innerHTML="<strong>Bewaard spel geladen.</strong> Maak een spelkamer, verbind "+
@@ -1883,8 +2097,11 @@ function rejoinStatus(){
 /* ================= tv-scherm ================= */
 function wallHTML(){
   var ch=challenger();
+  /* Voor en tijdens de loting is de hoofdspeler nog niet bekend (of
+     wordt hij nog verborgen gehouden): alle vakken neutraal. */
+  var hideChallenger=G.awaitingDraw||G.drawing||!G.challenger;
   var tiles=G.players.map(function(p){
-    if(p.name===G.challenger){
+    if(p.name===G.challenger&&!hideChallenger){
       var flash=G.drawFlash===p.name;
       return '<div class="tile'+(flash?" draw-flash":"")+'" style="border-color:var(--cyan-soft);background:linear-gradient(180deg,rgba(56,189,248,.55),rgba(37,99,235,.5))">'+
         '<span class="tname">'+esc(p.name)+'</span>'+
@@ -1898,7 +2115,8 @@ function wallHTML(){
       (justOut?" just-out":"")+(G.drawFlash===p.name?" draw-flash":"")+
       (G.selectedTile===p.name?" selected":"");
     var stateText="";
-    if(state==="out") stateText="✕ afgevallen";
+    if(hideChallenger) stateText="";
+    else if(state==="out") stateText="✕ afgevallen";
     else if(G.phase==="question") stateText=answered?"✓ geantwoord":"… denkt na";
     else if(G.phase==="reveal"&&G.reveal)
       stateText="antwoordde "+(G.reveal.answers[p.name]!=null?LETTERS[G.reveal.answers[p.name]]:"—");
@@ -1907,14 +2125,16 @@ function wallHTML(){
       (stateText?'<span class="tstate">'+esc(stateText)+'</span>':"");
     /* Zonder telefoons antwoordt de groep op dit scherm: tik een vak aan
        en daarna een optie. De keuze blijft geheim (alleen een vinkje). */
-    if(G.phase==="question"&&state==="in"&&!p.virtual&&!answered&&!G.paused)
+    if(!hideChallenger&&G.phase==="question"&&state==="in"&&!p.virtual&&!answered&&!G.paused)
       return '<button type="button" class="'+cls+'" data-tile="'+esc(p.name)+'" aria-label="Antwoord invoeren voor '+esc(p.name)+'">'+inner+'</button>';
     return '<div class="'+cls+'">'+inner+'</div>';
   }).join("");
   var left=wallIn().length;
   return '<section class="panel" aria-label="De muur">'+
     '<div class="wall-head"><h2>De muur</h2>'+
-    '<span class="count">'+left+' van '+G.wallStart+' nog in het spel</span></div>'+
+    '<span class="count">'+(hideChallenger
+      ?drawEligibleNames().length+' in de loting'
+      :left+' van '+G.wallStart+' nog in het spel')+'</span></div>'+
     '<div class="wall" id="wallGrid">'+tiles+'</div>'+
     scoreMiniHTML()+
     '</section>';
@@ -1923,10 +2143,12 @@ function scoreMiniHTML(){
   var rows=G.players.slice().sort(function(a,b){ return b.best-a.best; })
     .map(function(p){
       return '<tr><td>'+esc(p.name)+(p.virtual?' <span style="color:var(--teal)">virtueel</span>':"")+'</td>'+
-        '<td>'+esc(p.theme)+'</td><td>'+p.best+'</td><td>'+p.runs+'</td></tr>';
+        '<td>'+esc(p.theme)+'</td><td>'+p.best+'</td><td>'+p.runs+'</td>'+
+        '<td>'+(p.won?'<strong style="color:var(--green)">✓ gewonnen</strong>'
+          :p.runs?'nog niet':'moet nog')+'</td></tr>';
     }).join("");
   return '<table class="score-table" aria-label="Stand"><thead><tr>'+
-    '<th>Speler</th><th>Thema</th><th>Beste beurt</th><th>Beurten</th></tr></thead>'+
+    '<th>Speler</th><th>Thema</th><th>Beste beurt</th><th>Beurten</th><th>Status</th></tr></thead>'+
     '<tbody>'+rows+'</tbody></table>';
 }
 function challengerCardHTML(){
@@ -1941,7 +2163,8 @@ function challengerCardHTML(){
 }
 function optionsHTML(mode){
   /* mode: "group" (groep antwoordt, opties alleen tonen of voor gekozen
-     vak op dit scherm), "jury" (jury noteert hardop antwoord),
+     vak op dit scherm), "jury" (jury noteert een hardop antwoord; de
+     hoofdspeler kan ook zelf op zijn telefoon antwoorden),
      "reveal" (uitslag kleuren). */
   return '<div class="options">'+G.q.opties.map(function(opt,i){
     var cls="option",extra="";
@@ -1983,14 +2206,30 @@ function renderGame(){
   }
   var left="";
   if(G.phase==="draw"){
-    left='<section class="panel"><div class="big-center">'+
-      '<h2>'+(G.challenger?esc(G.challenger)+" is de hoofdspeler":"De loting…")+'</h2>'+
-      (ch?'<p>Thema <strong style="color:var(--gold)">'+esc(ch.theme)+'</strong> tegen '+
-        G.wallStart+' aan de muur. Groep geheim op de telefoon, '+esc(ch.name)+' hardop.'+judgeHintHTML()+'</p>'
-        :'<p>Wie wordt de hoofdspeler?</p>')+
-      (G.challenger?'<div class="stage-actions" style="justify-content:center">'+
-        '<button type="button" class="btn primary big" data-advance>Start de eerste vraag</button></div>':"")+
-      '</div></section>';
+    if(G.awaitingDraw){
+      left='<section class="panel"><div class="big-center">'+
+        '<h2>De loting</h2>'+
+        '<p>Wie wordt de hoofdspeler? '+
+        (hostAdminName?'Beheerder <strong>'+esc(hostAdminName)+'</strong> start de loting zodra iedereen klaar is.'
+          :'Start de loting zodra iedereen klaar is.')+
+        '<br />In de loting: <strong>'+drawEligibleNames().map(esc).join(", ")+'</strong></p>'+
+        '<div class="stage-actions" style="justify-content:center">'+
+        '<button type="button" class="btn primary big" data-start-draw>Start de loting</button></div>'+
+        '</div></section>';
+    }else if(G.drawing){
+      left='<section class="panel"><div class="big-center">'+
+        '<h2>De loting…</h2><p>Wie wordt de hoofdspeler?</p>'+
+        '</div></section>';
+    }else{
+      left='<section class="panel"><div class="big-center">'+
+        '<h2>'+esc(G.challenger)+" is de hoofdspeler"+'</h2>'+
+        '<p>Thema <strong style="color:var(--gold)">'+esc(ch.theme)+'</strong> tegen '+
+        G.wallStart+' aan de muur. Groep geheim op de telefoon, '+esc(ch.name)+
+        ' daarna op zijn telefoon of hardop.'+judgeHintHTML()+'</p>'+
+        '<div class="stage-actions" style="justify-content:center">'+
+        '<button type="button" class="btn primary big" data-advance>Start de eerste vraag</button></div>'+
+        '</div></section>';
+    }
   }
   else if(G.phase==="question"){
     var pending=wallIn().filter(function(p){ return G.answers[p.name]==null; });
@@ -2026,7 +2265,7 @@ function renderGame(){
           esc(G.q.opties[G.challengerAnswer])+'</strong>.'+judgeHintHTML()
         : ch.virtual
           ? '<strong>'+esc(ch.name)+'</strong> denkt na…'+judgeHintHTML()
-          : '<strong>'+esc(ch.name)+'</strong>, zeg je antwoord hardop. De jury tikt het aan.'+judgeHintHTML())+
+          : '<strong>'+esc(ch.name)+'</strong>, tik je antwoord aan op je telefoon of zeg het hardop. De jury tikt een hardop antwoord aan.'+judgeHintHTML())+
       '</p>'+
       '<div class="stage-actions">'+
       (said?'<button type="button" class="btn primary big" data-advance>Toon de uitslag</button>':"")+
@@ -2051,26 +2290,31 @@ function renderGame(){
       judgeHintHTML()+'</p>'+
       '<div class="stage-actions">'+
       '<button type="button" class="btn primary big" data-advance>'+
-      (!r.challengerCorrect?"Volgende uitdager loten"
-        : !wallIn().length?"Naar de winnaar":"Volgende vraag")+
+      (!r.challengerCorrect?"Naar de volgende uitdager"
+        : !wallIn().length?"Verder":"Volgende vraag")+
       '</button></div></section>';
   }
   else if(G.phase==="run-end"){
     var e=G.runEnd;
     left='<section class="panel"><div class="big-center">'+
-      '<h2>'+esc(e.name)+' is af</h2>'+
+      '<h2>'+(e.won?'🏆 '+esc(e.name)+' heeft gewonnen!':esc(e.name)+' is af')+'</h2>'+
       '<p>'+e.eliminated+' van de '+G.wallStart+' uitgeschakeld in '+
       e.questions+' '+plural(e.questions,"vraag","vragen")+'.'+
       (e.reason==="vragen-op"?' De vragen zijn op.':"")+
+      (G.winners.length?'<br />Al gewonnen: <strong>'+G.winners.map(esc).join(", ")+'</strong>.':"")+
+      (hasNextChallenger()
+        ?'<br />Nog aan bod: <strong>'+drawEligibleNames().map(esc).join(", ")+'</strong>.'
+        :"")+
       judgeHintHTML()+'</p>'+
       '<div class="stage-actions" style="justify-content:center">'+
-      '<button type="button" class="btn primary big" data-advance>Loot de volgende uitdager</button>'+
+      '<button type="button" class="btn primary big" data-advance>'+
+      (hasNextChallenger()?"Naar de loting":"Naar de uitslag")+'</button>'+
       '<button type="button" class="btn" data-save>Bewaar spel</button>'+
       '</div></div></section>';
   }
   else if(G.phase==="winner"){
     left='<section class="panel"><div class="big-center">'+
-      '<h2>🏆 '+esc(G.winner)+' wint!</h2>'+
+      '<h2>🏆 '+esc(G.winner)+(G.winner==="Iedereen"?' heeft gewonnen!':' wint!')+'</h2>'+
       '<p>'+esc(G.winNote)+'</p>'+
       '<div class="stage-actions" style="justify-content:center">'+
       '<button type="button" class="btn primary big" data-restart>Nieuw spel</button>'+
@@ -2113,6 +2357,9 @@ function bindStageButtons(){
   Array.prototype.forEach.call($("stage").querySelectorAll("[data-advance]"),function(btn){
     btn.addEventListener("click",advance);
   });
+  Array.prototype.forEach.call($("stage").querySelectorAll("[data-start-draw]"),function(btn){
+    btn.addEventListener("click",startDraw);
+  });
   Array.prototype.forEach.call($("stage").querySelectorAll("[data-jury-option]"),function(btn){
     btn.addEventListener("click",function(){
       recordChallengerAnswer(parseInt(btn.getAttribute("data-jury-option"),10));
@@ -2153,8 +2400,8 @@ function bindStageButtons(){
    (AES-GCM; sleutel en topic met PBKDF2, 100.000 iteraties, uit de code
    afgeleid), dus op de broker staan alleen een onherkenbaar topic en
    versleutelde berichten. Het juiste antwoord gaat nooit naar telefoons
-   vóór de uitslag: de groep antwoordt geheim en de jury noteert alleen
-   wat de hoofdspeler hardop zei. */
+   vóór de uitslag: de groep antwoordt geheim en de hoofdspeler antwoordt
+   daarna op zijn telefoon of hardop (jury noteert). */
 var MQTT_URL="wss://broker.emqx.io:8084/mqtt";
 var hostPeer=null, hostCode="", hostRoomOpen=false, hostConns={}, hostClaims={};
 var hostAdminName="", hostStartingWarned=false, rosterTimer=null;
@@ -2415,11 +2662,14 @@ function publicState(){
   return {
     phase:G.phase,paused:G.paused,round:G.round,
     roster:rosterNames(),claims:hostClaims,
-    adminName:hostAdminName,judgeName:judgeName(),
-    challenger:G.challenger,
+    adminName:hostAdminName,
+    judgeName:G.drawing?hostAdminName:judgeName(),
+    awaitingDraw:!!G.awaitingDraw,drawing:!!G.drawing,
+    challenger:G.drawing?"":G.challenger,
     themes:G.players.map(function(p){ return p.theme; }),
     virtuals:rosterVirtualNames(),skills:rosterSkills(),
-    wall:Object.assign({},G.wall),wallStart:G.wallStart,
+    wall:(G.awaitingDraw||G.drawing)?{}:Object.assign({},G.wall),
+    wallStart:G.wallStart,
     wallLeft:wallIn().length,
     q:G.q?{vraag:G.q.vraag,opties:G.q.opties}:null,
     qNum:G.qNum,serial:G.serial,answered:answered,
@@ -2430,7 +2680,8 @@ function publicState(){
       juist:G.reveal.juist,challengerCorrect:G.reveal.challengerCorrect,
       fallen:G.reveal.fallen,answers:G.reveal.answers,
       challengerAnswer:G.reveal.challengerAnswer}:null,
-    runEnd:G.runEnd,winner:G.winner,winNote:G.winNote,
+    runEnd:G.runEnd,winner:G.winner,winners:G.winners,winNote:G.winNote,
+    drawEligible:drawEligibleNames(),
     best:G.players.map(function(p){ return p.best; }),
     quizReady:true,
     startReady:startFields.startReady,startLabel:startFields.startLabel,
@@ -2548,6 +2799,19 @@ function handleHostData(peerId,msg){
   else if(msg.type==="jury-choice"){
     if(G&&myName&&myName===judgeName())
       recordChallengerAnswer(parseInt(msg.option,10));
+    else sendTo(conn,{type:"state",state:publicState()});
+  }
+  else if(msg.type==="challenger-answer"){
+    /* De hoofdspeler antwoordt zelf op zijn telefoon; alleen voor de
+       lopende vraag en alleen als hij de hoofdspeler is. Wie het eerst
+       antwoordt (telefoon of hardop via de jury) telt. */
+    if(G&&myName&&myName===G.challenger&&msg.serial===G.serial)
+      recordChallengerAnswer(parseInt(msg.option,10));
+    else sendTo(conn,{type:"state",state:publicState()});
+  }
+  else if(msg.type==="start-draw"){
+    /* Alleen de beheerder start de loting vanaf zijn telefoon. */
+    if(myName&&myName===hostAdminName) startDraw();
     else sendTo(conn,{type:"state",state:publicState()});
   }
   else if(msg.type==="start-game"){
@@ -2775,7 +3039,9 @@ function renderPhone(){
     '<p class="phone-note">'+
     (iAmAdmin?"Jij bent beheerder. ":"")+
     (st.phase==="lobby"?"Wachten tot het spel start."
-      :"Ronde "+st.round+" · hoofdspeler: <strong>"+esc(st.challenger||"—")+"</strong>")+
+      :st.phase==="draw"&&!st.challenger
+        ?"Ronde "+st.round+" · de loting"
+        :"Ronde "+st.round+" · hoofdspeler: <strong>"+esc(st.challenger||"—")+"</strong>")+
     (playerDisconnected?' <span style="color:#fcd34d">Verbinding weg; opnieuw verbinden…</span>':"")+
     '</p>';
   var body="";
@@ -2800,15 +3066,31 @@ function renderPhone(){
       :"Nog geen vragen geladen.")+'</p>';
   }
   else if(st.phase==="draw"){
-    body='<p class="phone-note">'+(isChallenger
-      ?"<strong>Jij bent de hoofdspeler!</strong> Antwoord straks hardop."
-      :"Hoofdspeler: <strong>"+esc(st.challenger)+"</strong>. Jij antwoordt geheim aan de muur.")+'</p>';
-    if(iAmJudge) body+=advanceBtnHTML("Start de eerste vraag");
+    if(st.awaitingDraw){
+      if(iAmAdmin){
+        body='<p class="phone-note"><strong>De loting.</strong> Start ze zodra iedereen klaar is.'+
+          ((st.drawEligible||[]).length
+            ?'<br />In de loting: <strong>'+st.drawEligible.map(esc).join(", ")+'</strong>':"")+'</p>'+
+          '<div class="phone-actions"><button type="button" class="btn primary big" data-phone-start-draw>Start de loting</button></div>';
+      }else{
+        body='<p class="phone-note"><strong>De loting.</strong> Wachten tot de beheerder'+
+          (st.adminName?" ("+esc(st.adminName)+")":"")+' ze start.'+
+          ((st.drawEligible||[]).length
+            ?'<br />In de loting: <strong>'+st.drawEligible.map(esc).join(", ")+'</strong>':"")+'</p>';
+      }
+    }else if(st.drawing){
+      body='<p class="phone-note"><strong>De loting loopt…</strong> Wie wordt de hoofdspeler?</p>';
+    }else{
+      body='<p class="phone-note">'+(isChallenger
+        ?"<strong>Jij bent de hoofdspeler!</strong> Antwoord straks op je telefoon of hardop."
+        :"Hoofdspeler: <strong>"+esc(st.challenger)+"</strong>. Jij antwoordt geheim aan de muur.")+'</p>';
+      if(iAmJudge) body+=advanceBtnHTML("Start de eerste vraag");
+    }
   }
   else if(st.phase==="question"&&st.q){
     if(isChallenger){
       body='<p class="phone-note"><strong>De groep antwoordt geheim.</strong> '+
-        'Antwoord daarna hardop.</p>';
+        'Antwoord daarna op je telefoon of hardop.</p>';
     }else if(myWallState!=="in"){
       body='<p class="phone-note">Je bent af in deze beurt en kijkt mee.</p>';
     }else if((st.answered||[]).indexOf(playerName)>=0||playerPicked!=null){
@@ -2828,8 +3110,16 @@ function renderPhone(){
       body='<p class="phone-note"><strong>'+esc(st.challenger)+'</strong> zei '+
         LETTERS[st.challengerAnswer]+', '+esc(st.q.opties[st.challengerAnswer])+'.</p>';
       if(iAmJudge) body+=advanceBtnHTML("Toon de uitslag");
+    }else if(isChallenger&&playerPicked!=null){
+      body='<p class="phone-note"><strong>Antwoord vastgelegd:</strong> '+
+        LETTERS[playerPicked]+', '+esc(st.q.opties[playerPicked])+'.</p>';
     }else if(isChallenger){
-      body='<p class="phone-note"><strong>Zeg je antwoord hardop.</strong></p>';
+      body='<p class="phone-note"><strong>Jouw antwoord.</strong> Tik het aan, of zeg het hardop.</p>'+
+        '<p style="font-weight:700;font-size:1.12rem">'+esc(st.q.vraag)+'</p>'+
+        st.q.opties.map(function(opt,i){
+          return '<button type="button" class="opt-btn" data-phone-challenger="'+i+'">'+
+            '<span class="letter">'+LETTERS[i]+'</span><span>'+esc(opt)+'</span></button>';
+        }).join("");
     }else if(iAmJudge){
       body='<p class="phone-note"><strong>Jij bent jury.</strong> Tik aan wat '+
         esc(st.challenger)+' hardop zei:</p>'+
@@ -2838,7 +3128,7 @@ function renderPhone(){
             '<span class="letter">'+LETTERS[i]+'</span><span>'+esc(opt)+'</span></button>';
         }).join("");
     }else{
-      body='<p class="phone-note">'+esc(st.challenger)+' antwoordt hardop. Jury: '+
+      body='<p class="phone-note">'+esc(st.challenger)+' antwoordt op zijn telefoon of hardop. Jury: '+
         esc(st.judgeName||"beheerder")+'.</p>';
     }
   }
@@ -2862,17 +3152,24 @@ function renderPhone(){
           '</span></button>';
       }).join("");
     if(iAmJudge)
-      body+=advanceBtnHTML(!r.challengerCorrect?"Volgende uitdager loten"
-        :st.wallLeft===0?"Naar de winnaar":"Volgende vraag");
+      body+=advanceBtnHTML(!r.challengerCorrect?"Naar de volgende uitdager"
+        :st.wallLeft===0?"Verder":"Volgende vraag");
   }
   else if(st.phase==="run-end"&&st.runEnd){
-    body='<p class="phone-note"><strong>'+esc(st.runEnd.name)+' is af</strong> met '+
-      st.runEnd.eliminated+' uitgeschakelde tegenstanders.</p>';
-    if(iAmJudge) body+=advanceBtnHTML("Loot de volgende uitdager");
+    body='<p class="phone-note"><strong>'+esc(st.runEnd.name)+
+      (st.runEnd.won?' heeft gewonnen!':' is af')+'</strong> met '+
+      st.runEnd.eliminated+' uitgeschakelde tegenstanders.'+
+      ((st.winners||[]).length
+        ?'<br />Al gewonnen: <strong>'+st.winners.map(esc).join(", ")+'</strong>.':"")+
+      ((st.drawEligible||[]).length
+        ?'<br />Nog aan bod: <strong>'+st.drawEligible.map(esc).join(", ")+'</strong>.':"")+
+      '</p>';
+    if(iAmJudge) body+=advanceBtnHTML((st.drawEligible||[]).length?"Naar de loting":"Naar de uitslag");
   }
   else if(st.phase==="winner"){
     body='<p class="phone-note" style="font-size:1.2rem">🏆 <strong>'+esc(st.winner)+
-      ' wint!</strong></p><p class="phone-note">'+esc(st.winNote||"")+'</p>';
+      (st.winner==="Iedereen"?' heeft gewonnen!':' wint!')+
+      '</strong></p><p class="phone-note">'+esc(st.winNote||"")+'</p>';
   }
   var actions='<div class="phone-actions">';
   if(!iAmAdmin&&!st.adminName)
@@ -2896,6 +3193,19 @@ function renderPhone(){
     btn.addEventListener("click",function(){
       phoneSend({type:"jury-choice",option:parseInt(btn.getAttribute("data-phone-jury"),10)});
     });
+  });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-phone-challenger]"),function(btn){
+    btn.addEventListener("click",function(){
+      playerPicked=parseInt(btn.getAttribute("data-phone-challenger"),10);
+      playerPickedSerial=st.serial;
+      phoneSend({type:"challenger-answer",option:playerPicked,serial:st.serial});
+      renderPhone();
+    });
+  });
+  var drawBtn=app.querySelector("[data-phone-start-draw]");
+  if(drawBtn) drawBtn.addEventListener("click",function(){
+    drawBtn.disabled=true;
+    phoneSend({type:"start-draw"});
   });
   Array.prototype.forEach.call(app.querySelectorAll("[data-phone-advance]"),function(btn){
     btn.addEventListener("click",function(){ phoneSend({type:"advance"}); });
@@ -2951,7 +3261,10 @@ $("minusBtn").addEventListener("click",function(){
   if(config.players>MIN_PLAYERS){ config.players--; renderNames(); refreshPrompt(); revalidate(); onRosterChanged(); }
 });
 $("plusBtn").addEventListener("click",function(){
-  if(config.players<MAX_PLAYERS){ config.players++; renderNames(); refreshPrompt(); revalidate(); onRosterChanged(); }
+  if(config.players<MAX_PLAYERS){
+    config.players++;
+    renderNames(); refreshPrompt(); revalidate(); onRosterChanged();
+  }
 });
 $("fillVirtualBtn").addEventListener("click",function(){
   while(config.players<MAX_WITH_VIRTUAL&&realCount()>=MIN_REAL){

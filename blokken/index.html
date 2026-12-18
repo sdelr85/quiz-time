@@ -140,6 +140,8 @@
   .names .pos{flex:0 0 38px;height:38px;display:grid;place-items:center;border-radius:10px;
     background:#04102c;border:1px solid var(--steel);font-weight:700;color:var(--ice)}
   .names input[type=text]{flex:1 1 150px;margin-top:0;width:auto}
+  .names li.virtual input[type=text]{border-color:var(--gold)}
+  .names li.virtual .pos{border-color:var(--gold);color:var(--gold)}
   .names select{flex:0 1 150px;margin-top:0;width:auto}
   .names select.skill{flex-basis:130px}
   .hint{color:var(--faint);font-size:.94rem}
@@ -489,7 +491,8 @@
   <div id="hostSetup">
     <section class="panel" aria-labelledby="h-spelers">
       <h2 id="h-spelers">1 · Spelers</h2>
-      <p class="sub">2 tot 12 spelers. Virtueel aanvullen kan tot 6 in totaal (minstens 2 echt).</p>
+      <p class="sub">2 tot 12 spelers. Virtueel aanvullen kan tot 6 in totaal (minstens 2 echt).
+         Een virtuele speler krijgt automatisch een naam; aanpassen mag.</p>
       <div class="grid2">
         <div>
           <label class="field">Aantal spelers
@@ -654,7 +657,10 @@ for(var ci=0;ci<MAX_PLAYERS;ci++){
 function playerNames(){
   var out=[];
   for(var i=0;i<config.players;i++)
-    out.push((config.names[i]||"").trim()||("Speler "+(i+1)));
+    /* Ingevulde naam wint altijd (virtuele spelers krijgen er automatisch
+       een); leeg geeft alleen nog als vangnet een standaardnaam. */
+    out.push((config.names[i]||"").trim()||
+      (isVirtualIndex(i)?"Virtuele speler "+(i+1):"Speler "+(i+1)));
   return out;
 }
 function isVirtualIndex(i){return config.types[i]==="virtueel";}
@@ -675,14 +681,65 @@ function configProblems(){
     problems.push("Minstens "+MIN_REAL+" echte spelers nodig.");
   return problems;
 }
+/* De naam van een virtuele speler hoeft niemand te bedenken: zodra je
+   "Virtuele speler" kiest, vult de app automatisch een naam in die nog
+   niet gekozen is, net zoals het thema in de andere spellen automatisch
+   wordt ingevuld. Aanpassen mag altijd; leegmaken of een dubbele naam
+   wordt opnieuw automatisch aangevuld. Een zelf ingevulde naam blijft
+   staan, en echte spelers houden altijd hun eigen naam. */
+var VIRTUAL_NAMES=["Robo-Rita","Slimme Sam","Pixel-Piet","Byte-Bieke",
+  "Nova","Turbo-Tom","Echo","Astro-An","Klik-Kaat","Volt-Vera",
+  "Orbit-Otto","Zappy"];
+function autoVirtualName(exceptIndex){
+  var used={};
+  for(var i=0;i<config.players;i++){
+    if(i===exceptIndex)continue;
+    var n=(config.names[i]||"").trim();
+    if(n)used[n.toLowerCase()]=true;
+  }
+  var free=VIRTUAL_NAMES.filter(function(n){return !used[n.toLowerCase()];});
+  if(free.length)return free[Math.floor(Math.random()*free.length)];
+  var name="Virtuele speler "+(exceptIndex+1),k=2;
+  while(used[name.toLowerCase()]){
+    name="Virtuele speler "+(exceptIndex+1)+" "+k;k++;
+  }
+  return name;
+}
+/* Virtuele spelers met een lege of dubbele naam krijgen automatisch een
+   andere naam. Geeft de gewijzigde rijen terug, zodat alleen die velden
+   bijgewerkt hoeven te worden. */
+function resolveVirtualNames(){
+  var seen={},changed=[];
+  for(var i=0;i<config.players;i++){
+    if(isVirtualIndex(i))continue;
+    var n=(config.names[i]||"").trim();
+    if(n)seen[n.toLowerCase()]=true;
+  }
+  for(var j=0;j<config.players;j++){
+    if(!isVirtualIndex(j))continue;
+    var name=(config.names[j]||"").trim();
+    if(!name||seen[name.toLowerCase()]){
+      config.names[j]=autoVirtualName(j);
+      name=config.names[j];
+      changed.push(j);
+    }
+    seen[name.toLowerCase()]=true;
+  }
+  return changed;
+}
 function renderNames(){
   var list=$("namesList");if(!list)return;
   var html="";
   for(var i=0;i<config.players;i++){
     var virtual=isVirtualIndex(i);
-    html+='<li><span class="pos">'+(i+1)+'</span>'+
+    html+='<li'+(virtual?' class="virtual"':'')+'><span class="pos">'+(i+1)+'</span>'+
       '<input type="text" data-name="'+i+'" value="'+esc(config.names[i])+'" '+
-        'placeholder="Naam speler '+(i+1)+'" aria-label="Naam speler '+(i+1)+'" maxlength="24" />'+
+        (virtual
+          ? 'placeholder="Naam automatisch ingevuld" '+
+            'title="Automatisch gekozen naam — aanpassen mag" '+
+            'aria-label="Naam virtuele speler '+(i+1)+', automatisch ingevuld, aanpassen mag" '
+          : 'placeholder="Naam speler '+(i+1)+'" aria-label="Naam speler '+(i+1)+'" ')+
+        'maxlength="24" autocomplete="off" />'+
       '<select data-type="'+i+'" aria-label="Soort speler '+(i+1)+'">'+
         '<option value="echt"'+(!virtual?" selected":"")+'>Echte speler</option>'+
         '<option value="virtueel"'+(virtual?" selected":"")+'>Virtuele speler</option>'+
@@ -702,11 +759,39 @@ function renderNames(){
       config.names[+el.getAttribute("data-name")]=el.value;
       onRosterChanged();
     });
+    /* Veld verlaten met een lege of dubbele naam bij een virtuele speler
+       (of een echte naam die die van een virtuele speler overneemt):
+       de virtuele speler krijgt automatisch een andere naam. Alleen de
+       gewijzigde velden bijwerken, geen volledige hertekening, zodat
+       een klik op een andere knop niet verloren gaat. */
+    el.addEventListener("blur",function(){
+      var changed=resolveVirtualNames();
+      if(!changed.length)return;
+      changed.forEach(function(j){
+        var field=list.querySelector('[data-name="'+j+'"]');
+        if(field)field.value=config.names[j];
+      });
+      $("configProblem").textContent=configProblems().join(" ");
+      onRosterChanged();
+    });
   });
   list.querySelectorAll("[data-type]").forEach(function(el){
     el.addEventListener("change",function(){
-      config.types[+el.getAttribute("data-type")]=el.value;
+      var idx=+el.getAttribute("data-type"),type=el.value;
+      config.types[idx]=type;
+      if(type==="virtueel"){
+        /* Meteen automatisch een naam invullen, tenzij er al zelf een
+           naam ingevuld was: die blijft staan. */
+        resolveVirtualNames();
+      }else if(VIRTUAL_NAMES.indexOf((config.names[idx]||"").trim())>=0){
+        /* Terug naar echte speler: de automatisch ingevulde naam hoort
+           bij de virtuele speler en verdwijnt weer. */
+        config.names[idx]="";
+      }
       renderNames();onRosterChanged();
+      /* Geen focus naar het naamveld: de naam is al ingevuld, dus er
+         hoeft niets getypt te worden (en op de telefoon springt er zo
+         geen toetsenbord open). Tik op het veld om hem te wijzigen. */
     });
   });
   list.querySelectorAll("[data-skill]").forEach(function(el){
