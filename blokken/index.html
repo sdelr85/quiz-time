@@ -294,11 +294,12 @@
   .bottom-row .btn{flex:1}
   .primary-action{width:100%;padding:18px;font-size:1.15rem;margin-top:12px}
   .guess-input{font-size:1.5rem;letter-spacing:.22em;text-align:center;text-transform:uppercase;font-weight:800}
-  .word-tiles{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0}
-  .word-tiles span{width:38px;height:46px;display:grid;place-items:center;border-radius:9px;
-    border:2px solid var(--steel);background:#04102c;font-family:"Bricolage Grotesque",sans-serif;
-    font-size:1.35rem;font-weight:800;color:var(--gold)}
-  .word-tiles span.hidden{color:var(--faint)}
+  .phone-hint{border:1px solid var(--gold);border-radius:14px;padding:12px 16px;margin-top:12px;
+    background:rgba(251,191,36,.08);text-align:center}
+  .phone-hint .lbl{display:block;color:var(--gold);font-size:.85rem;font-weight:700;
+    text-transform:uppercase;letter-spacing:.08em}
+  .phone-hint .val{font-size:1.15rem;font-weight:700}
+  .phone-hint .note{display:block;color:var(--muted);font-size:.92rem;font-weight:600;margin-top:4px}
 
   /* ---------- tv-scherm ---------- */
   #stage{display:none}
@@ -390,6 +391,15 @@
     font-family:"Bricolage Grotesque",sans-serif;font-weight:700;color:var(--gold);
     font-size:clamp(1.2rem,2.7vw,2rem);line-height:1.3;overflow-wrap:break-word
   }
+  /* Finale op tv: hint bij het woord + gevonden letters, altijd samen zichtbaar. */
+  .finale-word-box{border:1px solid rgba(251,191,36,.55);border-radius:14px;
+    background:rgba(251,191,36,.07);padding:10px 14px}
+  .finale-word-box .fw-hint{color:var(--muted);font-weight:600;
+    font-size:clamp(.95rem,1.7vw,1.12rem);overflow-wrap:break-word}
+  .finale-word-box .fw-hint strong{color:var(--gold)}
+  .finale-word-box .fw-letters{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;
+    color:var(--gold);letter-spacing:.08em;line-height:1.2;
+    font-size:clamp(1.3rem,2.8vw,2rem)}
   .big-message{
     font-family:"Bricolage Grotesque",sans-serif;font-weight:800;
     font-size:clamp(1.45rem,3.2vw,2.5rem);line-height:1.2
@@ -475,7 +485,9 @@
         <li><strong>Juist antwoord:</strong> punten + blokken laten vallen. Volle lijn = 50 punten.</li>
         <li><strong>Elke ronde anders;</strong> bij inzetten krijgt iedereen 3 vragen op een eigen leeg bord. De laagste valt af.</li>
         <li><strong>Finale:</strong> gokronde tussen 2 finalisten; de winnaar zoekt in 2 minuten
-          het woord van 8 letters, verstopt in de onderste 4 rijen.</li>
+          het woord van 8 letters, verstopt in de onderste 4 rijen. De klok loopt door tijdens
+          het plaatsen, er staat een hint bij het woord op tv en de gevonden letters zie je
+          alleen op het tv-scherm, niet op de telefoon.</li>
         <li><strong>Meespelen:</strong> 2 tot 12 spelers, tv + telefoon als drukknop.
           Virtueel aanvullen kan tot 6 in totaal; virtuele spelers zeggen hun antwoord hardop.</li>
       </ul>
@@ -544,7 +556,7 @@
       </div>
       <div id="pasteWrap" style="display:none;margin-top:14px">
         <label class="field">Plak de JSON
-          <textarea id="pasteText" rows="6" placeholder='{"vragen":[{"vraag":"…","antwoord":"…","hint":"…"}],"finaleWoorden":["vakantie"]}'></textarea>
+          <textarea id="pasteText" rows="6" placeholder='{"vragen":[{"vraag":"…","antwoord":"…","hint":"…"}],"finaleWoorden":[{"woord":"vakantie","hint":"Tijd om weg te gaan en te ontspannen"}]}'></textarea>
         </label>
         <button type="button" class="btn ice" id="pasteLoadBtn">Verwerk JSON</button>
       </div>
@@ -861,10 +873,13 @@ function buildPrompt(){
     "zeker weet zou kunnen zeggen. Die worden gebruikt voor virtuele spelers.\n\n"+
     "Geef daarnaast \"finaleWoorden\": precies 6 Nederlandse woorden van exact 8 letters "+
     "(alleen letters, geen spaties of streepjes), gewone woorden die iedereen kent, "+
-    "bijvoorbeeld \u201Cvakantie\u201D. Die woorden mogen niet als antwoord op een van de vragen voorkomen.\n\n"+
+    "bijvoorbeeld \u201Cvakantie\u201D. Die woorden mogen niet als antwoord op een van de vragen voorkomen. "+
+    "Bij elk finalewoord geef je ook een \"hint\": één korte omschrijving die tijdens de finale "+
+    "zichtbaar blijft en helpt om het woord te raden, zonder het woord zelf of een deel ervan "+
+    "te bevatten, bijvoorbeeld bij vakantie: \u201CTijd om weg te gaan en te ontspannen\u201D.\n\n"+
     "Controleer voor je antwoordt zelf: klopt elk antwoord echt, is er maar één juist antwoord "+
-    "mogelijk, verraadt geen enkele hint het antwoord, heeft elk finalewoord exact 8 letters, "+
-    "en staat er geen enkele vraag dubbel in de lijst?\n\n"+
+    "mogelijk, verraadt geen enkele hint het antwoord, heeft elk finalewoord exact 8 letters "+
+    "met een hint die het woord niet bevat, en staat er geen enkele vraag dubbel in de lijst?\n\n"+
     "Geef ALLEEN de JSON terug, zonder uitleg, zonder inleiding en zonder de vragen, hints of "+
     "finalewoorden in gewone tekst te tonen. Bewaar het resultaat als bestand met de neutrale "+
     "naam vragen.json. Gebruik exact deze structuur:\n\n"+
@@ -875,7 +890,8 @@ function buildPrompt(){
     "\"hint\": \"Een planeet in ons zonnestelsel\", \"alternatieven\": [], "+
     "\"verkeerd\": [\"Venus\", \"Mars\"]}\n"+
     "  ],\n"+
-    "  \"finaleWoorden\": [\"vakantie\"]\n"+
+    "  \"finaleWoorden\": [{\"woord\": \"vakantie\", "+
+    "\"hint\": \"Tijd om weg te gaan en te ontspannen\"}]\n"+
     "}";
 }
 function refreshPrompt(){var el=$("promptText");if(el)el.value=buildPrompt();}
@@ -973,12 +989,41 @@ function cleanQuestion(v){
     mediaZoekterm:hasMediaZoekterm(v)};
 }
 
-var BUILTIN_FINALE_WORDS=["VAKANTIE","VLINDERS","KASTELEN","FIETSPAD","WATERVAL","KAMPEREN","LEESBOEK","APPELSAP","PLANETEN","WANDELEN"];
+/* Elk finalewoord heeft een hint die tijdens de finale zichtbaar blijft. */
+var BUILTIN_FINALE_WORDS=[
+  {woord:"VAKANTIE",hint:"Tijd om weg te gaan en te ontspannen"},
+  {woord:"VLINDERS",hint:"Dieren met kleurrijke vleugels"},
+  {woord:"KASTELEN",hint:"Grote oude gebouwen van ridders en koningen"},
+  {woord:"FIETSPAD",hint:"Strook langs de weg voor tweewielers"},
+  {woord:"WATERVAL",hint:"Een rivier die van een hoogte omlaag stort"},
+  {woord:"KAMPEREN",hint:"Slapen in een tent in de natuur"},
+  {woord:"LEESBOEK",hint:"Met pagina's vol verhalen"},
+  {woord:"APPELSAP",hint:"Drank van geperst fruit"},
+  {woord:"PLANETEN",hint:"Ze draaien rond de zon"},
+  {woord:"WANDELEN",hint:"Te voet op pad in de natuur"}
+];
+function builtinFinaleHint(word){
+  for(var i=0;i<BUILTIN_FINALE_WORDS.length;i++)
+    if(BUILTIN_FINALE_WORDS[i].woord===word)return BUILTIN_FINALE_WORDS[i].hint;
+  return "";
+}
+/* Finalewoorden komen als {"woord":"vakantie","hint":"…"}. Een losse
+   string uit een oudere lijst telt alleen mee als er een ingebouwde
+   hint bij hoort: zonder hint is het woord in de finale niet bruikbaar. */
 function cleanFinaleWords(raw){
   var out=[],seen={};
-  (Array.isArray(raw)?raw:[]).forEach(function(w){
-    var clean=normalizeWord(w);
-    if(clean.length===8&&!seen[clean]){seen[clean]=1;out.push(clean);}
+  (Array.isArray(raw)?raw:[]).forEach(function(entry){
+    var word="",hint="";
+    if(entry&&typeof entry==="object"){
+      word=normalizeWord(entry.woord||entry.word||entry.finaleWoord||"");
+      hint=String(entry.hint||entry.tip||entry.omschrijving||"").trim().slice(0,140);
+    }else{
+      word=normalizeWord(entry);
+    }
+    if(word.length!==8||seen[word])return;
+    if(!hint||normalizeWord(hint).indexOf(word)>=0)hint=builtinFinaleHint(word);
+    if(!hint)return;
+    seen[word]=1;out.push({woord:word,hint:hint});
   });
   return out;
 }
@@ -1008,9 +1053,12 @@ function validateQuiz(data){
   var noWrong=vragen.filter(function(q){return !q.verkeerd.length;}).length;
   if(noWrong&&virtualCount()>0)
     warnings.push(noWrong+" vragen zonder foute antwoorden voor virtuele spelers.");
-  var finaleWoorden=cleanFinaleWords(data.finaleWoorden||data.finaleWords||data.woorden);
+  var rawFinale=data.finaleWoorden||data.finaleWords||data.woorden;
+  var finaleWoorden=cleanFinaleWords(rawFinale);
   if(!finaleWoorden.length)
-    warnings.push("Geen finalewoord van 8 letters; ingebouwd woord wordt gebruikt.");
+    warnings.push("Geen finalewoord van 8 letters met hint; ingebouwd woord met hint wordt gebruikt.");
+  else if(Array.isArray(rawFinale)&&finaleWoorden.length<rawFinale.length)
+    warnings.push("Niet alle finalewoorden zijn bruikbaar (exact 8 letters + hint nodig).");
   var zoektermOnly=vragen.filter(function(q){
     return q.mediaZoekterm&&!q.media.some(function(m){return m.url;});
   }).length;
@@ -1320,7 +1368,9 @@ function exampleQuiz(){
     vragen:EXAMPLE_Q.map(function(r){
       return {vraag:r[0],antwoord:r[1],alternatieven:[],verkeerd:[r[2]],hint:r[3],media:[],mediaZoekterm:false};
     }),
-    finaleWoorden:["VAKANTIE","VLINDERS","KASTELEN","FIETSPAD","WATERVAL","KAMPEREN"]};
+    finaleWoorden:BUILTIN_FINALE_WORDS.slice(0,6).map(function(w){
+      return {woord:w.woord,hint:w.hint};
+    })};
 }
 function loadExample(){
   if(config.names.every(function(n){return !n.trim();})){
@@ -1621,7 +1671,7 @@ function startGame(){
     steal:false,soloDouble:false,virtualAnswer:"",virtualSpeaking:false,
     knows:{},revealAnswer:false,
     message:null,eliminatedName:"",tied:[],tiebreakRemaining:[],tiebreakSafe:[],
-    finalists:[],winner:"",finalist:"",finaleWord:"",finaleLetters:[],wordFound:false,
+    finalists:[],winner:"",finalist:"",finaleWord:"",finaleHint:"",finaleLetters:[],wordFound:false,
     finaleCorrect:0,clockRemaining:0,clockEndsAt:0,deadline:0,onDeadline:null,
     timers:[],paused:false,voiceSerial:0,speaking:false,speakText:"",speakKind:"presenter",
     afterSpeak:null,afterPlacement:null,turnOrder:[],adminName:hostAdminName,
@@ -1665,7 +1715,7 @@ function roundIntro(){
   G.context="round";
   G.roundType=roundTypeFor(G.roundIndex);
   resetRoundScores();
-  G.board=emptyBoard();G.piece=null;G.placing=null;G.finaleLetters=[];
+  G.board=emptyBoard();G.piece=null;G.placing=null;G.finaleLetters=[];G.finaleHint="";
   G.phase="round-intro";G.question=null;G.buzzer="";G.answerer="";G.jury="";
   G.eliminatedName="";G.tied=[];
   G.message={title:"Ronde "+(G.roundIndex+1)+": "+G.roundType.name,
@@ -2235,7 +2285,7 @@ function lockPiece(){
   if(foundNow.length){
     sndLine();
     G.message={title:"Letter gevonden: "+foundNow.join(", ")+"!",
-      sub:"Het woord tot nu toe: "+finaleWordDisplay(),kind:"gold"};
+      sub:"Kijk op tv hoe het woord eruitziet.",kind:"gold"};
   }
   var fullRows=[];
   for(var r=0;r<BOARD_H;r++)
@@ -2273,7 +2323,7 @@ function lockPiece(){
         if(foundShift.length){
           sndLine();
           G.message={title:"Letter gevonden: "+foundShift.join(", ")+"!",
-            sub:"Het woord tot nu toe: "+finaleWordDisplay(),kind:"gold"};
+            sub:"Kijk op tv hoe het woord eruitziet.",kind:"gold"};
         }
       }
       nextPieceOrFinish();
@@ -2448,7 +2498,7 @@ function adminAdvance(){
 function duelIntro(){
   G.context="duel";
   resetRoundScores();
-  G.board=emptyBoard();G.piece=null;G.placing=null;G.finaleLetters=[];
+  G.board=emptyBoard();G.piece=null;G.placing=null;G.finaleLetters=[];G.finaleHint="";
   G.phase="round-intro";G.question=null;G.eliminatedName="";G.tied=[];
   G.message={title:"Finale: gokronde",
     sub:G.finalists.join(" tegen ")+". 5 gokvragen: druk na de hint. "+
@@ -2479,9 +2529,11 @@ function endDuel(){
   G.winner=winner;G.finalist=winner;
   G.context="finale";G.phase="finale-intro";G.question=null;
   G.board=emptyBoard();G.piece=null;G.placing=null;
+  G.finaleHint="";
   G.message={title:winner+" wint de gokfinale!",
-    sub:"2 minuten vragen: per juist antwoord een blok laten vallen. "+
-      "De 8 letters zitten verstopt in de onderste 4 rijen."};
+    sub:"2 minuten vragen: per juist antwoord een blok laten vallen, de klok loopt "+
+      "door tijdens het plaatsen. Er staat een hint bij het woord op tv; de 8 letters "+
+      "zitten verstopt in de onderste 4 rijen en verschijnen alleen op het tv-scherm."};
   sndFanfare();confettiBurst(false);
   renderGame();broadcastState();
   speakGame(winner+" wint de gokfinale en speelt nu de echte finale. "+
@@ -2491,10 +2543,20 @@ function endDuel(){
 function finaleWordDisplay(){
   return G.finaleLetters.map(function(l){return l.found?l.letter:"·";}).join(" ");
 }
+/* Alleen op het tv-scherm: de hint bij het woord en de gevonden letters. */
+function finaleWordHTML(){
+  if(!G.finaleLetters.length)return "";
+  return '<div class="finale-word-box">'+
+    (G.finaleHint?'<div class="fw-hint"><strong>Hint:</strong> '+esc(G.finaleHint)+"</div>":"")+
+    '<div class="fw-letters">'+esc(finaleWordDisplay())+"</div></div>";
+}
 function startFinaleWord(){
   var words=(loadedQuiz.finaleWoorden&&loadedQuiz.finaleWoorden.length)
     ?loadedQuiz.finaleWoorden:BUILTIN_FINALE_WORDS;
-  G.finaleWord=words[Math.floor(Math.random()*words.length)];
+  var picked=words[Math.floor(Math.random()*words.length)];
+  G.finaleWord=typeof picked==="string"?picked:picked.woord;
+  G.finaleHint=(picked&&picked.hint)||builtinFinaleHint(G.finaleWord)||
+    "Een alledaags woord van 8 letters";
   /* De 8 letters zitten verstopt op willekeurige vakjes in de
      onderste 4 rijen, door elkaar. Niemand ziet waar ze zitten;
      een letter verschijnt pas als een blok erop landt. */
@@ -2510,8 +2572,11 @@ function startFinaleWord(){
   G.jury=G.permanentJury||chooseJury(G.finalist)||
     G.finalists.filter(function(n){return n!==G.finalist;})[0]||"";
   G.phase="result";
-  G.message={title:"De klok start zo",sub:"Veel succes, "+G.finalist+"!",kind:"gold"};
-  speakGame("De klok start. Veel succes, "+G.finalist+"!",
+  G.message={title:"De klok start zo",
+    sub:"Veel succes, "+G.finalist+
+      "! De gevonden letters zie je alleen hier op tv.",kind:"gold"};
+  speakGame("De klok start. De hint bij het woord: "+G.finaleHint+
+    ". Veel succes, "+G.finalist+"!",
     "presenter",function(){nextFinaleQuestion();});
   renderGame();broadcastState();
 }
@@ -2540,17 +2605,20 @@ function pauseFinaleClock(){
 function judgeFinaleAnswer(good,isPass){
   if(G.phase!=="finale-judging"&&G.phase!=="finale-speaking")return;
   clearTimers();
-  pauseFinaleClock();
+  if(G.clockEndsAt&&Date.now()>=G.clockEndsAt){finaleTimeUp();return;}
   G.revealAnswer=true;
   if(good){
+    /* De klok blijft doorlopen terwijl de finalist zijn blok plaatst;
+       pas als het blok ligt, wordt de resterende tijd vastgezet. */
     sndGood();G.finaleCorrect++;
     G.phase="result";
     G.message={title:"Juist! Laat een blok vallen",
       sub:"Antwoord: "+G.question.antwoord+
-        ". De letters zitten in de onderste 4 rijen.",kind:"good"};
+        ". De klok loopt door! De letters zitten in de onderste 4 rijen.",kind:"good"};
     renderGame();broadcastState();
-    speakGame("Juist! Laat een blok vallen.","presenter",null);
+    speakGame("Juist! Laat een blok vallen. De klok loopt door!","presenter",null);
     startPlacement(G.finalist,1,function(){
+      pauseFinaleClock();
       var foundCount=G.finaleLetters.filter(function(l){return l.found;}).length;
       if(foundCount>=G.finaleLetters.length){
         guessPhase(false);
@@ -2561,6 +2629,7 @@ function judgeFinaleAnswer(good,isPass){
       }else finaleTimeUp();
     });
   }else{
+    pauseFinaleClock();
     sndBad();
     G.phase="result";
     G.message={title:isPass?"Pas":"Fout",
@@ -2577,9 +2646,8 @@ function guessPhase(optional){
   resetVirtualAnswer();
   G.phase="finale-guess";G.guessReturn=optional?"question":"";
   G.message={title:"Raad het woord",
-    sub:"Tot nu toe: "+finaleWordDisplay()+
-      (optional?" — raden of doorspelen. Foute gok: −10 seconden."
-               :" — alle letters gevonden!"),
+    sub:optional?"Raden of doorspelen. Foute gok: −10 seconden."
+                 :"Alle letters gevonden!",
     kind:"gold"};
   setDeadline(25000,function(){
     if(optional&&G.clockRemaining>0)nextFinaleQuestion();
@@ -2592,6 +2660,7 @@ function requestGuess(name){
   if(!G||G.paused||G.virtualSpeaking||G.context!=="finale"||name!==G.finalist)return;
   if(G.phase!=="finale-judging"&&G.phase!=="finale-speaking")return;
   clearTimers();cancelSpeech();G.voiceSerial++;G.speaking=false;
+  if(G.clockEndsAt&&Date.now()>=G.clockEndsAt){finaleTimeUp();return;}
   pauseFinaleClock();
   guessPhase(true);
 }
@@ -2607,7 +2676,7 @@ function submitGuess(name,guess){
   G.clockRemaining=Math.max(0,G.clockRemaining-10000);
   G.phase="result";
   G.message={title:"Dat is het woord niet",
-    sub:"−10 seconden. Tot nu toe: "+finaleWordDisplay(),kind:"bad"};
+    sub:"−10 seconden.",kind:"bad"};
   renderGame();broadcastState();
   speakGame("Dat is het woord niet. Min tien seconden.","presenter",function(){
     if(G.clockRemaining>0)nextFinaleQuestion();
@@ -2623,10 +2692,14 @@ function skipGuess(name){
 function finaleTimeUp(){
   clearTimers();clearDeadline();pauseFinaleClock();resetVirtualAnswer();
   G.clockRemaining=0;
+  /* Ook als de tijd om is tijdens het plaatsen: blok en bediening weg,
+     meteen naar de laatste kans om te raden. */
+  G.placing=null;G.piece=null;G.afterPlacement=null;G.pendingAfter=null;
+  G.flashRows=[];
   if(G.wordFound){finaleEnd(true);return;}
   G.phase="finale-guess";G.guessReturn="";
   G.message={title:"De tijd is om!",
-    sub:"Laatste kans: "+finaleWordDisplay(),kind:"gold"};
+    sub:"Laatste kans om te raden.",kind:"gold"};
   sndTime();
   renderGame();broadcastState();
   speakGame("De tijd is om! Laatste kans om het woord te raden.",
@@ -2801,7 +2874,8 @@ function resumeGame(){
     G.deadline=Date.now()+G.pauseDeadlineRemaining;
   G.pauseDeadlineRemaining=0;
   if((G.context==="round"&&G.roundType.id==="bliksem"&&G.phase==="buzz")||
-     (G.context==="finale"&&(G.phase==="finale-speaking"||G.phase==="finale-judging")))
+     (G.context==="finale"&&(G.phase==="finale-speaking"||
+       G.phase==="finale-judging"||G.phase==="placing"||G.pendingAfter)))
     G.clockEndsAt=Date.now()+G.clockRemaining;
   /* Vallend blok: na de pauze niet meteen een rij zakken of vastzitten. */
   if(G.phase==="placing"&&G.piece){
@@ -2826,7 +2900,7 @@ function tick(){
     if(!G)return;
   }
   if(G.context==="finale"&&G.clockEndsAt&&now>=G.clockEndsAt&&
-     (G.phase==="finale-speaking"||G.phase==="finale-judging")){
+     G.phase!=="finale-guess"&&G.phase!=="game-end"&&G.phase!=="finale-intro"){
     cancelSpeech();G.voiceSerial++;G.speaking=false;
     finaleTimeUp();
     return;
@@ -3015,18 +3089,17 @@ function sideHTML(){
       '<div class="big-message">Blok '+(G.placing.total-left+1)+" van "+
       G.placing.total+"</div>"+
       '<div class="sub-message">Het blok zakt vanzelf; bedien het op de telefoon. '+
-      (G.context==="finale"?"De letters zitten in de onderste 4 rijen.":
+      (G.context==="finale"?"De klok loopt door! De letters zitten in de onderste 4 rijen.":
        "Volle lijn = "+(G.roundType.id==="lijn"?"100":"50")+" punten.")+"</div>";
     if(G.message&&G.message.kind==="gold")
       html+='<div class="sub-message result-gold"><strong>'+
         esc(G.message.title)+"</strong> "+esc(G.message.sub)+"</div>";
-    if(G.context==="finale")
-      html+='<div class="hint-big">'+esc(finaleWordDisplay())+"</div>";
+    if(G.context==="finale")html+=finaleWordHTML();
     return html;
   }
   if(G.phase==="finale-guess"){
     html+='<div class="big-message result-gold">'+esc(G.message.title)+"</div>"+
-      '<div class="hint-big">'+esc(finaleWordDisplay())+"</div>"+
+      finaleWordHTML()+
       '<div class="sub-message">'+esc(G.message.sub)+"</div>"+
       (G.virtualAnswer
         ?'<div class="sub-message"><strong>'+esc(G.finalist)+
@@ -3040,8 +3113,7 @@ function sideHTML(){
         G.message.kind==="bad"?" result-bad":" result-gold")+'">'+
         esc(G.message.title)+"</div>"+
         '<div class="sub-message">'+esc(G.message.sub)+"</div>";
-    if(G.context==="finale")
-      html+='<div class="hint-big">'+esc(finaleWordDisplay())+"</div>";
+    if(G.context==="finale")html+=finaleWordHTML();
     return html;
   }
   /* Vraagfases */
@@ -3092,8 +3164,7 @@ function sideHTML(){
     html+='<div class="sub-message">'+(G.virtualSpeaking
       ?esc(G.answerer)+" zegt het antwoord…"
       :"Antwoord hardop; de jury beoordeelt.")+"</div>";
-  if(G.context==="finale")
-    html+='<div class="hint-big">'+esc(finaleWordDisplay())+"</div>";
+  if(G.context==="finale")html+=finaleWordHTML();
   return html;
 }
 function controlsHTML(){
@@ -3516,6 +3587,19 @@ function claimedNameOf(peerId){
   return found;
 }
 
+/* Bericht voor de telefoons: in de finale zonder gevonden letters,
+   zodat de finalist ze alleen op tv ziet. Na afloop mag het woord wel. */
+function phoneMessage(){
+  if(!G||!G.message)return null;
+  var title=G.message.title,sub=G.message.sub;
+  if(G.context==="finale"&&G.phase!=="game-end"){
+    title=title.replace(/^Letter gevonden:.*!$/,"Letter gevonden!");
+    var display=finaleWordDisplay();
+    if(display&&sub.indexOf(display)>=0)
+      sub=sub.split(display).join("de letters op tv");
+  }
+  return {title:title,sub:sub};
+}
 function publicState(){
   if(!G){
     return {phase:"lobby",context:"lobby",roster:playerNames(),claims:hostClaims,
@@ -3555,11 +3639,12 @@ function publicState(){
     placingTotal:G.placing?G.placing.total:0,
     finalists:G.finalists,finalist:G.finalist,winner:G.winner,
     wordFound:G.wordFound,finaleCorrect:G.finaleCorrect,
-    finaleLetters:(G.finaleLetters||[]).map(function(l){
-      return l.found?l.letter:null;
-    }),
+    /* De gevonden letters gaan bewust niet naar de telefoons: die staan
+       alleen op het tv-scherm. De hint mag wel mee. */
+    finaleHint:G.context==="finale"?(G.finaleHint||""):"",
+    finaleLetters:[],
     eliminatedName:G.eliminatedName,tied:G.tied,
-    message:G.message?{title:G.message.title,sub:G.message.sub}:null,
+    message:phoneMessage(),
     quizReady:true
   };
 }
@@ -3966,7 +4051,7 @@ function phoneStatus(st){
   if(st.phase==="placing")
     return st.placingName===me
       ?"Laat je blok vallen! Blok "+(st.placingTotal-st.placingLeft+1)+
-        " van "+st.placingTotal
+        " van "+st.placingTotal+(st.context==="finale"?" — de klok loopt door!":"")
       :st.placingName+" laat blokken vallen";
   if(st.phase==="finale-guess")
     return st.finalist===me?"Raad het verborgen woord!":
@@ -4070,6 +4155,13 @@ function renderPhone(){
     '<div class="own-status">'+esc(st.roundLabel||"")+
     (st.phase!=="lobby"?" · punten deze ronde: "+myScore:"")+"</div></div>";
   if(playerError)html+='<p class="problem" aria-live="polite">'+esc(playerError)+"</p>";
+  /* Finale: de hint staat ook op de telefoon van de finalist, maar de
+     gevonden letters niet — die staan alleen op het tv-scherm. */
+  if(st.context==="finale"&&st.finaleHint&&st.finalist===me&&
+     st.phase!=="game-end"&&st.phase!=="finale-intro"&&st.phase!=="placing")
+    html+='<div class="phone-hint"><span class="lbl">Hint bij het woord</span>'+
+      '<span class="val">'+esc(st.finaleHint)+"</span>"+
+      '<span class="note">De gevonden letters zie je alleen op het tv-scherm.</span></div>';
   if(st.message&&(st.phase==="result"||st.phase==="elimination"||
      st.phase==="game-end"||st.phase==="finale-intro"))
     html+='<p class="phone-sub"><strong>'+esc(st.message.title)+"</strong><br />"+
@@ -4109,7 +4201,8 @@ function renderPhone(){
       '<button type="button" class="move-btn" data-move="right" aria-label="Blok naar rechts">▶</button>'+
       '<button type="button" class="move-btn drop" data-move="drop">▼ Val</button>'+
       "</div>"+
-      '<p class="phone-sub">Het blok zakt vanzelf. Gestreept = landingsplek.</p>';
+      '<p class="phone-sub">Het blok zakt vanzelf. Gestreept = landingsplek.'+
+      (st.context==="finale"?" De klok loopt door; letters zie je alleen op tv.":"")+"</p>";
   }
   /* Pas-knop voor wie antwoordt. */
   if((st.phase==="turn-judging"&&st.answerer===me)||
@@ -4123,9 +4216,10 @@ function renderPhone(){
       "Ik raad het woord</button>";
   }
   if(st.phase==="finale-guess"){
-    html+='<div class="word-tiles">'+(st.finaleLetters||[]).map(function(l){
-      return '<span class="'+(l?"":"hidden")+'">'+esc(l||"?")+"</span>";
-    }).join("")+"</div>";
+    /* Geen letters op de telefoon: raden doe je met de hint hierboven
+       en de gevonden letters op het tv-scherm. */
+    if(st.finalist!==me)
+      html+='<p class="phone-sub">Kijk naar de tv voor de gevonden letters.</p>';
     if(st.finalist===me){
       html+='<label class="field">Jouw woord van 8 letters'+
         '<input type="text" id="guessInput" class="guess-input" maxlength="8" '+

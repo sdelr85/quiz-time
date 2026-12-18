@@ -3140,6 +3140,24 @@ function cardsHTML(){
         meta=a&&a.locked?"antwoord binnen":"";
         score="?";
       }
+    }else{
+      /* Tussenstand, gelijke stand en afvaller: het vakje toont de
+         rondescore tot nu toe (zoals in de stand-tekst erboven), met
+         daaronder wat deze vraag erbij gaf. */
+      score=p?p.scoreRound:"";
+      if(a&&a.score!=null){
+        answer=a.text||"—";
+        if(a.score===0){cls+=" pointless";meta="POINTLESS! · +0";}
+        else if(a.score===100){
+          cls+=" wrong";
+          meta=(a.verdict==="empty"?"geen antwoord":"fout")+" · +100";
+        }
+        else meta="+"+a.score+" deze vraag";
+      }else{
+        meta="punten";
+      }
+      if(G.phase==="elimination"&&name===G.eliminatedName)
+        meta="valt af · "+meta;
     }
     return '<div class="'+cls+'"><div class="pname">'+esc(name)+'</div>'+
       '<div class="panswer">'+esc(answer)+'</div>'+
