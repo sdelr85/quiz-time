@@ -623,7 +623,7 @@
 
     <section class="panel" aria-labelledby="roomH">
       <h2 id="roomH">3 · Telefoons verbinden</h2>
-      <p class="sub">Maak een spelkamer, laat iedereen scannen en hun naam kiezen. Eén speler tikt “Ik ben beheerder”. Laat dit tabblad open.</p>
+      <p class="sub">Maak een spelkamer, laat iedereen scannen en hun naam kiezen. Eén speler tikt “Ik ben beheerder” en ziet dan “Start het spel” op de telefoon. Laat dit tabblad open.</p>
       <div class="room-grid">
         <div>
           <div class="qr-box" id="joinQr" aria-label="QR-code om mee te spelen"></div>
@@ -2344,6 +2344,7 @@ function publicState(){
   if(!G){
     return {phase:"lobby",context:"lobby",roster:playerNames(),claims:hostClaims,
       adminName:hostAdminName,virtuals:rosterVirtualNames(),skills:rosterSkills(),
+      startWarned:startWarned,canStart:!configProblems().length,
       alive:playerNames(),eliminated:[],scores:{},totals:{},paused:false,serial:0};
   }
   var scores={},totals={},finale={};
@@ -2489,9 +2490,23 @@ function updateStartBar(){
   }else if(!hostRoomOpen){
     info.innerHTML=base+"<br />Zonder spelkamer speel je op dit scherm.";
   }else{
-    info.innerHTML=base+"<br />Iedereen verbonden.";
+    info.innerHTML=base+"<br />Iedereen verbonden. Beheerder "+
+      esc(hostAdminName)+" kan op de telefoon starten.";
   }
   btn.disabled=false;
+}
+/* Starten kan op het tv-scherm én op de telefoon van de beheerder.
+   Ontbreken er nog spelers (of is er nog geen beheerder), dan waarschuwt
+   de eerste tik en start de tweede tik toch — op beide schermen gelijk. */
+function tryStartGame(){
+  if(G||configProblems().length)return;
+  var real=playerNames().filter(function(n,i){return !isVirtualIndex(i);});
+  var missing=real.filter(function(n){return !hostClaims[n];});
+  if(hostRoomOpen&&(missing.length||!hostAdminName)&&!startWarned){
+    startWarned=true;updateStartBar();broadcastState();return;
+  }
+  startWarned=false;
+  startGame();
 }
 function handleHostData(peerId,msg){
   if(!msg||typeof msg!=="object")return;
@@ -2559,7 +2574,8 @@ function handleHostData(peerId,msg){
     if(!hostAdminName||me!==hostAdminName){
       sendTo(conn,{type:"state",state:publicState()});return;
     }
-    if(msg.action==="advance")adminAdvance();
+    if(msg.action==="start"){if(!G)tryStartGame();}
+    else if(msg.action==="advance")adminAdvance();
     else if(msg.action==="pause")pauseGame();
     else if(msg.action==="resume")resumeGame();
     else if(msg.action==="stop")stopGame();
@@ -3091,13 +3107,29 @@ function renderPhone(){
   var participant=st.participants.indexOf(me)>=0;
   var submitted=st.submitted.indexOf(me)>=0;
   if(phoneDraft.serial!==st.serial)phoneDraft=makeBuilderDraft(st.serial);
+  var lobbyMissing=st.phase==="lobby"
+    ?st.roster.filter(function(name){
+       return st.virtuals.indexOf(name)<0&&!st.claims[name];})
+    :[];
   var status="",sub=st.roundLabel||"",extra="";
   if(st.paused){
     status="Pauze";
     sub="Even wachten.";
+  }else if(st.phase==="lobby"&&isAdmin){
+    /* Eens beheerder gekozen, ziet die meteen de startknop (adminRow). */
+    status="Jij bent beheerder";
+    if(st.canStart===false)
+      sub="Stel eerst de spelers goed in op het tv-scherm.";
+    else if(lobbyMissing.length)
+      sub="Nog niet verbonden: "+esc(lobbyMissing.join(", "))+"."+
+        (st.startWarned?" Tik nog eens op Start om toch te starten.":"");
+    else
+      sub="Iedereen verbonden.";
   }else if(st.phase==="lobby"){
     status="Verbonden als "+me;
-    sub="Wacht tot het spel start.";
+    sub=st.adminName
+      ?"Beheerder "+esc(st.adminName)+" start het spel."
+      :"Wacht tot het spel start.";
   }else if(st.phase==="game-end"){
     status=st.winner===me?"Jij wint Cijfers en Letters!":st.winner+" wint";
     sub="Eindstand op tv.";
@@ -3172,7 +3204,12 @@ function renderPhone(){
       (out?" · afgevallen":"")+"</p>";
   }
   var adminRow="";
-  if(st.phase==="lobby"&&!st.adminName){
+  if(st.phase==="lobby"&&isAdmin){
+    adminRow='<div class="admin-row"><button class="btn gold submit-btn" type="button" id="adminStart" style="flex:1 1 100%;margin-top:0"'+
+      (st.canStart===false?" disabled":"")+">"+
+      (st.startWarned&&lobbyMissing.length?"Toch starten":"Start het spel")+
+      "</button></div>";
+  }else if(st.phase==="lobby"&&!st.adminName){
     adminRow='<div class="admin-row"><button class="btn gold" type="button" id="adminClaim">Ik ben beheerder</button></div>';
   }else if(isAdmin&&st.phase!=="lobby"){
     adminRow='<div class="admin-row">'+
@@ -3208,6 +3245,11 @@ function renderPhone(){
   });
   var ac=$("adminClaim");
   if(ac)ac.addEventListener("click",function(){playerSend({type:"admin-claim"});});
+  var as=$("adminStart");
+  if(as)as.addEventListener("click",function(){
+    as.disabled=true;
+    playerSend({type:"admin",action:"start"});
+  });
   var ap=$("adminPause"),ar=$("adminResume"),aa=$("adminAdvance");
   if(ap)ap.addEventListener("click",function(){playerSend({type:"admin",action:"pause"});});
   if(ar)ar.addEventListener("click",function(){playerSend({type:"admin",action:"resume"});});
@@ -3322,16 +3364,7 @@ function init(){
     if(hostPeer||hostCreating)closeRoom();
     else createRoom();
   });
-  $("startBtn").addEventListener("click",function(){
-    if(configProblems().length)return;
-    var real=playerNames().filter(function(n,i){return !isVirtualIndex(i);});
-    var missing=real.filter(function(n){return !hostClaims[n];});
-    if(hostRoomOpen&&(missing.length||!hostAdminName)&&!startWarned){
-      startWarned=true;updateStartBar();return;
-    }
-    startWarned=false;
-    startGame();
-  });
+  $("startBtn").addEventListener("click",tryStartGame);
   $("stagePause").addEventListener("click",function(){
     if(G&&!G.paused)pauseGame();
     else if(G&&G.paused)resumeGame();

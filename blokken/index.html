@@ -367,7 +367,6 @@
   .cell.piece{outline:2px solid #fff;outline-offset:-2px;z-index:1}
   .cell.ghost{background:rgba(125,211,252,.22);outline:2px dashed rgba(125,211,252,.75);outline-offset:-2px}
   .cell.flash{background:#fff!important}
-  .cell.letter-hidden{background:#1e3a6e;color:var(--gold);border:1px dashed var(--gold)}
   .cell.letter-found{background:var(--gold);color:var(--gold-ink)}
   .board-caption{color:var(--muted);font-weight:700;text-align:center;font-size:clamp(.82rem,1.5vw,1rem)}
   .board-caption strong{color:var(--gold)}
@@ -474,7 +473,7 @@
         <li><strong>Juist antwoord:</strong> punten + blokken laten vallen. Volle lijn = 50 punten.</li>
         <li><strong>Elke ronde anders</strong> (drukken, inzetten, gokken …); de laagste valt af.</li>
         <li><strong>Finale:</strong> gokronde tussen 2 finalisten; de winnaar zoekt in 2 minuten
-          het verborgen woord van 8 letters.</li>
+          het woord van 8 letters, verstopt in de onderste 4 rijen.</li>
         <li><strong>Meespelen:</strong> 2 tot 12 spelers, tv + telefoon als drukknop.
           Virtueel aanvullen kan tot 6 in totaal.</li>
       </ul>
@@ -552,7 +551,7 @@
     <section class="panel" aria-labelledby="h-telefoons">
       <h2 id="h-telefoons">3 · Telefoons verbinden</h2>
       <p class="sub">Maak een spelkamer en laat iedereen de QR scannen en zijn naam kiezen.
-         Eén speler tikt &ldquo;Ik ben beheerder&rdquo;. Laat dit tabblad open.</p>
+         Eén speler tikt &ldquo;Ik ben beheerder&rdquo; en ziet dan de knop om het spel te starten. Laat dit tabblad open.</p>
       <div class="room-grid">
         <div>
           <div class="qr-frame" id="joinQr" aria-label="QR-code om mee te spelen"></div>
@@ -1403,6 +1402,9 @@ function speakPresenter(text){speakText(text,"presenter");}
 
 /* ================= spelstatus ================= */
 var BOARD_W=10,BOARD_H=14;
+/* Tetris-zwaartekracht: het blok zakt vanzelf rij per rij terwijl je
+   het verplaatst; eenmaal geland heb je nog even om het te schuiven. */
+var FALL_MS=750,LOCK_MS=900;
 var SHAPES=[
   {color:1,cells:[[0,0],[1,0],[2,0],[3,0]]},          /* I */
   {color:2,cells:[[0,0],[1,0],[0,1],[1,1]]},          /* O */
@@ -1501,6 +1503,7 @@ function startGame(){
     pool:shuffle(loadedQuiz.vragen.slice()),poolIndex:0,
     roundIndex:0,roundType:roundTypeFor(0),context:"round",phase:"round-intro",
     board:emptyBoard(),piece:null,placing:null,flashRows:[],
+    pieceFallAt:0,pieceGroundedAt:0,
     qIndex:0,qTotal:0,question:null,serial:0,jury:"",permanentJury:"",juryCursor:-1,
     locked:[],buzzer:"",answerer:"",bet:0,betOpen:false,stage:1,gokRevealed:false,
     steal:false,soloDouble:false,virtualAnswer:"",knows:{},revealAnswer:false,
@@ -2016,6 +2019,12 @@ function landingY(piece,x,rot,board){
   while(!collides(pieceCellsAt(piece,x,y+1,rot),board))y++;
   return y;
 }
+/* Landingsplek vanaf de huidige hoogte van het vallende blok. */
+function ghostY(piece){
+  var y=piece.y;
+  while(!collides(pieceCellsAt(piece,piece.x,y+1,piece.rot)))y++;
+  return y;
+}
 function startPlacement(name,count,after){
   G.placing={name:name,remaining:count,total:count};
   G.afterPlacement=after;
@@ -2037,7 +2046,9 @@ function spawnPiece(){
       kind:"gold"};
     speakGame("Het bord loopt vol en wordt leeggemaakt.","presenter",null);
   }
-  setDeadline(30000,function(){lockPiece();});
+  /* Vanaf nu zakt het blok vanzelf, zoals bij Tetris. */
+  G.pieceFallAt=Date.now()+FALL_MS;
+  G.pieceGroundedAt=0;
 }
 function movePiece(action,name){
   if(!G||G.paused||G.phase!=="placing"||!G.placing||!G.piece)return;
@@ -2060,11 +2071,23 @@ function movePiece(action,name){
   beep(520,.05,"square");
   renderGame();broadcastState();
 }
+/* Finale: een letter wordt pas zichtbaar als een blok op zijn
+   vakje landt. Waar de nog verborgen letters zitten, ziet niemand. */
+function revealFinaleLetters(cells){
+  var found=[];
+  if(G.context!=="finale")return found;
+  G.finaleLetters.forEach(function(l){
+    if(!l.found&&cells.some(function(c){return c[0]===l.col&&c[1]===l.row;})){
+      l.found=true;found.push(l.letter);
+    }
+  });
+  return found;
+}
 function lockPiece(){
   if(!G||G.phase!=="placing"||!G.piece||!G.placing)return;
   clearTimers();clearDeadline();
   var p=G.piece;
-  p.y=landingY(p,p.x,p.rot);
+  p.y=ghostY(p);
   var cells=pieceCellsAt(p,p.x,p.y,p.rot);
   var placer=G.placing.name;
   cells.forEach(function(c){
@@ -2072,20 +2095,12 @@ function lockPiece(){
   });
   var player=playerByName(placer);if(player)player.blocks++;
   sndDrop();
-  G.piece=null;
-  /* Finale: letters onder het blok worden zichtbaar. */
-  var foundNow=[];
-  if(G.context==="finale"){
-    G.finaleLetters.forEach(function(l){
-      if(!l.found&&cells.some(function(c){return c[0]===l.col&&c[1]===l.row;})){
-        l.found=true;foundNow.push(l.letter);
-      }
-    });
-    if(foundNow.length){
-      sndLine();
-      G.message={title:"Letter gevonden: "+foundNow.join(", ")+"!",
-        sub:"Het woord tot nu toe: "+finaleWordDisplay(),kind:"gold"};
-    }
+  G.piece=null;G.pieceGroundedAt=0;
+  var foundNow=revealFinaleLetters(cells);
+  if(foundNow.length){
+    sndLine();
+    G.message={title:"Letter gevonden: "+foundNow.join(", ")+"!",
+      sub:"Het woord tot nu toe: "+finaleWordDisplay(),kind:"gold"};
   }
   var fullRows=[];
   for(var r=0;r<BOARD_H;r++)
@@ -2112,6 +2127,20 @@ function lockPiece(){
         G.board.unshift(row);
       }
       G.flashRows=[];
+      /* Blokken die na het verdwijnen van de lijn omlaag zakken,
+         kunnen in de finale alsnog een letter afdekken. */
+      if(G.context==="finale"){
+        var covered=[];
+        G.board.forEach(function(row,r){
+          row.forEach(function(v,c){if(v)covered.push([c,r]);});
+        });
+        var foundShift=revealFinaleLetters(covered);
+        if(foundShift.length){
+          sndLine();
+          G.message={title:"Letter gevonden: "+foundShift.join(", ")+"!",
+            sub:"Het woord tot nu toe: "+finaleWordDisplay(),kind:"gold"};
+        }
+      }
       nextPieceOrFinish();
     });
     return;
@@ -2158,10 +2187,10 @@ function virtualPlacementTarget(name){
       }
       var score=lines*120-holes*9-height*1.4;
       if(G.context==="finale"){
-        var hits=G.finaleLetters.filter(function(l){
-          return !l.found&&cells.some(function(c){return c[0]===l.col&&c[1]===l.row;});
-        }).length;
-        score+=hits*200;
+        /* Ook een virtuele finalist weet niet waar de letters zitten;
+           hij dekt gewoon zoveel mogelijk van de onderste 4 rijen af. */
+        var low=cells.filter(function(c){return c[1]>=BOARD_H-4;}).length;
+        score+=low*60;
       }
       options.push({rot:rot,x:x,score:score});
     }
@@ -2175,7 +2204,7 @@ function virtualPlacementTarget(name){
 }
 function scheduleVirtualPlacement(){
   if(!G.placing||!isVirtualPlayer(G.placing.name))return;
-  var name=G.placing.name;
+  var name=G.placing.name,piece=G.piece;
   var target=virtualPlacementTarget(name);
   var steps=[];
   for(var i=0;i<target.rot;i++)steps.push("rotate");
@@ -2184,8 +2213,11 @@ function scheduleVirtualPlacement(){
   for(var j=0;j<Math.abs(dx);j++)steps.push(dir);
   steps.push("drop");
   steps.forEach(function(action,idx){
-    schedule(650+idx*420,function(){
-      if(G.phase==="placing"&&G.placing&&G.placing.name===name)
+    schedule(500+idx*350,function(){
+      /* Alleen dit blok bedienen: is het al geland en vastgezet,
+         dan mogen deze stappen het volgende blok niet raken. */
+      if(G.phase==="placing"&&G.placing&&G.placing.name===name&&
+         G.piece===piece)
         movePiece(action,name);
     });
   });
@@ -2313,8 +2345,8 @@ function endDuel(){
   G.context="finale";G.phase="finale-intro";G.question=null;
   G.board=emptyBoard();G.piece=null;G.placing=null;
   G.message={title:winner+" wint de gokfinale!",
-    sub:"2 minuten vragen: per juist antwoord een blok laten vallen "+
-      "en het woord van 8 letters raden."};
+    sub:"2 minuten vragen: per juist antwoord een blok laten vallen. "+
+      "De 8 letters zitten verstopt in de onderste 4 rijen."};
   sndFanfare();confettiBurst(false);
   renderGame();broadcastState();
   speakGame(winner+" wint de gokfinale en speelt nu de echte finale. "+
@@ -2328,8 +2360,15 @@ function startFinaleWord(){
   var words=(loadedQuiz.finaleWoorden&&loadedQuiz.finaleWoorden.length)
     ?loadedQuiz.finaleWoorden:BUILTIN_FINALE_WORDS;
   G.finaleWord=words[Math.floor(Math.random()*words.length)];
+  /* De 8 letters zitten verstopt op willekeurige vakjes in de
+     onderste 4 rijen, door elkaar. Niemand ziet waar ze zitten;
+     een letter verschijnt pas als een blok erop landt. */
+  var spots=[];
+  for(var r=BOARD_H-4;r<BOARD_H;r++)
+    for(var c=0;c<BOARD_W;c++)spots.push({row:r,col:c});
+  spots=shuffle(spots).slice(0,G.finaleWord.length);
   G.finaleLetters=G.finaleWord.split("").map(function(letter,i){
-    return {letter:letter,row:BOARD_H-2,col:i+1,found:false};
+    return {letter:letter,row:spots[i].row,col:spots[i].col,found:false};
   });
   G.board=emptyBoard();G.wordFound=false;G.finaleCorrect=0;
   G.clockRemaining=120000;G.clockEndsAt=0;
@@ -2372,7 +2411,8 @@ function judgeFinaleAnswer(good,isPass){
     sndGood();G.finaleCorrect++;
     G.phase="result";
     G.message={title:"Juist! Laat een blok vallen",
-      sub:"Antwoord: "+G.question.antwoord+". Dek een lettervakje af.",kind:"good"};
+      sub:"Antwoord: "+G.question.antwoord+
+        ". De letters zitten in de onderste 4 rijen.",kind:"good"};
     renderGame();broadcastState();
     speakGame("Juist! Laat een blok vallen.","presenter",null);
     startPlacement(G.finalist,1,function(){
@@ -2600,6 +2640,11 @@ function resumeGame(){
   if((G.context==="round"&&G.roundType.id==="bliksem"&&G.phase==="buzz")||
      (G.context==="finale"&&(G.phase==="finale-speaking"||G.phase==="finale-judging")))
     G.clockEndsAt=Date.now()+G.clockRemaining;
+  /* Vallend blok: na de pauze niet meteen een rij zakken of vastzitten. */
+  if(G.phase==="placing"&&G.piece){
+    G.pieceFallAt=Date.now()+FALL_MS;
+    if(G.pieceGroundedAt)G.pieceGroundedAt=Date.now();
+  }
   renderGame();broadcastState();
   if(G.speaking&&G.speakText){
     var cb=G.afterSpeak;
@@ -2626,6 +2671,27 @@ function tick(){
   if(G.deadline&&now>=G.deadline&&G.onDeadline){
     var fn=G.onDeadline;clearDeadline();fn();
     return;
+  }
+  /* Zwaartekracht: het blok zakt rij per rij terwijl je het
+     verplaatst. Geland? Dan heb je nog LOCK_MS om te schuiven
+     (of van een rand af te glijden) voor het vastzit. */
+  if(G.phase==="placing"&&G.piece){
+    var p=G.piece;
+    if(!collides(pieceCellsAt(p,p.x,p.y+1,p.rot))){
+      G.pieceGroundedAt=0;
+      if(now>=G.pieceFallAt){
+        p.y++;
+        G.pieceFallAt=now+FALL_MS;
+        if(collides(pieceCellsAt(p,p.x,p.y+1,p.rot)))
+          G.pieceGroundedAt=now;
+        renderGame();broadcastState();
+      }
+    }else if(!G.pieceGroundedAt){
+      G.pieceGroundedAt=now;
+    }else if(now-G.pieceGroundedAt>=LOCK_MS){
+      lockPiece();
+      return;
+    }
   }
   var pill=$("timerPill");
   if(pill){
@@ -2675,10 +2741,8 @@ function boardHTML(){
     pieceCellsAt(G.piece,G.piece.x,G.piece.y,G.piece.rot).forEach(function(c){
       pieceCells[c[0]+","+c[1]]=G.piece.shape.color;
     });
-    var gy=landingY(G.piece,G.piece.x,G.piece.rot);
-    pieceCellsAt(G.piece,G.piece.x,gy,G.piece.rot).forEach(function(c){
-      ghostCells[c[0]+","+c[1]]=1;
-    });
+    pieceCellsAt(G.piece,G.piece.x,ghostY(G.piece),G.piece.rot)
+      .forEach(function(c){ghostCells[c[0]+","+c[1]]=1;});
   }
   var letters={};
   (G.finaleLetters||[]).forEach(function(l){letters[l.col+","+l.row]=l;});
@@ -2691,13 +2755,10 @@ function boardHTML(){
       else if(pieceCells[key])cls+=" filled piece c"+pieceCells[key];
       else if(G.board[r][c])cls+=" filled c"+G.board[r][c];
       else if(ghostCells[key])cls+=" ghost";
-      if(letter){
-        if(letter.found){cls="cell letter-found";content=esc(letter.letter);}
-        else if(!G.board[r][c]&&!pieceCells[key]){
-          cls="cell letter-hidden";content="?";
-        }else if(G.board[r][c]||pieceCells[key]){
-          content=esc(letter.letter);
-        }
+      /* Alleen gevonden letters zijn zichtbaar; waar de rest
+         verstopt zit, verraadt het bord niet. */
+      if(letter&&letter.found){
+        cls="cell letter-found";content=esc(letter.letter);
       }
       html+='<div class="'+cls+'">'+content+"</div>";
     }
@@ -2784,8 +2845,8 @@ function sideHTML(){
       "</strong> laat blokken vallen</div>"+
       '<div class="big-message">Blok '+(G.placing.total-left+1)+" van "+
       G.placing.total+"</div>"+
-      '<div class="sub-message">Bedien het blok op de telefoon. '+
-      (G.context==="finale"?"Dek een lettervakje af.":
+      '<div class="sub-message">Het blok zakt vanzelf; bedien het op de telefoon. '+
+      (G.context==="finale"?"De letters zitten in de onderste 4 rijen.":
        "Volle lijn = "+(G.roundType.id==="lijn"?"100":"50")+" punten.")+"</div>";
     if(G.message&&G.message.kind==="gold")
       html+='<div class="sub-message result-gold"><strong>'+
@@ -3274,6 +3335,8 @@ function publicState(){
   if(!G){
     return {phase:"lobby",context:"lobby",roster:playerNames(),claims:hostClaims,
       adminName:hostAdminName,judgeName:"",quizReady:!!loadedQuiz,
+      startProblem:configProblems()[0]||"",missing:missingRealPlayers(),
+      startWarned:startWarned,
       virtuals:rosterVirtualNames(),skills:rosterSkills(),
       alive:playerNames(),eliminated:[],scores:{},totals:{},paused:false};
   }
@@ -3282,8 +3345,7 @@ function publicState(){
   var pieceCells=null,ghostCells=null;
   if(G.piece&&G.phase==="placing"){
     pieceCells=pieceCellsAt(G.piece,G.piece.x,G.piece.y,G.piece.rot);
-    ghostCells=pieceCellsAt(G.piece,G.piece.x,
-      landingY(G.piece,G.piece.x,G.piece.rot),G.piece.rot);
+    ghostCells=pieceCellsAt(G.piece,G.piece.x,ghostY(G.piece),G.piece.rot);
   }
   return {
     phase:G.phase,context:G.context,paused:G.paused,
@@ -3445,6 +3507,27 @@ function updateStartBar(){
   btn.disabled=false;
 }
 
+function missingRealPlayers(){
+  return playerNames().filter(function(n,i){
+    return !isVirtualIndex(i)&&!hostClaims[n];
+  });
+}
+/* Starten kan vanaf het tv-scherm én vanaf de telefoon van de
+   beheerder; beide lopen via dezelfde controles. Ontbreken er nog
+   spelers (of is er vanaf de tv nog geen beheerder), dan waarschuwt
+   de eerste tik en start de tweede tik toch. */
+function requestStart(fromAdmin){
+  if(G)return;
+  if(configProblems().length||!loadedQuiz){
+    updateStartBar();broadcastState();return;
+  }
+  if(hostRoomOpen&&(missingRealPlayers().length||(!hostAdminName&&!fromAdmin))&&
+     !startWarned){
+    startWarned=true;updateStartBar();broadcastState();return;
+  }
+  startWarned=false;
+  startGame();
+}
 function handleHostData(peerId,msg){
   if(!msg||typeof msg!=="object")return;
   var conn=hostConns[peerId]?hostConns[peerId].conn:null;
@@ -3536,7 +3619,8 @@ function handleHostData(peerId,msg){
     if(!hostAdminName||me!==hostAdminName){
       sendTo(conn,{type:"state",state:publicState()});return;
     }
-    if(msg.action==="advance")adminAdvance();
+    if(msg.action==="start")requestStart(true);
+    else if(msg.action==="advance")adminAdvance();
     else if(msg.action==="pause")pauseGame();
     else if(msg.action==="resume")resumeGame();
     else if(msg.action==="stop")stopGame();
@@ -3660,7 +3744,8 @@ function leaveRoom(silent){
 function phoneStatus(st){
   var me=playerName;
   var out=st.eliminated&&st.eliminated.indexOf(me)>=0;
-  if(st.phase==="lobby")return "Verbonden — wacht op de start";
+  if(st.phase==="lobby")
+    return st.adminName===me?"Jij bent beheerder":"Verbonden — wacht op de start";
   if(st.paused)return "Spel gepauzeerd — even pauze";
   if(st.phase==="game-end"){
     if(st.wordFound&&st.finalist===me)return "Jij vindt het woord en wint Blokken!";
@@ -3833,7 +3918,7 @@ function renderPhone(){
       '<button type="button" class="move-btn" data-move="right" aria-label="Blok naar rechts">▶</button>'+
       '<button type="button" class="move-btn drop" data-move="drop">▼ Val</button>'+
       "</div>"+
-      '<p class="phone-sub">Gestreepte vakjes = landingsplek.</p>';
+      '<p class="phone-sub">Het blok zakt vanzelf. Gestreept = landingsplek.</p>';
   }
   /* Pas-knop voor wie antwoordt. */
   if((st.phase==="turn-judging"&&st.answerer===me)||
@@ -3895,8 +3980,21 @@ function renderPhone(){
       html+='<button type="button" class="btn primary primary-action" data-admin="advance">Start de finale (2 minuten)</button>';
     else if(st.phase==="game-end")
       html+='<button type="button" class="btn primary primary-action" data-admin="stop">Nieuw spel instellen</button>';
-    else if(st.phase==="lobby")
-      html+='<button type="button" class="btn primary primary-action" disabled>Wachten op de start</button>';
+    else if(st.phase==="lobby"){
+      var blocker=st.startProblem||(st.quizReady?""
+        :"Nog geen vragen — laad eerst vragen op het tv-scherm.");
+      if(blocker){
+        html+='<p class="phone-sub">'+esc(blocker)+'</p>'+
+          '<button type="button" class="btn primary primary-action" disabled>Start het spel</button>';
+      }else{
+        var missing=st.missing||[];
+        if(missing.length)
+          html+='<p class="phone-sub">Nog niet verbonden: '+esc(missing.join(", "))+
+            (st.startWarned?" — tik nog eens om toch te starten.":"")+'</p>';
+        html+='<button type="button" class="btn primary primary-action" data-admin="start">'+
+          ((st.startWarned&&missing.length)?"Toch starten":"Start het spel")+'</button>';
+      }
+    }
     if(st.phase!=="lobby"&&!st.paused&&st.phase!=="game-end")
       html+='<div class="bottom-row"><button type="button" class="btn ghost" data-admin="pause">Pauzeer</button></div>';
   }else if(st.phase==="lobby"||st.phase==="game-end"||!st.adminName){
@@ -4048,15 +4146,7 @@ function init(){
   $("roomBtn").addEventListener("click",function(){
     if(hostPeer||hostCreating)closeRoom();else createRoom();
   });
-  $("startBtn").addEventListener("click",function(){
-    var real=playerNames().filter(function(n,i){return !isVirtualIndex(i);});
-    var missing=real.filter(function(n){return !hostClaims[n];});
-    if(hostRoomOpen&&(missing.length||!hostAdminName)&&!startWarned){
-      startWarned=true;updateStartBar();return;
-    }
-    startWarned=false;
-    startGame();
-  });
+  $("startBtn").addEventListener("click",function(){requestStart(false);});
   if("speechSynthesis" in window){
     speechSynthesis.getVoices();
     speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices();};

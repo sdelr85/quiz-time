@@ -759,6 +759,10 @@
     padding:8px 16px;text-align:center;
   }
   .phone-controls .referee-answer-box .referee-answer{margin:0}
+  .phone-controls .start-note{
+    border:1px solid #6b5a1e;background:rgba(255,165,31,.10);color:#ffe1a1;
+    border-radius:14px;padding:11px 14px;text-align:center;font-weight:600;line-height:1.4;
+  }
   .phone-conn-banner{
     position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:20;
     background:rgba(225,29,72,.92);color:#fff;font-weight:700;border-radius:999px;
@@ -1134,8 +1138,8 @@
     </div>
     <div class="lobby-roster" id="lobbyRoster" aria-live="polite"></div>
     <p class="sub" style="margin:16px 0 0"><strong style="color:var(--ink)">Beheerder:</strong> één echte speler
-       tikt op zijn telefoon “Ik ben beheerder” en krijgt de knoppen “Antwoord tonen” en “Juist”/“Fout”.
-       In de finale is hij scheidsrechter, tenzij hij die zelf speelt.</p>
+       tikt op zijn telefoon “Ik ben beheerder” en krijgt daar de knoppen “Start het spel”,
+       “Antwoord tonen” en “Juist”/“Fout”. In de finale is hij scheidsrechter, tenzij hij die zelf speelt.</p>
     <div class="btnrow" style="margin-top:18px">
       <button type="button" class="btn" id="testSoundBtn">Test stem + piep</button>
       <button type="button" class="btn" id="soundBtn2" aria-pressed="true">Geluid: aan</button>
@@ -3514,9 +3518,11 @@ function scheduleBotFinaleAnswer(){
 }
 
 function startGame(){
-  if(!loadedQuiz) return;
+  /* Ook de beheerder kan starten vanaf zijn telefoon; een tweede tik
+     mag het lopende spel nooit opnieuw starten. */
+  if(G || !loadedQuiz) return;
   var vErr=virtualConfigError();
-  if(vErr){ updateVirtualNote(vErr); return; }
+  if(vErr){ updateVirtualNote(vErr); broadcastState(); return; }
   if(hostRoomOpen){
     var unclaimed=playerNames().filter(function(n){
       return !isVirtualName(n) && !hostClaims[n]; });
@@ -3525,6 +3531,9 @@ function startGame(){
       $("startSummary").innerHTML="<strong>Nog niet verbonden:</strong> "+esc(unclaimed.join(", "))+
         ".<br>Laat hen verbinden met code <strong>"+esc(hostCode)+"</strong>, of klik nogmaals op Start.";
       $("startBtn").focus();
+      /* De beheerder ziet dezelfde waarschuwing op zijn telefoon en
+         tikt daar nogmaals op "Start het spel" om toch te starten. */
+      broadcastState();
       return;
     }
   }
@@ -5158,6 +5167,11 @@ function publicState(){
       winnerVirtual:false,
       claims:hostClaims, adminName:hostAdminName, refereeName:"",
       quizReady:!!loadedQuiz, quizTitle:loadedQuiz?loadedQuiz.titel:"",
+      /* Voor de startknop van de beheerder op zijn telefoon: kan er
+         gestart worden, wie ontbreekt nog, en is er al gewaarschuwd? */
+      startError:virtualConfigError(), startWarned:!!hostStartingWarned,
+      unclaimed:playerNames().filter(function(n){
+        return !isVirtualName(n) && !hostClaims[n]; }),
       players:config.players, rounds:roundsCount(), qPerRound:config.qPerRound,
       finaleSeconds:config.finaleSeconds};
   }
@@ -5493,7 +5507,12 @@ function handleHostData(peerId,msg){
       sendTo(conn,{type:"state",state:publicState()});
       return;
     }
-    if(msg.action==="replay-audio"){
+    if(msg.action==="start"){
+      /* Alleen de beheerder, en alleen vanuit de lobby. */
+      if(actor===hostAdminName && !G) startGame();
+      else sendTo(conn,{type:"state",state:publicState()});
+    }
+    else if(msg.action==="replay-audio"){
       if(G && G.phase==="buzz") playFragment(currentQuestion(),20);
       else if(G && G.phase==="finale") playFragment(finaleQuestion(),10);
     }
@@ -5770,7 +5789,13 @@ function ownBuzzStatusText(st){
     return st.adminName===playerName
       ? "Je bent afgevallen — je bent beheerder"
       : "Je bent afgevallen — je kijkt mee";
-  if(st.phase==="lobby") return "Verbonden — wacht op de start";
+  if(st.phase==="lobby"){
+    if(st.adminName===playerName)
+      return st.quizReady && !st.startError
+        ? "Je bent beheerder — jij start het spel"
+        : "Je bent beheerder — nog niet klaar om te starten";
+    return "Verbonden — wacht op de start";
+  }
   if(st.phase==="paused") return "Spel gepauzeerd — even pauze";
   if(st.phase==="round-intro")
     return "Ronde "+(st.round+1)+" start zo — uitleg op de tv";
@@ -5890,7 +5915,22 @@ function phoneControlsHTML(st, meAdmin){
 
   if(meAdmin){
     if(st.phase==="lobby"){
-      primary='<button type="button" class="btn primary primary-action" disabled>Wachten op de start</button>';
+      /* Zodra iemand beheerder is, ziet hij meteen "Start het spel" op
+         zijn telefoon — dezelfde start als op het tv-scherm, inclusief
+         de waarschuwing als er nog spelers niet verbonden zijn. */
+      var missing=st.unclaimed||[];
+      var canStart=!!st.quizReady && !st.startError;
+      var startNote="";
+      if(!st.quizReady)
+        startNote="Nog geen vragen geladen op het tv-scherm.";
+      else if(st.startError)
+        startNote=esc(st.startError);
+      else if(st.startWarned && missing.length)
+        startNote="Nog niet verbonden: "+esc(missing.join(", "))+
+          ". Tik nogmaals op “Start het spel” om toch te starten.";
+      primary=(startNote?'<div class="start-note">'+startNote+"</div>":"")+
+        '<button type="button" class="btn primary primary-action" data-admin="start"'+
+        (canStart?"":" disabled")+">Start het spel</button>";
       bottom='<div class="bottom-row">'+
         '<button type="button" class="btn ghost" id="releaseAdminBtn">Beheerderrol loslaten</button>'+
         '<button type="button" class="btn ghost" id="changeNameBtn">Andere naam</button></div>';

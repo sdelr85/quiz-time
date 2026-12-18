@@ -345,6 +345,10 @@
   .headlines .blank{color:var(--gold-soft);border-bottom:3px solid var(--gold);padding:0 14px}
   .headlines div.found{border-color:var(--green)}
   .headlines .ans{color:var(--green);font-weight:900}
+  .headlines .jaar{display:inline-block;vertical-align:middle;margin-right:14px;
+    padding:3px 12px;border:1px solid rgba(245,185,33,.65);border-radius:999px;
+    background:rgba(245,185,33,.12);color:var(--gold-soft);
+    font-size:.82em;font-weight:900;letter-spacing:.06em;white-space:nowrap}
   /* Samengestelde woorden: basiswoord groot, 5 vakjes voor de
      gevonden woorden (de jurylijst telt 10 aanvaarde woorden). */
   .basiswoord{font-family:"Archivo Black","Archivo",sans-serif;
@@ -386,10 +390,6 @@
   .slot.revealed small{color:var(--cyan)}
   .chip.missed{border-color:var(--cyan);background:rgba(87,200,232,.14)}
   .foto-slots .slot{min-width:112px;flex:1 1 112px;max-width:190px}
-  /* Filmpje bij Collectief Geheugen. */
-  .stage-video{display:block;width:min(860px,94vw);max-height:44vh;aspect-ratio:16/9;
-    margin:10px auto;border:2px solid var(--line);border-radius:18px;background:#000}
-  video.stage-video{object-fit:contain}
   .verband-note{color:var(--cyan);font-weight:800}
   .saying{font-size:clamp(1.2rem,3.4vh,1.7rem);font-weight:800;color:var(--gold-soft);min-height:1.4em}
   .rejoin-bar{display:flex;gap:18px;align-items:center;text-align:left;margin-top:18px;
@@ -463,7 +463,8 @@
         <li><strong>3-6-9</strong>: druk het snelst, antwoord hardop. Juist = +10 sec
           (vraag 3, 6, 9, 12: +30). Niemand valt af.</li>
         <li>Daarna <strong>deelantwoorden</strong>: je klok loopt af, elk juist antwoord levert
-          seconden op. Gemist? De laagste andere speler mag aanvullen.</li>
+          seconden op. Elke nieuwe ronde start bij de laagste score; bij gelijke stand
+          de jongste speler. Gemist? De laagste andere speler mag aanvullen.</li>
         <li><strong>Afvalrondes</strong> berekent de app zelf; extra rondes zijn zonder afvaller.
           Laagste score na een afvalronde valt af.</li>
         <li><strong>Finale</strong> met 2: elk juist trefwoord haalt seconden van de ander af.
@@ -481,7 +482,8 @@
   <div id="hostSetup">
   <section class="panel" aria-labelledby="h-spelers">
     <h2 id="h-spelers">1 · Spelers en thema's</h2>
-    <p class="sub">Vul namen en leeftijden in (leeftijd = tiebreak bij aanvullen). Jury wisselt
+    <p class="sub">Vul namen en leeftijden in (bij gelijke score start de jongste speler
+       de ronde en mag die aanvullen). Jury wisselt
        per vraag en vult die vraag niet aan; vanaf de eerste afvaller is die jury.
        Met 2 spelers kan er niet aangevuld worden.</p>
     <div class="grid2">
@@ -672,15 +674,15 @@ var ROUND_DEFS={
   ingredienten:{title:"Wat zit erin?",per:20,
     uitleg:"Noem de vier hoofdingrediënten. Elk juist: +20 sec."},
   krantenkop:{title:"Krantenkop",per:20,
-    uitleg:"Vier krantenkoppen, telkens één woord weg. Elk juist woord: +20 sec."},
+    uitleg:"Vier krantenkoppen met jaartal, telkens één woord weg. Elk juist woord: +20 sec."},
   puzzel:{title:"Puzzel",per:30,
     uitleg:"Twaalf woorden, drie verbanden van vier. Elk verband: +30 sec."},
   foto:{title:"Foto-ronde",per:10,
-    uitleg:"Tien foto's met een subtiele link. Benoem elke foto; elk juist antwoord: +10 sec."},
+    uitleg:"Tien foto's uit één categorie. Benoem elke foto; elk juist antwoord: +10 sec."},
   collectief:{title:"Collectief Geheugen",per:20,
-    uitleg:"Bekijk het filmpje samen, noem daarna de vijf trefwoorden. Elk trefwoord: +20 sec."},
+    uitleg:"Bekijk de foto en lees de korte beschrijving. Noem daarna de vijf trefwoorden. Elk trefwoord: +20 sec."},
   finale:{title:"Finale",per:20,
-    uitleg:"Elk juist trefwoord haalt 20 sec van je tegenstander af. Laagste score begint elke vraag. Klok op nul = verloren."}
+    uitleg:"Elk juist trefwoord haalt 20 sec van je tegenstander af. Laagste score begint elke vraag, bij gelijke stand de jongste. Klok op nul = verloren."}
 };
 /* Vaste speelvolgorde van de middenrondes: Samengestelde woorden is
    de ronde na De Lijst, daarna schuiven de andere rondes één op:
@@ -807,7 +809,7 @@ function renderNames(){
       '<input type="text" class="name" data-name="'+i+'" value="'+esc(config.names[i])+'" '+
         'aria-label="Naam speler '+(i+1)+'" maxlength="24" />'+
       '<input type="number" class="age" data-age="'+i+'" value="'+config.ages[i]+'" min="4" max="99" '+
-        'inputmode="numeric" aria-label="Leeftijd speler '+(i+1)+'" title="Leeftijd (tiebreak: jongste mag eerst aanvullen)" />'+
+        'inputmode="numeric" aria-label="Leeftijd speler '+(i+1)+'" title="Leeftijd (bij gelijke score: jongste start de ronde en mag aanvullen)" />'+
       '<select class="kind" data-kind="'+i+'" aria-label="Soort speler '+(i+1)+'">'+
         '<option value=""'+(!v?" selected":"")+'>Echte speler</option>'+
         ["zwak","gemiddeld","sterk"].map(function(l){
@@ -900,16 +902,23 @@ function onConfigChanged(structural){
   broadcastState();
   updateStartBar();
 }
-function updateStartBar(){
-  var btn=$("startBtn"), sum=$("startSummary");
-  var bar=document.querySelector(".startbar");
-  if(bar) bar.classList.toggle("ready",!!loadedQuiz && !virtualConfigError());
+/* Waarom het spel nog niet kan starten; leeg = klaar. Dezelfde lijst
+   stuurt de startknop op het tv-scherm én die op de beheerdertelefoon,
+   zodat beide altijd hetzelfde tonen. */
+function startProblems(){
   var problems=[];
   if(!loadedQuiz) problems.push("nog geen vragen geladen");
   var ve=virtualConfigError(); if(ve) problems.push("virtuele spelers kloppen nog niet");
   var names=playerNames().map(function(n){ return n.trim(); });
   if(names.some(function(n){ return !n; })) problems.push("een speler heeft geen naam");
   if(new Set(names).size!==names.length) problems.push("twee spelers hebben dezelfde naam");
+  return problems;
+}
+function updateStartBar(){
+  var btn=$("startBtn"), sum=$("startSummary");
+  var bar=document.querySelector(".startbar");
+  if(bar) bar.classList.toggle("ready",!!loadedQuiz && !virtualConfigError());
+  var problems=startProblems();
   btn.disabled=problems.length>0;
   if(!loadedQuiz){
     sum.innerHTML="<strong>Nog geen vragen geladen.</strong><br />Genereer vragen met de prompt, of gebruik de voorbeeldquiz.";
@@ -956,10 +965,10 @@ function buildPrompt(){
     '    "geluid": [{"zoekterm":"titel artiest","antwoorden":[{"soort":"Titel","antwoord":"...","alternatieven":[]},{"soort":"Artiest","antwoord":"...","alternatieven":[]},{"soort":"Jaartal","antwoord":"1992","alternatieven":[]},{"soort":"Nationaliteit","antwoord":"...","alternatieven":[]}]}],',
     '    "waarbenik": [{"fotos":[{"stad":"...","zoekterm":"...","alternatieven":[]}]}],',
     '    "ingredienten": [{"gerecht":"...","ingredienten":[{"antwoord":"...","alternatieven":[]}]}],',
-    '    "krantenkop": [{"koppen":[{"kop":"... ___ ...","woord":"...","alternatieven":[]}]}],',
-    '    "puzzel": [{"verbanden":[{"verband":"...","woorden":["...","...","...","..."]}]}],',
-    '    "foto": [{"verband":"de subtiele link tussen de 10 foto\'s","fotos":[{"antwoord":"...","zoekterm":"...","alternatieven":[]}]}],',
-    '    "collectief": [{"titel":"...","tekst":"...","zoekterm":"...","videoZoekterm":"English search term for a short video fragment","videoUrl":"","trefwoorden":["...","...","...","...","..."]}],',
+    '    "krantenkop": [{"koppen":[{"kop":"... ___ ...","woord":"...","jaartal":"2018","alternatieven":[]}]}],',
+    '    "puzzel": [{"verbanden":[{"verband":"kort verband, 1-3 woorden","woorden":["...","...","...","..."]}]}],',
+    '    "foto": [{"verband":"categorie van de 10 foto\'s, 1-3 woorden","fotos":[{"antwoord":"...","zoekterm":"English search term for the photo","alternatieven":[]}]}],',
+    '    "collectief": [{"titel":"...","tekst":"korte beschrijving, 2-3 zinnen","zoekterm":"English search term for a matching photo","trefwoorden":["...","...","...","...","..."]}],',
     '    "finale": [{"vraag":"Wat weet je over ...?","trefwoorden":["...","...","...","...","..."]}]',
     "  }",
     "}",
@@ -972,12 +981,12 @@ function buildPrompt(){
     "- samengesteld: per vraag één basiswoord (bv. zon, water, huis, boek) met PRECIES 10 aanvaarde samenstellingen ermee (bv. zonnebril, zonsondergang, zonnebloem). De speler moet er 5 van de 10 vinden; alleen woorden op deze lijst tellen, dus kies de 10 meest voor de hand liggende samenstellingen die een speler echt zou noemen, zodat een juist woord bijna nooit buiten de lijst valt. Alle 10 moeten echt bestaande, gangbare Nederlandse samenstellingen zijn waarin het basiswoord duidelijk herkenbaar is (met tussenletters zoals zonne- of honden- mag). Geen eigennamen, geen dubbele of bijna gelijke woorden, geen verouderde of dialectwoorden. Kies alleen basiswoorden waar minstens 10 bekende samenstellingen mee bestaan, en varieer makkelijk en moeilijker binnen de 10. Geen foto's nodig.",
     "- duos: PRECIES 5 duo's per vraag, dus 10 namen die 5 paren vormen (bv. acteur en rol, land en hoofdstad, uitvinder en uitvinding, zanger en hit, sporter en sport). Elk paar als [\"a\",\"b\"]. Meng de soorten verbanden binnen één vraag en zorg dat geen naam bij twee paren kan passen.",
     "- geluid: bekende liedjes (Vlaams en internationaal) die breed beschikbaar zijn op streamingdiensten, zodat er zeker een luisterfragment van bestaat; geen obscure, live- of coverversies. De zoekterm is exact titel + artiest, daarmee wordt het fragment opgezocht en vooraf getest. Vier deelantwoorden: titel, artiest (de groep of zanger/zangeres als één antwoord, dus geen aparte uitvoerder ernaast), jaartal en nationaliteit van de artiest. Het jaartal is het jaar waarin het liedje voor het eerst als single verscheen (of anders het albumjaar), exact 4 cijfers, zonder alternatieven: kies alleen liedjes waarvan dat jaar eenduidig vaststaat. De speler mag twee keer gokken op het jaartal, dus het hoeft niet het makkelijkste jaar te zijn, maar het moet wel echt kloppen.",
-    "- waarbenik: per vraag 4 foto's die tegelijk op het scherm komen; de speler zegt telkens de stad. De zoekterm moet een foto opleveren die echt die stad toont (bekend gebouw of stadsgezicht van die stad), nooit een naamgenoot, beker of verwijzing. Zet de stad zelf niet in de zoekterm als dat de foto verraadt via tekst in beeld; gebruik het bekendste gebouw.",
+    "- waarbenik: per vraag 4 foto's die tegelijk op het scherm komen; de speler zegt telkens de stad. De zoekterm moet een foto opleveren die echt die stad toont (bekend gebouw of stadsgezicht van die stad), nooit een naamgenoot, beker of verwijzing. Zet de stad zelf niet in de zoekterm als dat de foto verraadt via tekst in beeld; gebruik het bekendste gebouw. Geef de zoekterm in het Engels (bv. 'Eiffel Tower Paris'), want de fotodatabank is Engelstalig; kies alleen steden met een wereldberoemd gebouw of stadsgezicht waarvan zeker een foto bestaat.",
     "- ingredienten: een bekend gerecht met precies de 4 hoofdingrediënten.",
-    "- krantenkop: per vraag 4 VLAAMSE krantenkoppen, recent en uit het verleden, over actualiteit en sport. Laat telkens precies 1 cruciaal woord weg (nooit een lidwoord of voorzetsel), aangeduid met ___. Geef alternatieven mee die ook juist gerekend mogen worden.",
-    "- puzzel: 12 woorden in 3 verbanden van 4. Het verband is concreet en controleerbaar, geen vaag thema.",
-    "- foto: per vraag PRECIES 10 foto's met een subtiele link ertussen; de speler benoemt telkens wat hij ziet en elk juist antwoord is 10 seconden. Zet de link in het veld verband, maar maak hem subtiel: geen voor de hand liggende categorie zoals 'allemaal dieren' of 'allemaal gebouwen', wel iets dat pas na enkele foto's begint op te vallen, bijvoorbeeld allemaal gaststeden van de Olympische Spelen, allemaal vernoemd naar een persoon, allemaal uitvindingen uit dezelfde eeuw, allemaal te zien in dezelfde filmreeks of allemaal met een kleur in de naam. Alle 10 antwoorden zijn verschillend en passen echt in de link. De foto moet het antwoord zelf tonen (bv. vraag niet naar een chipsmerk met een foto van een beker) en mag het antwoord niet verraden via tekst of logo in beeld. Zoekterm = het antwoord zelf, zo concreet mogelijk; een Engelse zoekterm mag als die een betere foto oplevert.",
-    "- collectief: een kort filmpje uit het collectieve geheugen, met 5 trefwoorden die de kern raken. Dat hoeft geen historisch feit te zijn: een fragment of trailer van een bekende film, een beroemde tv-scène, een sportmoment, een muziekoptreden, een natuurverschijnsel of een historisch moment kan allemaal. De tekst (3-4 zinnen) beschrijft wat er in het filmpje gebeurt, zonder dat de 5 trefwoorden er letterlijk in voorkomen. Geef een videoZoekterm in het Engels waarmee een kort, vrij beschikbaar fragment te vinden is (bv. 'Apollo 11 moon landing NASA' of 'Le Voyage dans la Lune 1902 film'): kies daarom bij voorkeur onderwerpen waarvan zo'n fragment echt bestaat, zoals publiek-domeinfilms, NASA- of archiefbeelden, natuurbeelden of trailers. Vul videoUrl alleen in als je zeker bent van een bestaande directe mp4/webm-link of YouTube-link; verzin nooit een URL of video-id en laat het veld anders leeg. De zoekterm is voor een passende foto als er geen filmpje gevonden wordt.",
+    "- krantenkop: per vraag 4 VLAAMSE krantenkoppen, recent en uit het verleden, over actualiteit en sport. Laat telkens precies 1 cruciaal woord weg (nooit een lidwoord of voorzetsel), aangeduid met ___. Geef bij ELKE kop verplicht het veld jaartal mee: het jaar waarin de kop verscheen (de gebeurtenis plaatsvond), exact 4 cijfers als tekst, bv. \"2018\". Het jaartal wordt bij de kop op het scherm getoond als hint, dus zet het jaartal zelf niet in de koptekst en kies alleen koppen waarvan het jaar eenduidig vaststaat. Spreid de jaartallen binnen een vraag (recent en ouder door elkaar). Geef alternatieven mee die ook juist gerekend mogen worden.",
+    "- puzzel: 12 woorden in 3 verbanden van 4. Het veld verband is alleen de korte naam van de link tussen de 4 woorden: 1 tot hoogstens 3 woorden, bv. 'Fruit', 'Belgische steden' of 'Beroepen'. Nooit een volledige zin en geen uitleg waarom de woorden bij elkaar horen, dus niet 'Allemaal soorten fruit die aan een boom groeien' maar gewoon 'Fruit'. Het verband is concreet en controleerbaar, geen vaag thema. Alle 4 woorden passen echt in dat korte verband en geen woord past ook in een ander verband van dezelfde puzzel.",
+    "- foto: per vraag PRECIES 10 foto's uit één eenvoudige, duidelijke categorie; de speler benoemt telkens wat hij ziet en elk juist antwoord is 10 seconden. Het veld verband is alleen de korte naam van die categorie: 1 tot hoogstens 3 woorden, bv. 'Dieren', 'Belgische steden', 'Muziekinstrumenten' of 'Groenten'. Geen subtiele of slimme link (dus niet allemaal gaststeden van de Olympische Spelen, allemaal vernoemd naar een persoon of allemaal uit dezelfde eeuw): iedereen moet meteen zien dat de 10 foto's bij elkaar horen. Alle 10 antwoorden zijn verschillend, passen echt in de categorie en zijn concrete dingen die je op een foto kunt herkennen. De foto moet het antwoord zelf tonen (bv. vraag niet naar een chipsmerk met een foto van een beker) en mag het antwoord niet verraden via tekst of logo in beeld. Geef de zoekterm in het Engels en zo concreet mogelijk (bv. antwoord 'Koala' met zoekterm 'koala', antwoord 'Eiffeltoren' met zoekterm 'Eiffel Tower Paris'), want de fotodatabank is Engelstalig. Kies alleen antwoorden waarvan zeker een duidelijke foto bestaat; geen abstracte begrippen en geen obscure onderwerpen.",
+    "- collectief: een moment uit het collectieve geheugen, getoond als één foto met een korte beschrijving, met 5 trefwoorden die de kern raken. Dat hoeft geen historisch feit te zijn: een beroemde film, een sportmoment, een muziekoptreden, een natuurverschijnsel of een historisch moment kan allemaal. De tekst is een korte beschrijving van hoogstens 2-3 zinnen die het moment schetst, zonder dat de 5 trefwoorden er letterlijk in voorkomen. Geef een zoekterm in het Engels waarmee een passende, herkenbare foto te vinden is (bv. 'Berlin Wall 1989' of 'Apollo 11 moon landing'), want de fotodatabank is Engelstalig: kies alleen onderwerpen waarvan zeker zo'n foto bestaat, zoals een bekend gebouw, een beroemd moment of een herkenbaar natuurverschijnsel. Geen filmpje nodig.",
     "- finale: lever PRECIES "+FINALE_QUESTIONS+" finale vragen, nooit minder. De finale gaat om beurten door tot de klok van een finalist op nul staat, dus één vraag per finalist is veel te weinig: met "+FINALE_QUESTIONS+" vragen kan de volledige finale gevuld worden zonder dat een vraag herhaald wordt. Elke finale vraag is een open vraag (\"Wat weet je over ...?\") met PRECIES 5 verschillende kernwoorden (trefwoorden) die een kenner zeker zou noemen: geen vraag met 4 of 6 kernwoorden, geen dubbele onderwerpen en geen kernwoord dat letterlijk in de vraag staat. Varieer de onderwerpen breed (sport, geschiedenis, aardrijkskunde, wetenschap, cultuur, eten, muziek) en spreid makkelijk en moeilijk.",
     "",
     "Algemeen: overal alternatieven meegeven waar een synoniem of andere schrijfwijze ook juist is.",
@@ -993,18 +1002,15 @@ function asItem(x,soort){
   if(typeof x==="string") return {label:x,alt:[],soort:soort||""};
   if(x && typeof x==="object"){
     var label=x.antwoord||x.stad||x.merk||x.woord||x.label||"";
+    /* Krantenkop: jaartal van de kop (ook als jaar/year/datum
+       aangeleverd); alleen een echt 4-cijferig jaar telt mee. */
+    var jaarMatch=String(x.jaartal||x.jaar||x.year||x.datum||"")
+      .match(/(1[89]|20)\d\d/);
     return {label:String(label),alt:(x.alternatieven||[]).map(String),
       soort:x.soort||soort||"", zoekterm:x.zoekterm||"", fotoUrl:x.fotoUrl||x.foto||"",
-      kop:x.kop||""};
+      kop:x.kop||"", jaar:jaarMatch?jaarMatch[0]:""};
   }
   return {label:"",alt:[],soort:soort||""};
-}
-function youtubeIdFrom(value){
-  var v=String(value||"").trim();
-  if(!v) return "";
-  if(/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
-  var m=v.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-  return m?m[1]:"";
 }
 /* Geluidsfragment: titel, artiest, jaartal, nationaliteit. Oude
    vragenlijsten hadden artiest én uitvoerder (meestal dezelfde):
@@ -1089,24 +1095,35 @@ function normalizeQuiz(data){
   }).filter(function(q){ return q.items.length>=2; });
   quiz.puzzel=arr("puzzel").map(function(q){
     return {items:(q.verbanden||[]).map(function(v){
-      return {label:String(v.verband||""),alt:[],
+      /* Het verband is alleen de korte naam van de link (1-3
+         woorden), geen volledige zin: een eventueel "Allemaal ..."
+         aan het begin en een eindpunt vallen weg. */
+      var label=String(v.verband||"").trim()
+        .replace(/^allemaal\s+/i,"").replace(/[.!?;:,]+$/,"").trim();
+      if(label) label=label.charAt(0).toUpperCase()+label.slice(1);
+      return {label:label,alt:[],
         woorden:(v.woorden||[]).map(String).slice(0,4)};
     }).filter(function(i){ return i.label&&i.woorden.length===4; })};
   }).filter(function(q){ return q.items.length>=2; });
   quiz.foto=arr("foto").map(function(q){
-    /* 10 foto's met een subtiele link; oudere lijsten met minder
-       foto's blijven speelbaar. */
-    return {verband:String(q.verband||q.link||q.thema||""),
+    /* 10 foto's uit één eenvoudige categorie; oudere lijsten met
+       minder foto's blijven speelbaar. Het verband is alleen de
+       korte naam van de categorie (1-3 woorden), geen zin: een
+       eventueel "Allemaal ..." en een eindpunt vallen weg. */
+    var verband=String(q.verband||q.link||q.thema||"").trim()
+      .replace(/^allemaal\s+/i,"").replace(/[.!?;:,]+$/,"").trim();
+    if(verband) verband=verband.charAt(0).toUpperCase()+verband.slice(1);
+    return {verband:verband,
       items:(q.fotos||[]).map(function(a){ return asItem(a,"Foto"); })
         .filter(function(i){ return i.label; }).slice(0,10)};
   }).filter(function(q){ return q.items.length>=3; });
   quiz.collectief=arr("collectief").map(function(q){
-    var videoRaw=String(q.videoUrl||q.filmpje||q.video||"");
+    /* Eén foto met een korte beschrijving; geen filmpje meer. Oude
+       lijsten met een videoZoekterm blijven werken: die dient dan
+       als zoekterm voor de foto. */
     return {titel:String(q.titel||""),tekst:String(q.tekst||""),
-      zoekterm:String(q.zoekterm||""),fotoUrl:String(q.fotoUrl||""),
-      videoZoekterm:String(q.videoZoekterm||q.filmZoekterm||q.videoSearch||""),
-      videoUrl:youtubeIdFrom(videoRaw)?"":videoRaw,
-      youtubeId:youtubeIdFrom(q.youtubeId||q.youtube||videoRaw),
+      zoekterm:String(q.zoekterm||q.videoZoekterm||q.filmZoekterm||q.videoSearch||""),
+      fotoUrl:String(q.fotoUrl||""),
       items:(q.trefwoorden||[]).map(function(a){ return asItem(a,"Trefwoord"); })
         .filter(function(i){ return i.label; })};
   }).filter(function(q){ return q.tekst&&q.items.length>=3; });
@@ -1127,6 +1144,32 @@ function normalizeQuiz(data){
 }
 function quizWarnings(quiz){
   var warn=[];
+  if(selectedTypes().indexOf("krantenkop")>=0){
+    var zonderJaar=0;
+    (quiz.krantenkop||[]).forEach(function(q){
+      (q.items||[]).forEach(function(it){ if(!it.jaar) zonderJaar++; });
+    });
+    if(zonderJaar) warn.push("Krantenkop: "+zonderJaar+
+      " koppen zonder jaartal (genereer opnieuw met de prompt om het jaartal erbij te krijgen)");
+  }
+  if(selectedTypes().indexOf("puzzel")>=0){
+    var teLang=0;
+    (quiz.puzzel||[]).forEach(function(q){
+      (q.items||[]).forEach(function(it){
+        if(it.label.split(/\s+/).filter(Boolean).length>3) teLang++;
+      });
+    });
+    if(teLang) warn.push("Puzzel: "+teLang+
+      " verbanden zijn langer dan 3 woorden (genereer opnieuw met de prompt om korte verbanden te krijgen)");
+  }
+  if(selectedTypes().indexOf("foto")>=0){
+    var fotoTeLang=0;
+    (quiz.foto||[]).forEach(function(q){
+      if(String(q.verband||"").split(/\s+/).filter(Boolean).length>3) fotoTeLang++;
+    });
+    if(fotoTeLang) warn.push("Foto-ronde: "+fotoTeLang+
+      " categorieën zijn langer dan 3 woorden (genereer opnieuw met de prompt om een eenvoudige categorie te krijgen)");
+  }
   selectedTypes().forEach(function(t){
     var have=(quiz[t]||[]).length, need=neededQuestions(t);
     if(have===0) warn.push(ROUND_DEFS[t].title+": geen vragen gevonden");
@@ -1155,7 +1198,7 @@ function renderQuizFeedback(pulse){
     (quizFinaleAdded>0
       ? '<p style="margin-top:10px;color:#d9ffe6;font-weight:700">Finale aangevuld met '+
         quizFinaleAdded+" ingebouwde vragen (nu "+(loadedQuiz.finale||[]).length+").</p>"
-      : "")+geluidCheckHTML()+
+      : "")+geluidCheckHTML()+fotoCheckHTML()+
     (warn.length?'<p class="warnline">Let op: '+esc(warn.join("; "))+".</p>":"")+
     "</div></div>";
   var dz=$("dropzone");
@@ -1164,6 +1207,7 @@ function renderQuizFeedback(pulse){
     "<br />Sleep een ander bestand om te vervangen, of";
   $("pickFileBtn").textContent="Kies een ander bestand";
   startGeluidCheck();
+  startFotoCheck();
 }
 /* Garandeert dat de finale volledig gevuld kan worden: minstens
    FINALE_QUESTIONS unieke vragen met elk precies 5 kernwoorden.
@@ -1210,6 +1254,8 @@ function setLoadedQuiz(quiz,source){
   quizLoadedAt=new Date().toLocaleTimeString("nl-BE",{hour:"2-digit",minute:"2-digit"});
   renderQuizFeedback(true);
   updateStartBar();
+  /* De beheerdertelefoon ziet zo meteen dat starten kan. */
+  broadcastState();
   sndGood();
   var fb=$("quizFeedback");
   if(fb && fb.scrollIntoView){
@@ -1309,32 +1355,33 @@ function demoQuiz(){
     ["Caprese",["Mozzarella","Tomaat","Basilicum","Olijfolie"]]
   ].map(function(x){ return {gerecht:x[0],items:items(x[1],"Ingrediënt")}; });
   function koppen(list){ return {items:list.map(function(x){
-    return {label:x[1],alt:x[2]||[],soort:"Ontbrekend woord",kop:x[0]}; })}; }
+    return {label:x[1],alt:x[2]||[],soort:"Ontbrekend woord",kop:x[0],
+      jaar:x[3]||""}; })}; }
   q.krantenkop=[
-    koppen([["Rode Duivels winnen met 3-1 van ___ in een uitverkocht stadion","Frankrijk"],
-      ["___ wint de Ronde van Vlaanderen na een sprint in Oudenaarde","Pogacar",["Tadej Pogacar","Van der Poel"]],
-      ["Hittegolf: temperatuur stijgt tot ___ graden in Ukkel","38",["achtendertig"]],
-      ["Koning ___ houdt toespraak op de nationale feestdag","Filip"]]),
-    koppen([["België plaatst zich voor het ___ in Qatar","WK",["wereldkampioenschap"]],
-      ["___ neemt afscheid als bondscoach van de Rode Duivels","Martinez",["Roberto Martinez","Tedesco"]],
-      ["Treinverkeer stilgelegd na ___ op het spoor bij Gent","staking"],
-      ["Vlaamse regering bereikt akkoord over de ___","begroting"]]),
-    koppen([["___ breekt wereldrecord op de 100 meter","Bolt",["Usain Bolt"]],
-      ["Atomium bestaat ___ jaar en krijgt nieuwe verlichting","65",["vijfenzestig"]],
-      ["Boeren protesteren in Brussel tegen het ___-akkoord","stikstof"],
-      ["___ wint het Eurovisiesongfestival voor België","Sandra Kim"]]),
-    koppen([["Wielrenner ___ valt uit de Tour na een val in de afdaling","Evenepoel",["Remco Evenepoel"]],
-      ["Nieuwe ___ verbindt Antwerpen met de Linkeroever","tunnel"],
-      ["Belgen eten gemiddeld ___ kilo frieten per jaar","18",["achttien"]],
-      ["___ wordt de nieuwe burgemeester van Gent","De Clercq",["Mathias De Clercq"]]]),
-    koppen([["Historisch: België wint ___ op de Olympische Spelen","goud"],
-      ["Storm ___ trekt over het land met windsnelheden tot 130 km/u","Ciarán",["Ciara","Eunice"]],
-      ["Prijs van ___ stijgt opnieuw aan de pomp","diesel",["benzine"]],
-      ["___ presenteert opnieuw De Slimste Mens","Erik Van Looy"]]),
-    koppen([["Rode Duivels eindigen als ___ op het WK in Rusland","derde",["3de"]],
-      ["___ opent nieuwe winkel in het centrum van Brugge","Hema"],
-      ["Vlaanderen telt voor het eerst meer dan ___ inwoners","6,7 miljoen",["zes miljoen"]],
-      ["Tennisster ___ stopt definitief met professioneel tennis","Clijsters",["Kim Clijsters"]]])
+    koppen([["Rode Duivels verslaan ___ met 2-1 en halen de halve finale van het WK","Brazilië",null,"2018"],
+      ["___ wint de Ronde van Vlaanderen na een solo in Oudenaarde","Pogacar",["Tadej Pogacar"],"2023"],
+      ["Hittegolf: temperatuur stijgt tot ___ graden in Ukkel","38",["achtendertig"],"2022"],
+      ["Koning ___ houdt toespraak op de nationale feestdag","Filip",null,"2023"]]),
+    koppen([["België plaatst zich voor het ___ in Qatar","WK",["wereldkampioenschap"],"2021"],
+      ["___ neemt afscheid als bondscoach van de Rode Duivels","Martinez",["Roberto Martinez"],"2022"],
+      ["Treinverkeer stilgelegd na ___ op het spoor bij Gent","staking",null,"2023"],
+      ["Vlaamse regering bereikt akkoord over de ___","begroting",null,"2024"]]),
+    koppen([["___ breekt wereldrecord op de 100 meter","Bolt",["Usain Bolt"],"2009"],
+      ["Atomium bestaat ___ jaar en krijgt nieuwe verlichting","65",["vijfenzestig"],"2023"],
+      ["Boeren protesteren in Brussel tegen het ___-akkoord","stikstof",null,"2023"],
+      ["___ wint het Eurovisiesongfestival voor België","Sandra Kim",null,"1986"]]),
+    koppen([["Wielrenner ___ valt uit de Tour na een val in de afdaling","Evenepoel",["Remco Evenepoel"],"2025"],
+      ["België haalt ___ medailles op de Olympische Spelen in Parijs","10",["tien"],"2024"],
+      ["Belgen eten gemiddeld ___ kilo frieten per jaar","18",["achttien"],"2023"],
+      ["___ wordt de nieuwe burgemeester van Gent","De Clercq",["Mathias De Clercq"],"2019"]]),
+    koppen([["Historisch: België wint ___ op de Olympische Spelen in Parijs","goud",null,"2024"],
+      ["Storm ___ trekt over het land met windsnelheden tot 130 km/u","Ciarán",null,"2023"],
+      ["Prijs van ___ stijgt opnieuw aan de pomp","diesel",["benzine"],"2022"],
+      ["___ wordt wereldkampioen wielrennen in Glasgow","Van der Poel",["Mathieu van der Poel"],"2023"]]),
+    koppen([["Rode Duivels eindigen als ___ op het WK in Rusland","derde",["3de"],"2018"],
+      ["Het nieuwe station van ___ opent na jaren vertraging","Bergen",["Mons"],"2024"],
+      ["Vlaanderen telt voor het eerst meer dan ___ inwoners","6,7 miljoen",["zes miljoen"],"2023"],
+      ["Tennisster ___ stopt definitief met professioneel tennis","Clijsters",["Kim Clijsters"],"2022"]])
   ];
   /* Samengestelde woorden: 10 aanvaarde samenstellingen per
      basiswoord, er moeten er 5 gevonden worden. */
@@ -1368,29 +1415,29 @@ function demoQuiz(){
     [["Sporten",["Voetbal","Tennis","Judo","Boksen"]],["Seizoenen",["Lente","Zomer","Herfst","Winter"]],["Zintuigen",["Zicht","Gehoor","Reuk","Smaak"]]]
   ].map(function(vb){ return {items:vb.map(function(v){
     return {label:v[0],alt:[],woorden:v[1]}; })}; });
-  /* Foto-ronde: telkens 10 foto's met een subtiele link ertussen. */
+  /* Foto-ronde: telkens 10 foto's uit één eenvoudige categorie. */
   function fotoSet(verband,list){
     return {verband:verband,items:list.map(function(x){
       return {label:x[0],alt:x[2]||[],soort:"Foto",zoekterm:x[1]}; })};
   }
   q.foto=[
-    fotoSet("Allemaal bezienswaardigheden in een stad die ooit de Olympische Zomerspelen organiseerde",[
+    fotoSet("Beroemde bezienswaardigheden",[
       ["Eiffeltoren","Eiffel Tower Paris"],["Big Ben","Big Ben London"],
       ["Colosseum","Colosseum Rome"],["Parthenon","Parthenon Athens"],
       ["Sydney Opera House","Sydney Opera House"],["Tokyo Tower","Tokyo Tower"],
       ["Hollywoodbord","Hollywood Sign Los Angeles"],["Sagrada Familia","Sagrada Familia Barcelona"],
       ["Grachten van Amsterdam","Amsterdam canals"],["Kathedraal van Antwerpen","Antwerp Cathedral"]]),
-    fotoSet("Allemaal dieren die van nature alleen in Australië voorkomen",[
+    fotoSet("Australische dieren",[
       ["Koala","koala"],["Kangoeroe","kangaroo"],["Wombat","wombat"],
       ["Vogelbekdier","platypus"],["Emoe","emu"],["Kookaburra","kookaburra"],
       ["Mierenegel","echidna"],["Quokka","quokka"],["Kasuaris","cassowary"],
       ["Tasmaanse duivel","Tasmanian devil"]]),
-    fotoSet("Allemaal uitvindingen uit de 19e eeuw",[
+    fotoSet("Uitvindingen",[
       ["Telefoon","antique telephone"],["Gloeilamp","light bulb"],["Fiets","bicycle"],
       ["Auto","Benz Patent-Motorwagen"],["Locomotief","steam locomotive"],
       ["Fotocamera","vintage camera"],["Schrijfmachine","typewriter"],
       ["Grammofoon","gramophone"],["Naaimachine","sewing machine"],["Lift","elevator"]]),
-    fotoSet("Allemaal Belgische specialiteiten",[
+    fotoSet("Belgische specialiteiten",[
       ["Witloof","Belgian endive"],["Spruitjes","Brussels sprouts"],
       ["Speculaas","speculoos"],["Praline","Belgian chocolate praline"],
       ["Frieten","Belgian fries"],["Brusselse wafel","Belgian waffle"],
@@ -1398,29 +1445,23 @@ function demoQuiz(){
       ["Stoofvlees","Flemish beef stew"],["Jenever","genever bottle"]])
   ];
   q.collectief=[
-    {titel:"1989",zoekterm:"Berlijnse Muur 1989",
-     videoZoekterm:"Berlin Wall 1989",
-     tekst:"Na weken van protesten in het oosten van het land geeft de regering toe: de grensovergangen gaan open. Duizenden mensen stromen dezelfde avond nog naar het westen, klimmen op het bouwwerk dat de stad al 28 jaar verdeelt en hakken er stukken uit als souvenir.",
+    {titel:"1989",zoekterm:"Berlin Wall 1989",
+     tekst:"Na weken van protesten gaan de grensovergangen open. Duizenden mensen stromen naar het westen en klimmen op het bouwwerk dat de stad al 28 jaar verdeelt.",
      items:items(["Berlijn","Muur","Val","Duitsland","Grens"],"Trefwoord")},
-    {titel:"1969",zoekterm:"Apollo 11 maanlanding",
-     videoZoekterm:"Apollo 11 moon landing NASA",
-     tekst:"Miljoenen mensen kijken live toe hoe een klein vaartuig afdaalt naar een stoffig, grijs oppervlak. De eerste voetstap wordt begeleid door een zin over een kleine stap voor een mens, maar een grote sprong voor de mensheid.",
+    {titel:"1969",zoekterm:"Apollo 11 moon landing",
+     tekst:"Miljoenen mensen kijken live toe hoe een klein vaartuig afdaalt naar een stoffig, grijs oppervlak. De eerste voetstap is een kleine stap voor een mens, maar een grote sprong voor de mensheid.",
      items:items(["Maan","Armstrong","Apollo","NASA","Landing"],"Trefwoord")},
     {titel:"Een raket naar de maan",zoekterm:"Le Voyage dans la Lune",
-     videoZoekterm:"Le Voyage dans la Lune 1902 film",
-     tekst:"In een van de eerste verhalende films reist een groep geleerden met een kanonskogelachtig voertuig naar een hemellichaam dat menselijke trekken blijkt te hebben. De korte zwart-witfilm uit het begin van de cinema werd wereldberoemd door dat ene beeld.",
+     tekst:"In een van de eerste verhalende films reist een groep geleerden met een kanonskogelachtig voertuig naar een hemellichaam met menselijke trekken. De zwart-witfilm werd wereldberoemd door dat ene beeld.",
      items:items(["Georges Méliès","Raket","Maan","Gezicht","1902"],"Trefwoord")},
-    {titel:"Groene lucht",zoekterm:"Noorderlicht aurora",
-     videoZoekterm:"Aurora borealis timelapse",
-     tekst:"Op een heldere winternacht dansen groene en paarse sluiers boven een besneeuwd landschap. Het verschijnsel ontstaat wanneer geladen deeltjes van de zon botsen met gassen hoog boven de aarde, vooral dicht bij de polen.",
+    {titel:"Groene lucht",zoekterm:"aurora borealis",
+     tekst:"Op een heldere winternacht dansen groene en paarse sluiers boven een besneeuwd landschap. Het verschijnsel ontstaat wanneer deeltjes van de zon botsen met gassen hoog boven de aarde.",
      items:items(["Noorderlicht","Poollicht","Aurora","Zonnewind","Poolgebied"],"Trefwoord")},
-    {titel:"1958",zoekterm:"Expo 58 Atomium",
-     videoZoekterm:"Expo 58 Brussels",
-     tekst:"Brussel ontvangt de wereld op een grote tentoonstelling op de Heizel. Het blikvangergebouw in de vorm van een uitvergroot ijzerkristal zou na afloop worden afgebroken, maar staat er vandaag nog altijd als symbool van de stad.",
+    {titel:"1958",zoekterm:"Atomium Brussels",
+     tekst:"Brussel ontvangt de wereld op een grote tentoonstelling op de Heizel. Het blikvangergebouw in de vorm van een uitvergroot ijzerkristal staat er vandaag nog altijd.",
      items:items(["Expo","Atomium","Brussel","Heizel","IJzer"],"Trefwoord")},
-    {titel:"2018",zoekterm:"Rode Duivels WK 2018",
-     videoZoekterm:"Belgium World Cup 2018",
-     tekst:"De gouden generatie trekt naar Rusland en verslaat onder meer Brazilië in de kwartfinale. In de halve finale is Frankrijk te sterk, maar in de troostfinale wordt Engeland verslagen en het hele land viert op de Grote Markt.",
+    {titel:"2018",zoekterm:"Belgium national football team 2018",
+     tekst:"De gouden generatie trekt naar Rusland en verslaat onder meer Brazilië in de kwartfinale. In de troostfinale wordt Engeland verslagen en het hele land viert feest.",
      items:items(["Rode Duivels","WK","Rusland","Derde","Brazilië"],"Trefwoord")}
   ];
   q.finale=[
@@ -1626,14 +1667,41 @@ function afterSpeech(text,minMs,fn){
 
 /* ================= foto's & geluidsfragmenten ophalen ================= */
 var mediaCache={};
-function fetchPhoto(zoekterm){
-  if(!zoekterm) return Promise.resolve("");
-  if(mediaCache["p:"+zoekterm]) return Promise.resolve(mediaCache["p:"+zoekterm]);
+/* Test of een foto-URL echt laadt, niet alleen of de zoekdienst een
+   link teruggeeft. */
+function verifyImage(url){
+  if(!url) return Promise.resolve(false);
+  return new Promise(function(resolve){
+    var done=false, img=new Image();
+    var timer=setTimeout(function(){ finish(false); },6000);
+    function finish(ok){
+      if(done) return; done=true; clearTimeout(timer); resolve(ok);
+    }
+    img.onload=function(){ finish(true); };
+    img.onerror=function(){ finish(false); };
+    img.src=url;
+  });
+}
+function firstLoadable(urls){
+  function tryNext(i){
+    if(i>=urls.length) return Promise.resolve("");
+    return verifyImage(urls[i]).then(function(ok){
+      return ok ? urls[i] : tryNext(i+1);
+    });
+  }
+  return tryNext(0);
+}
+function commonsSearch(zoekterm,suffix,retry){
   var url="https://commons.wikimedia.org/w/api.php?action=query&generator=search"+
-    "&gsrsearch="+encodeURIComponent(zoekterm+" filetype:bitmap")+
+    "&gsrsearch="+encodeURIComponent(zoekterm+suffix)+
     "&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|mime&iiurlwidth=900"+
     "&format=json&origin=*";
   return fetch(url).then(function(r){ return r.json(); }).then(function(data){
+    /* Commons weigert soms met "search too busy": even wachten en
+       één keer opnieuw proberen in plaats van geen foto te tonen. */
+    if(data && data.error && !retry)
+      return new Promise(function(resolve){ setTimeout(resolve,1500); })
+        .then(function(){ return commonsSearch(zoekterm,suffix,true); });
     var pages=data && data.query && data.query.pages
       ? Object.keys(data.query.pages).map(function(k){ return data.query.pages[k]; }) : [];
     pages.sort(function(a,b){ return (a.index||99)-(b.index||99); });
@@ -1645,93 +1713,77 @@ function fetchPhoto(zoekterm){
       var u=info.thumburl||info.url;
       if(u) candidates.push(u);
     });
-    function tryNext(i){
-      if(i>=candidates.length) return Promise.resolve("");
-      return new Promise(function(resolve){
-        var img=new Image();
-        var timer=setTimeout(function(){ resolve(tryNext(i+1)); },6000);
-        img.onload=function(){ clearTimeout(timer); resolve(candidates[i]); };
-        img.onerror=function(){ clearTimeout(timer); resolve(tryNext(i+1)); };
-        img.src=candidates[i];
-      });
-    }
-    return tryNext(0).then(function(u){
-      mediaCache["p:"+zoekterm]=u;
-      return u;
-    });
-  }).catch(function(){ return ""; });
+    return candidates;
+  }).catch(function(){ return []; });
 }
-/* Kort filmpje zoeken op Wikimedia Commons, zoals de foto's: alleen
-   vrij beschikbare fragmenten (archief, NASA, publiek-domeinfilm,
-   natuur). Geeft {url,poster} of null als er niets afspeelbaars is. */
-function verifyVideo(url){
-  if(!url) return Promise.resolve(false);
-  return new Promise(function(resolve){
-    var done=false, video=document.createElement("video");
-    var timer=setTimeout(function(){ finish(false); },8000);
-    function finish(ok){
-      if(done) return; done=true; clearTimeout(timer);
-      try{ video.pause(); video.removeAttribute("src"); video.load(); }catch(e){}
-      resolve(ok);
-    }
-    video.preload="metadata"; video.muted=true;
-    video.onloadedmetadata=function(){ finish(true); };
-    video.oncanplay=function(){ finish(true); };
-    video.onerror=function(){ finish(false); };
-    video.src=url;
+/* Foto zoeken op Wikimedia Commons. Alleen een gevonden foto wordt
+   bewaard: een mislukte poging (netwerk, trage server) mag niet
+   betekenen dat de foto voor de rest van het spel ontbreekt. */
+function fetchPhoto(zoekterm){
+  if(!zoekterm) return Promise.resolve("");
+  if(mediaCache["p:"+zoekterm]) return Promise.resolve(mediaCache["p:"+zoekterm]);
+  return commonsSearch(zoekterm," filetype:bitmap").then(function(candidates){
+    return candidates.length ? candidates
+      : commonsSearch(zoekterm,"");
+  }).then(firstLoadable).then(function(u){
+    if(u) mediaCache["p:"+zoekterm]=u;
+    return u;
   });
 }
-function fetchVideo(zoekterm){
-  if(!zoekterm) return Promise.resolve(null);
-  if(mediaCache["v:"+zoekterm]!==undefined)
-    return Promise.resolve(mediaCache["v:"+zoekterm]);
-  /* Alleen fragmenten waarvan de titel echt bij de zoekterm past,
-     zodat er geen willekeurig filmpje verschijnt. */
-  var woorden=String(zoekterm).toLowerCase().split(/[^a-z0-9à-ÿ]+/)
-    .filter(function(w){
-      return w.length>=4 && ["film","video","fragment","trailer","the","van","het"].indexOf(w)<0;
-    });
-  function relevant(title){
-    if(!woorden.length) return true;
-    var t=String(title||"").toLowerCase();
-    return woorden.some(function(w){ return t.indexOf(w)>=0; });
-  }
-  function search(suffix){
-    var url="https://commons.wikimedia.org/w/api.php?action=query&generator=search"+
-      "&gsrsearch="+encodeURIComponent(zoekterm+suffix)+
-      "&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=900"+
+/* Terugval: de hoofdfoto van het Wikipedia-artikel (Nederlands en
+   Engels). Voor bekende gebouwen, dieren en momenten is dat bijna
+   altijd een herkenbare foto. */
+function wikiPhoto(term){
+  if(!term) return Promise.resolve("");
+  if(mediaCache["w:"+term]) return Promise.resolve(mediaCache["w:"+term]);
+  function search(lang){
+    var url="https://"+lang+".wikipedia.org/w/api.php?action=query&generator=search"+
+      "&gsrsearch="+encodeURIComponent(term)+
+      "&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=900"+
       "&format=json&origin=*";
     return fetch(url).then(function(r){ return r.json(); }).then(function(data){
       var pages=data && data.query && data.query.pages
         ? Object.keys(data.query.pages).map(function(k){ return data.query.pages[k]; }) : [];
       pages.sort(function(a,b){ return (a.index||99)-(b.index||99); });
-      var out=[];
-      pages.forEach(function(pg){
-        var info=pg.imageinfo && pg.imageinfo[0];
-        if(!info || !info.url || !relevant(pg.title)) return;
-        var mime=info.mime||"";
-        if(mime.indexOf("video/")!==0 && mime!=="application/ogg") return;
-        if(info.size && info.size>160*1024*1024) return;
-        out.push({url:info.url,poster:info.thumburl||""});
-      });
-      return out;
+      return pages.map(function(p){
+        return p.thumbnail && p.thumbnail.source;
+      }).filter(function(u){ return !!u; });
     }).catch(function(){ return []; });
   }
-  /* Webm eerst (speelt overal), daarna alle videoformaten. */
-  return search(" filemime:video/webm").then(function(first){
-    return first.length ? first : search(" filetype:video");
-  }).then(function(candidates){
-    function tryNext(i){
-      if(i>=candidates.length) return Promise.resolve(null);
-      return verifyVideo(candidates[i].url).then(function(ok){
-        return ok ? candidates[i] : tryNext(i+1);
-      });
-    }
-    return tryNext(0);
-  }).then(function(found){
-    mediaCache["v:"+zoekterm]=found;
-    return found;
+  return search("nl").then(function(nl){
+    return nl.length ? nl : search("en");
+  }).then(firstLoadable).then(function(u){
+    if(u) mediaCache["w:"+term]=u;
+    return u;
   });
+}
+/* Zoek een foto met meerdere zoektermen (eerst de Engelse zoekterm
+   uit de vragenlijst, dan het antwoord zelf) en daarna via
+   Wikipedia. Een foto mag niet ontbreken, dus pas als alles faalt
+   komt er een lege string terug. */
+function photoTerms(zoekterm,label){
+  var seen={}, out=[];
+  [zoekterm,label].forEach(function(t){
+    t=String(t||"").trim();
+    if(t && !seen[t.toLowerCase()]){ seen[t.toLowerCase()]=1; out.push(t); }
+  });
+  return out;
+}
+function findPhoto(terms){
+  var list=(terms||[]).filter(function(t){ return !!t; });
+  function tryCommons(i){
+    if(i>=list.length) return tryWiki(0);
+    return fetchPhoto(list[i]).then(function(u){
+      return u || tryCommons(i+1);
+    });
+  }
+  function tryWiki(i){
+    if(i>=list.length) return Promise.resolve("");
+    return wikiPhoto(list[i]).then(function(u){
+      return u || tryWiki(i+1);
+    });
+  }
+  return tryCommons(0);
 }
 var mediaPromises={};
 /* Test of een fragment-URL echt afspeelbaar is (metadata laden),
@@ -1819,6 +1871,83 @@ function geluidCheckHTML(){
   return '<p class="warnline">Fragmenten: maar '+geluidCheck.ok+" van "+
     geluidCheck.total+" beschikbaar ("+need+" nodig). Vervang vragen zonder fragment tijdens het spel.</p>";
 }
+/* Bij het inladen van de vragen al alle foto's ophalen en testen
+   (Waar ben ik, Foto-ronde en Collectief Geheugen), zodat een foto
+   tijdens het spel nooit ontbreekt omdat hij nog onderweg was of
+   omdat de zoekterm niets opleverde. De gevonden foto blijft bij de
+   vraag bewaard; alleen aantallen worden getoond, geen antwoorden:
+   de beheerder speelt mee. */
+var fotoCheck={quiz:null,key:"",total:0,ok:0,doneCount:0,checking:false,done:false};
+function fotoSlots(quiz){
+  var slots=[], types=selectedTypes();
+  if(types.indexOf("waarbenik")>=0)
+    (quiz.waarbenik||[]).forEach(function(q){
+      (q.items||[]).forEach(function(it){
+        slots.push({obj:it,terms:photoTerms(it.zoekterm,it.label)}); });
+    });
+  if(types.indexOf("foto")>=0)
+    (quiz.foto||[]).forEach(function(q){
+      (q.items||[]).forEach(function(it){
+        slots.push({obj:it,terms:photoTerms(it.zoekterm,it.label)}); });
+    });
+  if(types.indexOf("collectief")>=0)
+    (quiz.collectief||[]).forEach(function(q){
+      slots.push({obj:q,terms:photoTerms(q.zoekterm,q.titel)}); });
+  return slots;
+}
+function startFotoCheck(){
+  if(!loadedQuiz) return;
+  var key=selectedTypes().join(",");
+  if(fotoCheck.quiz===loadedQuiz && fotoCheck.key===key &&
+     (fotoCheck.checking||fotoCheck.done)) return;
+  var quiz=loadedQuiz, slots=fotoSlots(quiz);
+  fotoCheck={quiz:quiz,key:key,total:slots.length,ok:0,doneCount:0,
+    checking:slots.length>0,done:!slots.length};
+  if(!slots.length) return;
+  var idx=0;
+  function worker(){
+    if(idx>=slots.length) return Promise.resolve();
+    var slot=slots[idx++];
+    var bestaand=slot.obj.mediaUrl||slot.obj.fotoUrl||"";
+    var p=bestaand
+      ? verifyImage(bestaand).then(function(ok){
+          return ok ? bestaand : findPhoto(slot.terms); })
+      : findPhoto(slot.terms);
+    return p.then(function(u){
+      if(u) slot.obj.mediaUrl=u;
+      if(fotoCheck.quiz===quiz && fotoCheck.key===key){
+        fotoCheck.doneCount++;
+        if(u) fotoCheck.ok++;
+        if(fotoCheck.doneCount>=fotoCheck.total){
+          fotoCheck.checking=false; fotoCheck.done=true;
+        }
+        renderQuizFeedback(false);
+      }
+      return worker();
+    });
+  }
+  var workers=[];
+  for(var i=0;i<Math.min(4,slots.length);i++) workers.push(worker());
+  Promise.all(workers).then(function(){
+    if(fotoCheck.quiz===quiz) updateStartBar();
+  });
+}
+function fotoCheckHTML(){
+  if(!loadedQuiz) return "";
+  var total=fotoCheck.quiz===loadedQuiz
+    ? fotoCheck.total : fotoSlots(loadedQuiz).length;
+  if(!total) return "";
+  if(fotoCheck.quiz!==loadedQuiz || fotoCheck.checking)
+    return '<p style="margin-top:10px">Foto\'s worden opgezocht… ('+
+      fotoCheck.doneCount+" van "+total+")</p>";
+  if(!fotoCheck.done) return "";
+  if(fotoCheck.ok>=fotoCheck.total)
+    return '<p style="margin-top:10px;color:#d9ffe6;font-weight:700">✓ Foto\'s: alle '+
+      fotoCheck.total+" beschikbaar.</p>";
+  return '<p class="warnline">Foto\'s: maar '+fotoCheck.ok+" van "+
+    fotoCheck.total+" gevonden. Genereer opnieuw met de prompt, of vervang "+
+    "tijdens het spel een vraag met ontbrekende foto's.</p>";
+}
 var songAudio=null;
 function playSong(url){
   stopSong();
@@ -1872,12 +2001,13 @@ function startGame(){
     names:names, ages:ages, virtual:virtual, seconds:seconds,
     alive:names.slice(), eliminated:[],
     plan:planTypes(), roundIdx:0, phase:"intro", paused:false,
-    pools:pools, poolIdx:{}, current:null, queue:[], q369:0,
+    pools:pools, poolIdx:{}, current:null, queue:[], turnOrder:[], q369:0,
     buzzer:"", lockedOut:[], saying:"", lastEliminated:"", winner:"",
     tieCandidates:[], finaleTurn:"", reused:false
   };
   juryPanelOpen=false;
   startGeluidCheck();
+  startFotoCheck();
   showGame();
   startRoundIntro(0);
 }
@@ -1891,18 +2021,33 @@ function nextQuestion(type){
   G.poolIdx[type]=idx+1;
   return JSON.parse(JSON.stringify(pool[idx]));
 }
-function lowestAlive(exclude){
-  var ex=Array.isArray(exclude)?exclude:[exclude];
-  var cands=G.alive.filter(function(n){ return ex.indexOf(n)<0; });
-  if(!cands.length) return "";
-  cands.sort(function(a,b){
+/* Volgorde op score: laagste score eerst; bij gelijke stand (ex
+   aequo) de jongste speler eerst, daarna de oorspronkelijke
+   spelersvolgorde. Geldt voor de vraagvolgorde van elke nieuwe
+   ronde, voor het aanvullen en voor wie de finale vraag begint. */
+function scoreOrder(names){
+  return names.slice().sort(function(a,b){
     var d=G.seconds[a]-G.seconds[b];
     if(Math.abs(d)>0.001) return d;
     var age=(G.ages[a]||30)-(G.ages[b]||30);
     if(age) return age;
     return G.names.indexOf(a)-G.names.indexOf(b);
   });
-  return cands[0];
+}
+function lowestAlive(exclude){
+  var ex=Array.isArray(exclude)?exclude:[exclude];
+  var cands=G.alive.filter(function(n){ return ex.indexOf(n)<0; });
+  if(!cands.length) return "";
+  return scoreOrder(cands)[0];
+}
+/* Vraagvolgorde van een nieuwe ronde, vastgelegd bij de start van
+   die ronde op basis van de scores van dat moment. 3-6-9 heeft geen
+   beurtvolgorde (drukken) en in de finale begint bij elke vraag de
+   laagste score opnieuw. */
+function roundTurnOrder(){
+  var type=currentType();
+  if(type==="369" || type==="finale") return [];
+  return scoreOrder(G.alive);
 }
 function answererName(){
   if(!G) return "";
@@ -1981,9 +2126,13 @@ function startRoundIntro(idx){
   var def=ROUND_DEFS[currentType()];
   renderGame(); broadcastState();
   var kind=currentPlan().kind;
+  var order=roundTurnOrder();
   speak("Ronde "+(idx+1)+": "+def.title+". "+def.uitleg+
     (kind==="afval" ? " Laagste score valt af." :
-     kind==="extra" ? " Dit is een extra ronde." : ""));
+     kind==="extra" ? " Dit is een extra ronde." : "")+
+    (order.length
+      ? " Laagste score eerst, bij gelijke stand de jongste: "+
+        order[0]+" begint." : ""));
 }
 function beginRound(){
   cancelSpeech();
@@ -1995,7 +2144,10 @@ function beginRound(){
     G.finaleTurn=lowestAlive("")||G.alive[0];
     startFinaleTurn(G.finaleTurn);
   }else{
-    G.queue=G.alive.slice();
+    /* Elke nieuwe ronde: vragen in volgorde van laagste score,
+       bij gelijke stand de jongste speler eerst. */
+    G.turnOrder=roundTurnOrder();
+    G.queue=G.turnOrder.slice();
     nextTurnOrEnd();
   }
   renderGame(); broadcastState();
@@ -2111,7 +2263,8 @@ function startFinaleTurn(player){
   G.phase="turn-intro"; G.saying="";
   juryPanelOpen=false;
   renderGame(); broadcastState();
-  speak(player+" begint deze finale vraag.");
+  /* De presentator leest de finale vraag voor, vóór de klok start. */
+  speak(player+" begint deze finale vraag. "+q.vraag);
 }
 function nextFinaleTurn(){
   var next=lowestAlive("")||otherFinalist(G.current?G.current.player:"");
@@ -2150,45 +2303,30 @@ function prepareMedia(){
     }else cur.audioStatus="niet-beschikbaar";
   }
   if(isMediaType(type)){
+    /* Foto's zijn bij het inladen al opgezocht en getest; alleen als
+       er toch nog geen is, wordt er hier opnieuw gezocht. */
     cur.items.forEach(function(it){
-      if(it.fotoUrl){ it.mediaUrl=it.fotoUrl; return; }
-      fetchPhoto(it.zoekterm||it.label).then(function(u){
-        it.mediaUrl=u;
-        if(G && G.current===cur) renderGame();
+      if(it.mediaUrl){ it.mediaStatus="klaar"; return; }
+      if(it.fotoUrl){ it.mediaUrl=it.fotoUrl; it.mediaStatus="klaar"; return; }
+      it.mediaStatus="zoeken";
+      findPhoto(photoTerms(it.zoekterm,it.label)).then(function(u){
+        if(u){ it.mediaUrl=u; it.mediaStatus="klaar"; }
+        else it.mediaStatus="ontbreekt";
+        if(G && G.current===cur){ renderGame(); broadcastState(); }
       });
     });
   }
   if(type==="collectief"){
+    /* Eén foto met een korte beschrijving; geen filmpje. */
     var q=cur.question;
-    cur.videoStatus=(q.youtubeId||q.videoUrl)?"beschikbaar":
-      (q.videoZoekterm||q.zoekterm)?"zoeken":"geen";
-    function videoFallback(){
-      var term=q.videoZoekterm||q.zoekterm;
-      if(!term){ cur.videoStatus="geen"; return; }
-      cur.videoStatus="zoeken";
-      fetchVideo(term).then(function(found){
-        if(!(G && G.current===cur)) return;
-        if(found){
-          q.foundVideoUrl=found.url;
-          if(found.poster && !q.mediaUrl) q.mediaUrl=found.poster;
-          cur.videoStatus="beschikbaar";
-        }else cur.videoStatus="geen";
-        renderGame(); broadcastState();
-      });
-    }
-    if(q.videoUrl && !q.youtubeId){
-      verifyVideo(q.videoUrl).then(function(ok){
-        if(!(G && G.current===cur)) return;
-        if(ok){ cur.videoStatus="beschikbaar"; renderGame(); broadcastState(); }
-        else{ q.videoUrl=""; videoFallback(); }
-      });
-    }else if(!q.youtubeId){
-      videoFallback();
-    }
-    if(!q.mediaUrl){
-      if(q.fotoUrl) q.mediaUrl=q.fotoUrl;
-      else if(q.zoekterm) fetchPhoto(q.zoekterm).then(function(u){
-        if(G && G.current===cur && u && !q.mediaUrl){ q.mediaUrl=u; renderGame(); }
+    if(q.mediaUrl) q.mediaStatus="klaar";
+    else if(q.fotoUrl){ q.mediaUrl=q.fotoUrl; q.mediaStatus="klaar"; }
+    else{
+      q.mediaStatus="zoeken";
+      findPhoto(photoTerms(q.zoekterm,q.titel)).then(function(u){
+        if(u){ q.mediaUrl=u; q.mediaStatus="klaar"; }
+        else q.mediaStatus="ontbreekt";
+        if(G && G.current===cur) renderGame();
       });
     }
   }
@@ -2228,14 +2366,49 @@ function geluidStatusHTML(){
         : '<p>De jury geeft een hint.</p>');
   return '<p>Fragment wordt getest…</p>';
 }
-function collectiefStatusHTML(){
+/* Hoeveel foto's van deze vraag echt ontbreken (zoeken klaar, niets
+   gevonden). Een foto die nog onderweg is, telt niet mee. */
+function mediaMissingCount(cur){
+  if(!cur) return 0;
+  return cur.items.filter(function(it){
+    return !it.mediaUrl && it.mediaStatus==="ontbreekt";
+  }).length;
+}
+function fotoStatusHTML(){
   var cur=G.current;
-  if(!cur || currentType()!=="collectief") return "";
-  if(cur.videoStatus==="beschikbaar")
-    return '<p style="color:var(--green);font-weight:700">✓ Filmpje klaar.</p>';
-  if(cur.videoStatus==="geen")
-    return '<p>Geen filmpje; gebruik foto en tekst.</p>';
-  return '<p>Filmpje wordt gezocht…</p>';
+  if(!cur || !isMediaType(currentType()) || G.phase!=="turn-intro") return "";
+  var missing=mediaMissingCount(cur);
+  if(missing)
+    return '<p style="color:#ffb4ae;font-weight:700">✗ '+
+      (missing===1?"1 foto ontbreekt.":missing+" foto's ontbreken.")+'</p>'+
+      '<div class="btnrow"><button type="button" class="btn accent" data-action="replace-foto">'+
+      'Vervang door een vraag met alle foto\'s</button></div>';
+  if(cur.items.some(function(it){ return !it.mediaUrl; }))
+    return '<p>Foto\'s worden opgezocht…</p>';
+  return '<p style="color:var(--green);font-weight:700">✓ Alle foto\'s klaar.</p>';
+}
+/* Fotovraag met een ontbrekende foto vervangen door een andere vraag
+   waarvan alle foto's wel gevonden zijn. */
+function replaceFotoQuestion(){
+  var cur=G.current, type=currentType();
+  if(!cur || !isMediaType(type) || G.phase!=="turn-intro") return;
+  var pool=G.pools[type]||[], replacement=null;
+  var huidig=(cur.items[0]&&cur.items[0].label)||"";
+  for(var i=0;i<pool.length;i++){
+    var kandidaat=pool[i];
+    if(kandidaat.items && kandidaat.items.length &&
+       kandidaat.items.every(function(it){ return it.mediaUrl||it.fotoUrl; }) &&
+       kandidaat.items[0].label!==huidig){ replacement=kandidaat; break; }
+  }
+  var q=replacement?JSON.parse(JSON.stringify(replacement)):nextQuestion(type);
+  if(!q) return;
+  cur.question=q;
+  cur.items=q.items||[];
+  cur.items.forEach(function(it){ it.foundBy=""; });
+  cur.mediaIdx=0; cur.extraCount=0;
+  juryPanelOpen=false;
+  prepareMedia();
+  renderGame(); broadcastState();
 }
 function beginTurn(){
   if(G.phase!=="turn-intro") return;
@@ -2264,7 +2437,7 @@ function revealText(cur){
       : "De antwoorden die nog ontbraken: "+labels.join(", ")+".");
   }
   if(type==="foto" && cur.question.verband)
-    delen.push("De subtiele link tussen de foto's: "+cur.question.verband+".");
+    delen.push("Het verband tussen de foto's was: "+cur.question.verband+".");
   return delen.join(" ");
 }
 /* Na een pass (of als de tijd op is) deelt de presentator de gemiste
@@ -2357,7 +2530,9 @@ function jaarFout(){
     return;
   }
   it.closed=true;
-  G.saying="Ook fout. Het jaartal was "+it.label+".";
+  /* Het jaartal verschijnt al in zijn vakje; niet nog eens als gele
+     ondertitel herhalen. De presentator zegt het wel. */
+  G.saying="Ook fout.";
   renderGame(); broadcastState();
   afterSpeech("Ook fout. Het jaartal was "+it.label+".",1600,function(){
     if(G && G.current===cur && G.phase==="turn" && !G.paused &&
@@ -2687,21 +2862,6 @@ function slotsHTML(){
       (it.foundBy||revealed?esc(it.label):"?")+extra+'</div>';
   }).join("")+"</div>";
 }
-function collectiefVideoHTML(q){
-  if(q.youtubeId)
-    return '<iframe class="stage-video" src="https://www.youtube-nocookie.com/embed/'+
-      esc(q.youtubeId)+'?rel=0" title="Filmpje bij Collectief Geheugen" '+
-      'allow="accelerometer; autoplay; encrypted-media; picture-in-picture" '+
-      'allowfullscreen loading="lazy"></iframe>';
-  var url=q.foundVideoUrl||q.videoUrl;
-  if(url)
-    return '<video class="stage-video" controls playsinline preload="metadata"'+
-      (q.mediaUrl?' poster="'+esc(q.mediaUrl)+'"':"")+
-      ' src="'+esc(url)+'"></video>';
-  if(q.mediaUrl)
-    return '<img class="stage-photo" src="'+esc(q.mediaUrl)+'" alt="Beeld bij het fragment" />';
-  return "";
-}
 function questionHTML(preview){
   var type=currentType(), cur=G.current, q=cur.question;
   var html="";
@@ -2754,8 +2914,11 @@ function questionHTML(preview){
         return '<figure class="'+(it.foundBy?"found":"")+'">'+
           '<span class="num">'+(i+1)+'</span>'+
           (it.mediaUrl
-            ? '<img src="'+esc(it.mediaUrl)+'" alt="Foto '+(i+1)+' bij de vraag" />'
-            : '<div class="photo-missing">Foto '+(i+1)+' ontbreekt. De jury geeft een hint.</div>')+
+            ? '<img src="'+esc(it.mediaUrl)+'" data-photo-item="'+i+
+              '" alt="Foto '+(i+1)+' bij de vraag" />'
+            : '<div class="photo-missing">'+(it.mediaStatus==="ontbreekt"
+              ? 'Foto '+(i+1)+' ontbreekt. De jury geeft een hint.'
+              : 'Foto '+(i+1)+' wordt opgezocht…')+'</div>')+
           (it.foundBy
             ? '<figcaption>'+esc(it.label)+' <small>door '+esc(it.foundBy)+'</small></figcaption>'
             : isReveal()
@@ -2769,13 +2932,16 @@ function questionHTML(preview){
     html+='<div class="kicker">'+esc(publicPrompt())+' · foto '+(cur.mediaIdx+1)+
       ' van '+cur.items.length+' · '+foundCount+' gevonden</div>';
     if(it && it.mediaUrl){
-      html+='<img class="stage-photo" src="'+esc(it.mediaUrl)+'" alt="Foto bij de vraag" />';
+      html+='<img class="stage-photo" src="'+esc(it.mediaUrl)+
+        '" data-photo-item="'+cur.mediaIdx+'" alt="Foto bij de vraag" />';
     }else{
-      html+='<div class="photo-fallback">Foto ontbreekt. De jury geeft een hint.</div>';
+      html+='<div class="photo-fallback">'+(it && it.mediaStatus==="ontbreekt"
+        ? 'Foto ontbreekt. De jury geeft een hint.'
+        : 'Foto wordt opgezocht…')+'</div>';
     }
     html+=slotsHTML();
     if(isReveal() && q.verband)
-      html+='<p class="verband-note">De subtiele link: '+esc(q.verband)+'</p>';
+      html+='<p class="verband-note">Het verband: '+esc(q.verband)+'</p>';
   }
   else if(type==="duos"){
     var names=[];
@@ -2822,7 +2988,9 @@ function questionHTML(preview){
         var parts=it.kop.split("___");
         var mid=(it.foundBy||isReveal())?'<span class="ans">'+esc(it.label)+'</span>'
                           :'<span class="blank">?</span>';
-        return '<div class="'+(it.foundBy?"found":"")+'">'+esc(parts[0])+mid+
+        return '<div class="'+(it.foundBy?"found":"")+'">'+
+          (it.jaar?'<span class="jaar">'+esc(it.jaar)+'</span>':"")+
+          esc(parts[0])+mid+
           esc(parts.slice(1).join("___"))+'</div>';
       }).join("")+"</div>";
   }
@@ -2842,11 +3010,13 @@ function questionHTML(preview){
       }).join("")+"</div>"+slotsHTML();
   }
   else if(type==="collectief"){
+    /* Gewoon een foto met een korte beschrijving; geen filmpje. */
     html+='<div class="kicker">Collectief Geheugen · '+esc(q.titel)+'</div>';
-    if(preview){
-      html+=collectiefVideoHTML(q)+collectiefStatusHTML();
-    }else if(q.mediaUrl){
-      html+='<img class="stage-photo" src="'+esc(q.mediaUrl)+'" alt="Beeld bij het fragment" />';
+    if(q.mediaUrl){
+      html+='<img class="stage-photo" src="'+esc(q.mediaUrl)+
+        '" data-photo-collectief="1" alt="Foto bij de beschrijving" />';
+    }else if(q.mediaStatus!=="ontbreekt"){
+      html+='<div class="photo-fallback">Foto wordt opgezocht…</div>';
     }
     html+='<p style="font-size:clamp(1.1rem,3vh,1.45rem);color:var(--ink)">'+esc(q.tekst)+'</p>'+slotsHTML();
   }
@@ -2867,7 +3037,7 @@ function juryPanelHTML(){
     (type==="samengesteld"
       ? ' Vind er samen '+roundTarget(type,cur)+' (nu '+foundCount(cur)+').' : "")+
     (type==="foto" && cur.question.verband
-      ? ' Link: '+esc(cur.question.verband)+' — niet voorlezen.' : "")+
+      ? ' Verband: '+esc(cur.question.verband)+' — niet voorlezen.' : "")+
     (type==="geluid"
       ? ' Jaartal: twee gokken; tik een foute gok aan.' : "")+
     '</p><div class="jury-grid">';
@@ -2880,10 +3050,14 @@ function juryPanelHTML(){
       return;
     }
     var nummer=(type==="waarbenik"||type==="foto")?(i+1)+". ":"";
+    if(type==="krantenkop")
+      extra="<small>"+(it.jaar?esc(it.jaar)+" · ":"")+esc(it.kop||"")+"</small>"+extra;
     var vol=!it.foundBy && (it.closed || foundCount(cur)>=roundTarget(type,cur));
     html+='<button type="button" data-mark="'+i+'" class="'+(it.foundBy?"found":"")+'"'+
       (vol?" disabled":"")+'>'+
-      '<span>'+nummer+(it.soort?esc(it.soort)+": ":"")+esc(it.label)+extra+'</span>'+
+      '<span>'+nummer+(type==="krantenkop"
+        ? (it.jaar?esc(it.jaar)+": ":"") : (it.soort?esc(it.soort)+": ":""))+
+        esc(it.label)+extra+'</span>'+
       '<span class="pts">'+(it.foundBy?"✓ "+esc(it.foundBy):
         it.closed?"✗ gemist":"+"+per)+'</span></button>';
   });
@@ -2948,8 +3122,11 @@ function renderGame(){
             : 'Jury rouleert per vraag; eerste afvaller wordt jury.')+
           ' Jury vult niet aan.'+
           (G.alive.length===2&&!G.eliminated.length
-            ? ' Met 2 spelers kan er niet aangevuld worden.' : '')+
+            ? ' Met 2 spelers kan er niet aangevuld worden' : '')+
           '.</p>')+
+      (roundTurnOrder().length
+        ? '<p>Volgorde deze ronde (laagste score eerst, bij gelijke stand jongste eerst): <strong>'+
+          esc(roundTurnOrder().join(" → "))+'</strong></p>' : "")+
       (G.reused?'<p>Let op: vragen hergebruikt.</p>':"")+
       rejoinBarHTML()+
       '<div class="btnrow"><button type="button" class="btn primary big" data-action="start-round">Start de ronde</button></div>';
@@ -2976,10 +3153,12 @@ function renderGame(){
   }
   else if(G.phase==="reveal"){
     var rcur=G.current;
+    /* Alleen de visuele onthulling (vakjes/chips/foto's) tonen; de
+       gemiste antwoorden niet nog eens als gele ondertitel eronder.
+       De presentator spreekt ze wel nog uit (zie startReveal). */
     html+='<div class="kicker">'+(missedItems(rcur).length
-      ? "De gemiste antwoorden" : "De subtiele link")+'</div>'+
+      ? "De gemiste antwoorden" : "Het verband")+'</div>'+
       questionHTML(false);
-    if(G.saying) html+='<div class="saying">'+esc(G.saying)+'</div>';
     html+='<p>Daarna gaat het vanzelf verder.</p>'+
       '<div class="btnrow"><button type="button" class="btn primary big" '+
       'data-action="reveal-next">Verder</button></div>';
@@ -3003,7 +3182,7 @@ function renderGame(){
         : (currentType()==="samengesteld"
             ? "Noem samenstellingen met het basiswoord. Vind er 5 van 10; elk juist woord +20 sec. Klok loopt af."
             : currentType()==="collectief"
-              ? "Bekijk samen het filmpje, start daarna de beurt en noem de vijf trefwoorden."
+              ? "Bekijk de foto en lees de beschrijving, start daarna de beurt en noem de vijf trefwoorden."
               : cur.mode==="finale"
                 ? esc(cur.player)+" heeft de laagste score en begint deze vraag."
                 : "Antwoord hardop; je klok loopt af."))+
@@ -3013,10 +3192,10 @@ function renderGame(){
           ? ' Aanvullen kan niet met 2 spelers.' : "")+
         '</p><div class="btnrow"><button type="button" class="btn primary big" data-action="start-turn">'+
         (cur.mode==="supplement"?"Start het aanvullen":"Start de beurt")+'</button></div>';
-      html+=geluidStatusHTML();
-      /* Collectief Geheugen: filmpje samen bekijken vóór de klok start.
-         Bij aanvullen de vraag al tonen, zodat iedereen ziet wat er
-         nog openstaat (en het filmpje opnieuw kan). */
+      html+=geluidStatusHTML()+fotoStatusHTML();
+      /* Collectief Geheugen: foto en beschrijving samen bekijken vóór
+         de klok start. Bij aanvullen de vraag al tonen, zodat
+         iedereen ziet wat er nog openstaat. */
       if(currentType()==="collectief" || cur.mode==="supplement")
         html+=questionHTML(true);
     }else{
@@ -3106,13 +3285,43 @@ function bindStageButtons(){
       G.current.audioPlayed=true; playSong(G.current.audioUrl);
     }
   });
+  /* Laadt een foto toch niet (dode link), zoek dan meteen een andere
+     in plaats van een gebroken afbeelding te tonen. */
+  Array.prototype.forEach.call(document.querySelectorAll("#stage img[data-photo-item]"),function(el){
+    el.addEventListener("error",function(){
+      var cur=G && G.current; if(!cur) return;
+      var it=cur.items[+el.getAttribute("data-photo-item")];
+      if(!it || it.mediaRetried) return;
+      it.mediaRetried=true; it.mediaUrl=""; it.mediaStatus="zoeken";
+      findPhoto(photoTerms(it.zoekterm,it.label)).then(function(u){
+        if(u){ it.mediaUrl=u; it.mediaStatus="klaar"; }
+        else it.mediaStatus="ontbreekt";
+        if(G && G.current===cur){ renderGame(); broadcastState(); }
+      });
+      renderGame();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#stage img[data-photo-collectief]"),function(el){
+    el.addEventListener("error",function(){
+      var cur=G && G.current; if(!cur) return;
+      var q=cur.question;
+      if(!q || q.mediaRetried) return;
+      q.mediaRetried=true; q.mediaUrl=""; q.mediaStatus="zoeken";
+      findPhoto(photoTerms(q.zoekterm,q.titel)).then(function(u){
+        if(u){ q.mediaUrl=u; q.mediaStatus="klaar"; }
+        else q.mediaStatus="ontbreekt";
+        if(G && G.current===cur) renderGame();
+      });
+      renderGame();
+    });
+  });
 }
 /* Eén actiedispatcher voor tv en telefoons, met rolcontrole. */
 function doAction(action,actor,data){
   if(!G) return;
   data=data||{};
   var juryActions=["judge-juist","judge-fout","judge-skip","mark","jaar-fout"];
-  var adminActions=["start-round","start-turn","next-round","pause","resume","eliminate","stop","replace-geluid","reveal-next"];
+  var adminActions=["start-round","start-turn","next-round","pause","resume","eliminate","stop","replace-geluid","replace-foto","reveal-next"];
   if(juryActions.indexOf(action)>=0 && !isJuryActor(actor) &&
      !(action==="judge-skip" && G.phase==="buzz" && isAdminActor(actor))) return;
   if(adminActions.indexOf(action)>=0 && !isAdminActor(actor)) return;
@@ -3126,6 +3335,7 @@ function doAction(action,actor,data){
   else if(action==="jaar-fout") jaarFout();
   else if(action==="reveal-next") finishReveal();
   else if(action==="replace-geluid") replaceGeluidQuestion();
+  else if(action==="replace-foto") replaceFotoQuestion();
   else if(action==="pas"){
     if(actor==="__tv" || actor===answererName() || isJuryActor(actor)){
       if(G.phase==="turn") endTurn("pas");
@@ -3192,16 +3402,23 @@ function loadSaveText(text){
     if(!loadedQuiz.samengesteld || !loadedQuiz.samengesteld.length)
       loadedQuiz.samengesteld=demoQuiz().samengesteld;
     /* Oud bewaard spel: artiest+uitvoerder samenvoegen, foto-verband
-       en collectief-filmpjevelden aanvullen. */
+       aanvullen en de oude filmpjeszoekterm als fotozoekterm gebruiken. */
     (loadedQuiz.geluid||[]).forEach(function(q){
       q.items=normalizeGeluidItems(q.items||[]); });
     (loadedQuiz.foto||[]).forEach(function(q){
       if(q.verband==null) q.verband=""; });
+    (loadedQuiz.krantenkop||[]).forEach(function(q){
+      (q.items||[]).forEach(function(it){
+        if(it.jaar==null){
+          var m=String(it.jaartal||it.jaar||"").match(/(1[89]|20)\d\d/);
+          it.jaar=m?m[0]:"";
+        }
+      });
+    });
     (loadedQuiz.collectief||[]).forEach(function(q){
-      if(q.videoZoekterm==null) q.videoZoekterm="";
-      if(q.videoUrl==null) q.videoUrl="";
-      if(q.youtubeId==null) q.youtubeId=youtubeIdFrom(q.videoUrl);
-      if(q.youtubeId) q.videoUrl="";
+      if(!q.zoekterm && q.videoZoekterm) q.zoekterm=q.videoZoekterm;
+      delete q.videoZoekterm; delete q.videoUrl; delete q.youtubeId;
+      delete q.foundVideoUrl;
     });
     delete loadedQuiz.tegenstellingen;
     delete loadedQuiz.logo; delete loadedQuiz.indringer;
@@ -3214,7 +3431,7 @@ function loadSaveText(text){
     G={names:g.names,ages:g.ages,virtual:g.virtual,seconds:g.seconds,
       alive:g.alive,eliminated:g.eliminated,plan:g.plan,roundIdx:g.roundIdx,
       phase:"intro",paused:false,pools:pools,poolIdx:g.poolIdx||{},current:null,
-      queue:[],q369:0,buzzer:"",lockedOut:[],saying:"",lastEliminated:"",
+      queue:[],turnOrder:[],q369:0,buzzer:"",lockedOut:[],saying:"",lastEliminated:"",
       winner:g.winner||"",tieCandidates:[],finaleTurn:"",reused:false};
     renderNames(); renderRoundPick(); renderPlan(); refreshPrompt();
     showGame();
@@ -3323,9 +3540,10 @@ function publicState(){
     playerNames().forEach(function(n,i){
       if(config.virtual[i]) lobbyVirtual[n]=config.virtual[i];
     });
+    var problems=startProblems();
     return {phase:"lobby",roster:playerNames(),alive:playerNames(),eliminated:[],
       virtual:lobbyVirtual,seconds:{},claims:hostClaims,adminName:hostAdminName,
-      quizReady:!!loadedQuiz};
+      quizReady:!!loadedQuiz,startReady:!problems.length,startProblems:problems};
   }
   var seconds={};
   G.names.forEach(function(n){ seconds[n]=Math.ceil(G.seconds[n]); });
@@ -3341,10 +3559,12 @@ function publicState(){
     roundsTotal:G.plan.length,kind:currentPlan().kind,
     answerer:answererName(),type:currentType(),
     audioStatus:G.current?(G.current.audioStatus||""):"",
-    videoStatus:G.current?(G.current.videoStatus||""):"",
+    mediaMissing:(G.current && isMediaType(currentType()))
+      ? mediaMissingCount(G.current) : 0,
     mode:G.current?G.current.mode:"",
     mainPlayer:G.current?G.current.mainPlayer:"",
     prompt:publicPrompt(),found:found,
+    turnOrder:G.phase==="intro"?roundTurnOrder():(G.turnOrder||[]),
     buzzer:G.buzzer,lockedOut:G.lockedOut.slice(),saying:G.saying,
     q369:G.q369,lastEliminated:G.lastEliminated,winner:G.winner,
     tieCandidates:G.tieCandidates.slice(),
@@ -3366,6 +3586,7 @@ function juryPayload(){
     verband:(G.current.question && G.current.question.verband)||"",
     items:G.current.items.map(function(it){
       return {label:it.label,alt:it.alt||[],soort:it.soort||"",
+        kop:it.kop||"",jaar:it.jaar||"",
         woorden:it.woorden||null,foundBy:it.foundBy||"",
         closed:!!it.closed,
         guessesLeft:it.guessesLeft==null?null:it.guessesLeft};
@@ -3624,7 +3845,13 @@ function handleHostData(peerId,msg){
   }
   else if(msg.type==="action"){
     var aActor=claimedNameOf(peerId);
-    if(aActor) doAction(String(msg.action||""),aActor,msg.data||{});
+    if(aActor && String(msg.action||"")==="start-game"){
+      /* Starten vanuit de lobby kan alleen de beheerder, en alleen
+         als de startknop op het tv-scherm ook actief zou zijn. */
+      if(!G && aActor===hostAdminName && !startProblems().length) startGame();
+      else broadcastState();
+    }
+    else if(aActor) doAction(String(msg.action||""),aActor,msg.data||{});
   }
 }
 
@@ -3875,8 +4102,8 @@ function renderPhone(){
      apart bij, zodat knoppen niet onder je vinger verschuiven. */
   var key=JSON.stringify([st.phase,st.paused,st.answerer,st.juryName,st.adminName,st.q369,
     st.buzzer,st.lockedOut,st.found,st.saying,st.tieCandidates,st.winner,
-    st.adminAction,juryState,playerName,st.type,st.audioStatus,
-    st.eliminated,st.alive,st.prompt]);
+    st.adminAction,juryState,playerName,st.type,st.audioStatus,st.mediaMissing,
+    st.eliminated,st.alive,st.prompt,st.startReady,st.startProblems,st.turnOrder]);
   if(key===lastPhoneKey){
     Array.prototype.forEach.call(app.querySelectorAll("[data-phonesec]"),function(el){
       var n=el.getAttribute("data-phonesec");
@@ -3900,7 +4127,11 @@ function renderPhone(){
     '</span><small>seconden</small></div></div>';
 
   if(st.phase==="lobby"){
-    html+='<h2>Verbonden</h2><p>Eén echte speler tikt “Ik ben beheerder”. Jury wisselt per vraag.</p>';
+    html+='<h2>Verbonden</h2><p>'+(isAdmin
+      ? "Jij bent beheerder. Start het spel zodra iedereen verbonden is."
+      : st.adminName
+        ? esc(st.adminName)+" is beheerder en start het spel."
+        : "Eén echte speler tikt “Ik ben beheerder”. Jury wisselt per vraag.")+'</p>';
   }else if(st.paused){
     html+='<h2>Pauze</h2><p>Blijf verbonden; de beheerder hervat zo.</p>';
   }else if(st.phase==="winner"){
@@ -3908,7 +4139,10 @@ function renderPhone(){
       esc(st.winner)+" is de slimste mens")+'</h2>';
   }else if(st.phase==="intro"){
     html+='<h2>'+esc(st.roundTitle)+'</h2><p>Ronde '+(st.roundIdx+1)+' van '+st.roundsTotal+
-      '. Kijk naar het tv-scherm.</p>';
+      '. Kijk naar het tv-scherm.</p>'+
+      (st.turnOrder&&st.turnOrder.length
+        ? '<p>Volgorde (laagste score eerst, bij gelijke stand jongste eerst): <strong>'+
+          esc(st.turnOrder.join(" → "))+'</strong></p>' : "");
   }else if(st.phase==="buzz"||st.phase==="buzz-judge"||st.phase==="buzz-done"){
     var locked=st.lockedOut.indexOf(playerName)>=0;
     var buzzCls=st.buzzer===playerName?" won":(st.buzzer?" lost":"");
@@ -3959,7 +4193,7 @@ function renderPhone(){
               ? '<button type="button" class="btn" data-paction="volgende-media">Volgende foto</button>' : "")+
             '</div>'
           : '<p>'+(st.type==="collectief"
-              ? "Bekijk het filmpje op tv; daarna start je beurt."
+              ? "Bekijk de foto en beschrijving op tv; daarna start je beurt."
               : st.mode==="finale"
                 ? "Jij begint (laagste score)."
                 : "Je beurt start zo.")+
@@ -4000,12 +4234,20 @@ function renderPhone(){
   /* beheerderknoppen */
   if(isAdmin){
     var btns=[];
+    /* Zodra iemand beheerder is, ziet die de startknop — ook als het
+       spel nog niet kan starten; dan staat erbij wat nog ontbreekt. */
+    if(st.phase==="lobby")
+      btns.push('<button type="button" class="btn primary big" data-paction="start-game"'+
+        (st.startReady?"":" disabled")+'>Start het spel</button>');
     if(st.adminAction)
       btns.push('<button type="button" class="btn primary big" data-paction="'+
         st.adminAction.action+'">'+esc(st.adminAction.label)+'</button>');
     if(st.type==="geluid" && st.phase==="turn-intro" && st.audioStatus==="niet-beschikbaar")
       btns.push('<button type="button" class="btn accent" data-paction="replace-geluid">'+
         'Vervang door een vraag met fragment</button>');
+    if(st.phase==="turn-intro" && st.mediaMissing>0)
+      btns.push('<button type="button" class="btn accent" data-paction="replace-foto">'+
+        'Vervang door een vraag met alle foto\'s</button>');
     if(st.paused)
       btns.push('<button type="button" class="btn primary big" data-paction="resume">Hervat het spel</button>');
     else if(st.phase!=="lobby"&&st.phase!=="winner")
@@ -4013,7 +4255,10 @@ function renderPhone(){
     if(st.phase!=="lobby")
       btns.push('<button type="button" class="btn ghost" data-paction="stop">Stop spel</button>');
     html+='<div class="admin-bar"><h3>Beheerder</h3><div class="btnrow">'+btns.join("")+
-      '</div><div class="btnrow"><button type="button" class="btn ghost" id="adminReleaseBtn">'+
+      '</div>'+(st.phase==="lobby" && !st.startReady
+        ? '<p>Nog niet klaar: '+esc((st.startProblems||[]).join(", ")||
+            "controleer het tv-scherm")+'.</p>' : "")+
+      '<div class="btnrow"><button type="button" class="btn ghost" id="adminReleaseBtn">'+
       'Beheerderschap overdragen</button></div></div>';
   }else if(!st.adminName && st.phase!=="winner"){
     html+='<div class="btnrow"><button type="button" class="btn" id="adminClaimBtn">Ik ben beheerder</button></div>';
@@ -4060,7 +4305,7 @@ function juryItemsHTML(st){
   var note=juryState.type==="samengesteld"
     ? '<p>Vink aan tot er samen '+doelNu+' gevonden zijn (nu '+gevondenNu+').</p>' : "";
   if(juryState.type==="foto" && juryState.verband)
-    note+='<p>Link: '+esc(juryState.verband)+' — niet voorlezen.</p>';
+    note+='<p>Verband: '+esc(juryState.verband)+' — niet voorlezen.</p>';
   if(juryState.type==="geluid")
     note+='<p>Jaartal: twee gokken; tik een foute gok aan.</p>';
   var jaarKnop="";
@@ -4079,10 +4324,14 @@ function juryItemsHTML(st){
     if(it.alt && it.alt.length) extra+="<small>ook juist: "+esc(it.alt.join(", "))+"</small>";
     var nummer=(juryState.type==="waarbenik"||juryState.type==="foto")
       ? (i+1)+". " : "";
+    if(juryState.type==="krantenkop")
+      extra="<small>"+(it.jaar?esc(it.jaar)+" · ":"")+esc(it.kop||"")+"</small>"+extra;
     var volNu=st.phase!=="turn" || (!it.foundBy && (it.closed || gevondenNu>=doelNu));
     return '<button type="button" data-pmark="'+i+'" class="'+(it.foundBy?"found":"")+'"'+
       (volNu?" disabled":"")+'>'+
-      '<span>'+nummer+(it.soort?esc(it.soort)+": ":"")+esc(it.label)+extra+'</span>'+
+      '<span>'+nummer+(juryState.type==="krantenkop"
+        ? (it.jaar?esc(it.jaar)+": ":"") : (it.soort?esc(it.soort)+": ":""))+
+        esc(it.label)+extra+'</span>'+
       '<span class="pts">'+(it.foundBy?"✓ "+esc(it.foundBy):
         it.closed?"✗ gemist":"+"+juryState.per)+'</span></button>';
   }).join("")+"</div>"+jaarKnop;

@@ -2428,6 +2428,7 @@ function publicState(){
   if(!G){
     return {phase:"lobby",roster:playerNames(),claims:hostClaims,
       adminName:hostAdminName,judgeName:"",quizReady:!!loadedQuiz,
+      configReady:!configProblems().length,startWarned:startWarned,
       virtuals:rosterVirtualNames(),skills:rosterSkills(),
       alive:playerNames(),eliminated:[]};
   }
@@ -2570,9 +2571,22 @@ function updateStartBar(){
   }else if(!hostRoomOpen){
     info.innerHTML=base+"<br />Zonder spelkamer speel je op dit scherm.";
   }else{
-    info.innerHTML=base+"<br />Iedereen verbonden — klaar!";
+    info.innerHTML=base+"<br />Iedereen verbonden — de beheerder kan starten op de telefoon, of start hier.";
   }
   btn.disabled=false;
+}
+/* Starten kan op het tv-scherm én door de beheerder op de telefoon.
+   Nog niet iedereen verbonden of nog geen beheerder: eerst waarschuwen,
+   een tweede tik start toch. */
+function requestStartGame(){
+  if(G)return;
+  var real=playerNames().filter(function(n,i){return !isVirtualIndex(i);});
+  var missing=real.filter(function(n){return !hostClaims[n];});
+  if(hostRoomOpen&&(missing.length||!hostAdminName)&&!startWarned){
+    startWarned=true;updateStartBar();broadcastState();return;
+  }
+  startWarned=false;
+  startGame();
 }
 function handleHostData(peerId,msg){
   if(!msg||typeof msg!=="object")return;
@@ -2659,7 +2673,8 @@ function handleHostData(peerId,msg){
     if(!hostAdminName||me!==hostAdminName){
       sendTo(conn,{type:"state",state:publicState()});return;
     }
-    if(msg.action==="advance")adminAdvance();
+    if(msg.action==="start")requestStartGame();
+    else if(msg.action==="advance")adminAdvance();
     else if(msg.action==="pause")pauseGame();
     else if(msg.action==="resume")resumeGame();
     else if(msg.action==="stop")stopGame();
@@ -2783,7 +2798,11 @@ function leaveRoom(silent){
 function phoneStatus(st){
   var me=playerName;
   var out=st.eliminated&&st.eliminated.indexOf(me)>=0;
-  if(st.phase==="lobby")return "Verbonden — wacht op de start";
+  if(st.phase==="lobby"){
+    if(st.adminName===me)return "Jij bent beheerder";
+    if(st.adminName)return "Wacht tot "+st.adminName+" het spel start";
+    return "Verbonden — wacht op de start";
+  }
   if(st.phase==="paused")return "Spel gepauzeerd — even pauze";
   if(st.phase==="game-end")
     return st.winner===me?"Jij wint de pot van "+st.pot+" punten!":
@@ -2947,8 +2966,21 @@ function renderPhone(){
       html+='<button type="button" class="btn primary primary-action" data-admin="resume">Hervat het spel</button>';
     else if(st.phase==="game-end")
       html+='<button type="button" class="btn primary primary-action" data-admin="stop">Nieuw spel instellen</button>';
-    else if(st.phase==="lobby")
-      html+='<button type="button" class="btn primary primary-action" disabled>Wachten op de start…</button>';
+    else if(st.phase==="lobby"){
+      /* Zodra de beheerder gekozen is, ziet die meteen de startknop. */
+      var missing=(st.roster||[]).filter(function(n){
+        return (st.virtuals||[]).indexOf(n)<0&&!(st.claims||{})[n];
+      });
+      if(!st.quizReady)
+        html+='<p class="phone-sub">Nog geen vragen geladen op het tv-scherm.</p>';
+      else if(st.configReady===false)
+        html+='<p class="phone-sub">Controleer de spelers op het tv-scherm.</p>';
+      else if(st.startWarned&&missing.length)
+        html+='<p class="problem">Nog niet verbonden: '+esc(missing.join(", "))+
+          ". Tik nog eens op Start het spel om toch te beginnen.</p>";
+      html+='<button type="button" class="btn primary primary-action" data-admin="start"'+
+        (!st.quizReady||st.configReady===false?" disabled":"")+">Start het spel</button>";
+    }
     if(st.phase!=="lobby"&&st.phase!=="paused"&&st.phase!=="game-end")
       html+='<div class="bottom-row"><button type="button" class="btn ghost" data-admin="pause">Pauzeer</button></div>';
   }else if(st.phase==="lobby"||st.phase==="game-end"||!st.adminName){
@@ -3081,15 +3113,7 @@ function init(){
   $("roomBtn").addEventListener("click",function(){
     if(hostPeer||hostCreating)closeRoom();else createRoom();
   });
-  $("startBtn").addEventListener("click",function(){
-    var real=playerNames().filter(function(n,i){return !isVirtualIndex(i);});
-    var missing=real.filter(function(n){return !hostClaims[n];});
-    if(hostRoomOpen&&(missing.length||!hostAdminName)&&!startWarned){
-      startWarned=true;updateStartBar();return;
-    }
-    startWarned=false;
-    startGame();
-  });
+  $("startBtn").addEventListener("click",requestStartGame);
   if("speechSynthesis" in window){
     speechSynthesis.getVoices();
     speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices();};
