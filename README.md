@@ -3,12 +3,21 @@
 Overzichtspagina met alle quizspellen. Open `index.html` of surf naar de GitHub Pages-pagina en kies een spel.
 
 ## Spellen
-- **Switch** (`switch/`) — rij, plaatsen, duwduel en finale.
-- **The Floor** (`the-floor/`) — vloer veroveren in je eigen thema.
-- **De Zwakste Schakel** (`de-zwakste-schakel/`) — ketting, bank en geheim stemmen.
-- **1 tegen allen** (`1-tegen-allen/`) — in je eigen thema tegen de hele groep.
-- **De Slimste Mens** (`de-slimste-mens/`) — seconden als score, afvalrondes naar keuze, puzzel en finale.
-- **Per Seconde Wijzer** (`per-seconde-wijzer/`) — seconden als score, iedereen in eigen tempo.
+Bij elk spel staat het aantal spelers. Virtuele spelers kunnen overal aanvullen tot
+6 spelers in totaal. Spellen die (bijna) geen jury nodig hebben (Per Seconde Wijzer,
+Cijfers en Letters en Pointless) kan je ook alleen spelen: 1 echte speler tegen
+1 tot 5 virtuele spelers. Bij de andere spellen blijven minstens 2 echte spelers nodig,
+omdat een echte speler de antwoorden beoordeelt.
+
+- **Switch** (`switch/`) — 2–20 spelers. Rij, plaatsen, duwduel en finale.
+- **The Floor** (`the-floor/`) — 2–20 spelers. Vloer veroveren in je eigen thema.
+- **De Zwakste Schakel** (`de-zwakste-schakel/`) — 3–12 spelers. Ketting, bank en geheim stemmen.
+- **1 tegen allen** (`1-tegen-allen/`) — 3–20 spelers (leukst vanaf ±5). In je eigen thema tegen de hele groep.
+- **De Slimste Mens** (`de-slimste-mens/`) — 2–12 spelers. Seconden als score, afvalrondes automatisch berekend, extra rondes altijd zonder afvaller, puzzel en finale.
+- **Per Seconde Wijzer** (`per-seconde-wijzer/`) — 1–12 spelers, ook alleen tegen virtuele spelers. Seconden als score, iedereen in eigen tempo.
+- **Blokken** (`blokken/`) — 2–12 spelers. Vragen beantwoorden, tetromino's laten vallen en lijnen scoren.
+- **Cijfers en Letters** (`cijfers-en-letters/`) — 1–12 spelers, ook alleen tegen virtuele spelers. Langste woord en doelgetal, iedereen tegelijk.
+- **Pointless** (`pointless/`) — 1–12 spelers, ook alleen tegen virtuele spelers. Het juiste antwoord dat bijna niemand geeft; hoogste score valt af.
 
 ## Publiceren op GitHub Pages
 1. Maak een publieke repository met de naam `quiz-time`.

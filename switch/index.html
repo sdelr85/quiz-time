@@ -8,7 +8,7 @@
 <title>Switch</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -241,9 +241,19 @@
     .loaded-banner.pulse,.error-banner.pulse{animation:none}
   }
   .startbar{
-    margin-top:26px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    position:sticky;z-index:5;
+    bottom:max(14px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    margin-top:26px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
     background:linear-gradient(180deg,var(--panel2),var(--panel));
-    border:1px solid var(--line);border-radius:var(--radius);padding:22px 26px
+    border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px;
+    box-shadow:0 18px 44px rgba(0,0,0,.5)
+  }
+  /* Op telefoonbreedte niet vastplakken: de balk zou een kwart van het
+     scherm bedekken tijdens het instellen. Daar staat hij gewoon onderaan,
+     zoals bij de andere spellen op smalle schermen. */
+  @media(max-width:700px){
+    .startbar{position:static;padding:16px}
+    .startbar .btn.big{flex:1}
   }
   .startbar .grow{flex:1;min-width:220px}
   .startbar p{margin:0;color:var(--muted)}
@@ -258,15 +268,15 @@
   .gamebar .round-label{font-family:"Bricolage Grotesque",sans-serif;font-size:1.45rem;font-weight:800;
     text-transform:uppercase;letter-spacing:.03em;color:#fff;text-shadow:0 0 16px rgba(34,211,238,.6)}
   .badge{
-    display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;
-    border:1px solid var(--line);background:rgba(21,28,66,.7);font-weight:600;font-size:.95rem;color:var(--muted)
+    display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(6,18,56,.72);font-weight:700;font-size:.95rem;color:var(--muted)
   }
   .badge .up{color:var(--green);font-weight:800}
   .badge .down{color:var(--red);font-weight:800}
   .badge.theme{color:var(--gold);border-color:#6b5a1e}
   .gamebar .spacer{flex:1}
   .iconbtn{
-    width:46px;height:46px;border-radius:13px;border:1px solid var(--line);background:#061238;
+    width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:#061238;
     display:grid;place-items:center;color:var(--muted)
   }
   .iconbtn svg{width:21px;height:21px}
@@ -417,17 +427,23 @@
     html{scroll-behavior:auto}
   }
   .hidden{display:none!important}
-  footer{color:var(--faint);text-align:center;margin-top:44px;font-size:.95rem}
 
-  /* ---------- multiplayer: modus, lobby, telefoon ---------- */
+  /* ---------- multiplayer: modus, lobby, telefoon ----------
+     Gedeelde Quiz Time-UI: dezelfde componenten, maten, knoppen en
+     teksten als in de andere spellen (teruglink, modusknoppen, panelen
+     1-2-3, spelkamer/QR, startbalk, telefoonflow). Alleen de achtergrond
+     en accentkleuren zijn van Switch zelf: oranje/cyaan spotlights en
+     verticale lichtlijnen van de tv-studio. */
   .mode-switch{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:24px 0 4px}
   .mode-btn{
-    display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:16px;
-    border:2px solid var(--line);background:rgba(21,28,66,.65);color:var(--muted);
-    font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:1.08rem
+    display:inline-flex;align-items:center;gap:9px;padding:12px 20px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(6,18,56,.8);color:var(--muted);
+    font-weight:700;font-size:1.02rem;min-height:48px
   }
   .mode-btn svg{width:22px;height:22px}
-  .mode-btn.active{border-color:var(--gold);color:var(--ink);background:rgba(255,165,31,.1)}
+  .mode-btn:hover,.mode-btn:focus-visible{border-color:var(--teal);color:var(--ink)}
+  .mode-btn.active{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+  .mode-btn.active:hover,.mode-btn.active:focus-visible{color:var(--gold-ink);border-color:#ffd97a}
   .room-box{
     display:flex;gap:22px;flex-wrap:wrap;align-items:center;background:#061238;
     border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-top:16px
@@ -453,7 +469,7 @@
   .phone-wrap{max-width:680px}
   .phone-card{
     background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
-    border-radius:22px;padding:24px 20px 28px;margin-top:22px;box-shadow:0 18px 44px rgba(0,0,0,.35)
+    border-radius:var(--radius);padding:24px;margin-top:22px;box-shadow:0 18px 44px rgba(0,0,0,.35)
   }
   .phone-card h2{margin:0 0 6px;font-size:1.6rem}
   .phone-card .sub{color:var(--muted);margin:0 0 18px}
@@ -917,7 +933,7 @@
   <!-- ============ 1. SPELERS & REGELS ============ -->
   <section class="panel" aria-labelledby="h-spelers">
     <h2 id="h-spelers">1 · Spelers &amp; regels</h2>
-    <p class="sub">Kies het aantal spelers (2 tot 30) en de startvolgorde. De rondes en de inzet worden automatisch
+    <p class="sub">Kies het aantal spelers (2 tot 20) en de startvolgorde. De rondes en de inzet worden automatisch
        berekend: één afvaller per ronde, tot er één winnaar overblijft voor de finale.
        Met 2 spelers speel je meteen het duwduel op de ladder, gevolgd door de finale.
        Zijn jullie met minder dan 6, dan kan je aanvullen met virtuele spelers (zie hieronder).</p>
@@ -966,10 +982,10 @@
         <div style="margin-top:14px">
           <span style="font-weight:600">Leeftijd van de deelnemers</span>
           <div class="age-row">
-            <label>Van
+            <label>Jongste speler (jaar)
               <input type="number" id="ageFrom" value="12" min="4" max="99" inputmode="numeric" />
             </label>
-            <label>Tot
+            <label>Oudste speler (jaar)
               <input type="number" id="ageTo" value="70" min="4" max="99" inputmode="numeric" />
             </label>
           </div>
@@ -1009,7 +1025,7 @@
       <div><b>1</b><p><strong>Kopieer de prompt</strong> hieronder.</p></div>
       <div><b>2</b><p><strong>Plak hem</strong> in Gemini, ChatGPT of een ander AI-model.</p></div>
       <div><b>3</b><p><strong>Download het JSON-bestand</strong> dat het model maakt. Lees de vragen niet!</p></div>
-      <div><b>4</b><p><strong>Laad het bestand hier op</strong> en start de quiz.</p></div>
+      <div><b>4</b><p><strong>Laad het bestand hier op</strong> en start het spel.</p></div>
     </div>
 
     <label class="field" style="margin-top:20px">Prompt voor het AI-model
@@ -1105,6 +1121,7 @@
        tussen een virtuele en een echte speler beoordeelt een echte speler die niet in dat duel zit.</p>
     <div class="btnrow" style="margin-top:18px">
       <button type="button" class="btn" id="testSoundBtn">Test stem + piep</button>
+      <button type="button" class="btn" id="soundBtn2" aria-pressed="true">Geluid: aan</button>
     </div>
     <p class="cast-status" id="castStatus" aria-live="polite"></p>
     <p class="sub" style="margin:10px 0 0">Laat dit tabblad open tijdens het spel. Telefoon weggevallen
@@ -1118,12 +1135,10 @@
     </div>
     <button type="button" class="btn primary big" id="startBtn" disabled>
       <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-      Start de quiz
+      Start het spel
     </button>
   </div>
 
-  <footer>Tip: zet dit scherm op de tv of een groot scherm. Iedereen drukt met zijn eigen telefoon;
-    wie geen telefoon heeft, roept en wordt hier aangetikt.</footer>
 </div>
 
 <!-- ============ TELEFOON: MEESPELEN ============ -->
@@ -1221,7 +1236,7 @@ function checkAnswer(given, correct, alternatives){
 /* ================= config state ================= */
 /* Minimum 2 spelers: dan is er één ronde, meteen het duwduel op de
    ladder, en speelt de winnaar daarna de finale. */
-var MIN_PLAYERS=2, MAX_PLAYERS=30;
+var MIN_PLAYERS=2, MAX_PLAYERS=20;
 /* Virtuele spelers vullen aan tot maximaal 6 spelers in totaal. Er moeten
    altijd minstens 2 echte spelers zijn, zodat er telkens een beheerder kan
    zijn die niet zelf in het duel zit — ook bij een duel tussen een
@@ -2494,7 +2509,7 @@ function updateStartBar(){
         : "<br>Maak hierboven een nieuwe spelkamer, laat iedereen opnieuw verbinden en zijn naam kiezen, klik daarna op Hervat.")+
       "<br>Laat dit tabblad open tijdens het spel.";
   } else if(loadedQuiz){
-    btn.lastChild.textContent=" Start de quiz";
+    btn.lastChild.textContent=" Start het spel";
     btn.disabled=false;
     sum.innerHTML="<strong>✓ Vragen ingeladen — klaar om te starten</strong> ("+esc(quizSource)+
       (quizLoadedAt?", om "+esc(quizLoadedAt):"")+") voor "+config.players+
@@ -2626,6 +2641,11 @@ function renderSoundBtn(){
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
   $("soundBtn").setAttribute("aria-label", soundOn?"Geluid uitzetten":"Geluid aanzetten");
+  var setupBtn=$("soundBtn2");
+  if(setupBtn){
+    setupBtn.textContent="Geluid: "+(soundOn?"aan":"uit");
+    setupBtn.setAttribute("aria-pressed",soundOn?"true":"false");
+  }
 }
 function confettiBurst(big){
   if(typeof confetti!=="function") return;
@@ -3246,7 +3266,7 @@ function initTvReceiver(){
   $("stage").innerHTML=
     '<p class="kicker">Verbonden met de quiz</p>'+
     '<p class="question">Wachten op het spel…</p>'+
-    '<p class="hint">Start de quiz op de laptop; beeld en stem verschijnen hier vanzelf.</p>'+
+    '<p class="hint">Start het spel op de laptop; beeld en stem verschijnen hier vanzelf.</p>'+
     (receiver?"":'<p class="hint">Dit scherm is alleen de tv-weergave. '+
       '<a href="." style="color:var(--teal)">Naar organiseren</a></p>');
   if(!receiver) return true;
@@ -6252,7 +6272,7 @@ document.addEventListener("fullscreenchange",function(){
   $("fullscreenLabel").textContent=document.fullscreenElement?"Verlaat volledig scherm":"Volledig scherm";
 });
 $("quitBtn").addEventListener("click",stopGame);
-$("soundBtn").addEventListener("click",function(){
+function toggleSound(){
   soundOn=!soundOn; renderSoundBtn();
   if(!soundOn){
     var wasReading=!!(G && G.reading);
@@ -6267,7 +6287,9 @@ $("soundBtn").addEventListener("click",function(){
   } else if(G && G.phase==="finale"){
     speakFinaleQuestion(true);
   }
-});
+}
+$("soundBtn").addEventListener("click",toggleSound);
+$("soundBtn2").addEventListener("click",toggleSound);
 
 document.addEventListener("keydown",function(e){
   if(!G) return;

@@ -47,7 +47,7 @@
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer;min-height:44px}
   h1,h2,h3,.display{font-family:"Marcellus","Outfit",serif; font-weight:400}
-  .wrap{max-width:1120px;margin:0 auto;padding:28px 18px 90px;position:relative;z-index:1}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 18px 110px;position:relative;z-index:1}
   .hidden{display:none !important}
 
   /* Teruglink naar de hoofdpagina: op elke spelpagina exact dezelfde
@@ -70,11 +70,11 @@
   .intro h1 .accent{color:var(--gold-soft)}
   .intro p{color:var(--muted);max-width:680px;margin:0 auto;font-size:1.06rem}
   .mode-switch{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:24px 0 4px}
-  .mode-btn{display:inline-flex;align-items:center;gap:9px;padding:12px 20px;border-radius:999px;
+  .mode-btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:12px 20px;border-radius:999px;
     border:1px solid var(--line);background:rgba(10,24,48,.7);color:var(--muted);font-weight:700}
   .mode-btn svg{width:20px;height:20px}
   .mode-btn.active{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
-  .steps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:22px 0 6px}
+  .steps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:20px 0 6px}
   .steps span{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--line);
     border-radius:999px;color:var(--muted);font-weight:600;font-size:.95rem;background:rgba(12,29,56,.55)}
   .steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;
@@ -91,7 +91,7 @@
   label.field small{display:block;color:var(--faint);font-weight:400;margin-top:2px}
   input[type=text],input[type=number],select,textarea{
     width:100%;margin-top:6px;background:#081631;border:1px solid var(--line);
-    border-radius:12px;padding:11px 13px;min-height:46px}
+    border-radius:12px;padding:11px 13px;min-height:48px}
   input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{
     outline:2px solid var(--steel);outline-offset:1px;border-color:transparent}
   textarea{resize:vertical;line-height:1.45}
@@ -114,10 +114,13 @@
   .virtual-note{color:var(--muted);margin:16px 0 0}
   .virtual-note.warn{color:#ffb4ae}
   .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
-  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;
-    border:1px solid var(--line);background:#0e2145;color:var(--ink);font-weight:700;text-decoration:none}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;
+    padding:12px 20px;border-radius:14px;border:1px solid var(--line);background:#0e2145;
+    color:var(--ink);font-weight:700;text-decoration:none;transition:border-color .15s ease}
   .btn svg{width:18px;height:18px;flex:0 0 auto}
   .btn:hover{border-color:var(--steel)}
+  .btn:focus-visible,.mode-btn:focus-visible,.iconbtn:focus-visible{
+    outline:2px solid var(--steel);outline-offset:2px}
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.primary{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
   .btn.teal{background:#14532d;border-color:#1f7a44;color:#d9ffe6}
@@ -190,13 +193,16 @@
   .lobby-chip{padding:8px 14px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-weight:600}
   .lobby-chip.claimed{color:var(--ink);border-color:var(--green)}
   .lobby-chip .tick{color:var(--green);margin-right:5px}
-  .startbar{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:26px;
+  .startbar{position:sticky;bottom:calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    z-index:5;display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:26px;
     padding:20px 22px;border:1px solid rgba(217,164,65,.55);border-radius:var(--radius);
-    background:linear-gradient(180deg,rgba(217,164,65,.12),rgba(217,164,65,.04))}
+    background:linear-gradient(180deg,rgba(16,38,74,.97),rgba(8,20,42,.97));
+    box-shadow:0 18px 44px rgba(0,0,0,.5)}
+  .startbar.ready{border-color:var(--green);
+    background:linear-gradient(180deg,rgba(20,64,44,.97),rgba(8,32,24,.97))}
   .startbar .grow{flex:1 1 260px}
   .startbar p{margin:0;color:var(--muted)}
   .startbar strong{color:var(--ink)}
-  footer{margin-top:26px;text-align:center;color:var(--faint)}
   .cast-status{color:var(--faint);margin:10px 0 0}
   .cast-status:empty{display:none}
 
@@ -248,11 +254,12 @@
   .gamebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .round-label{font-family:"Marcellus",serif;font-size:clamp(1.2rem,3vw,1.7rem);
     letter-spacing:.08em;text-transform:uppercase}
-  .badge{padding:6px 14px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-weight:700}
+  .badge{display:inline-flex;align-items:center;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(8,20,42,.72);color:var(--muted);font-weight:700}
   .badge.theme{color:var(--gold-soft);border-color:rgba(217,164,65,.6);letter-spacing:.1em;text-transform:uppercase}
   .gamebar .spacer{flex:1}
   .iconbtn{width:46px;height:46px;display:grid;place-items:center;border-radius:12px;
-    border:1px solid var(--line);background:transparent;color:var(--muted)}
+    border:1px solid var(--line);background:rgba(8,20,42,.72);color:var(--muted)}
+  .iconbtn:hover{border-color:var(--steel);color:var(--ink)}
   .iconbtn svg{width:22px;height:22px}
   .scoreboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));
     gap:10px;margin-top:14px}
@@ -306,6 +313,10 @@
     border:1px solid rgba(217,164,65,.55);border-radius:16px;padding:20px 22px;background:rgba(10,24,48,.88)}
   .local-panel .q-text{font-size:1.5rem}
   @media(max-width:640px){
+    .panel{padding:20px 16px}
+    .phone-card{padding:20px 16px}
+    .startbar{padding:16px}
+    .startbar .btn{flex:1 1 100%}
     #game{padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
     .badge{padding:4px 10px;font-size:.9rem}
     .scoreboard{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:10px}
@@ -352,7 +363,7 @@
       </button>
     </div>
     <div class="steps">
-      <span><b>1</b> Spelers &amp; regels</span>
+      <span><b>1</b> Spelers</span>
       <span><b>2</b> Vragen genereren</span>
       <span><b>3</b> Telefoons verbinden</span>
       <span><b>4</b> Spelen</span>
@@ -361,10 +372,12 @@
 
   <!-- ============ 1. SPELERS & REGELS ============ -->
   <section class="panel" aria-labelledby="h-spelers">
-    <h2 id="h-spelers">1 · Spelers &amp; regels</h2>
-    <p class="sub">Kies het aantal spelers (2 tot 12). Elke ronde is één thema met een reeks meerkeuzevragen
+    <h2 id="h-spelers">1 · Spelers</h2>
+    <p class="sub">Kies het aantal spelers (1 tot 12; alleen spelen kan met 1 echte speler tegen virtuele spelers, dus minimaal 2 in totaal). Elke ronde is één thema met een reeks meerkeuzevragen
        die iedereen op zijn eigen telefoon speelt. Daarna valt de speler met de minste seconden af.
-       Zijn jullie met minder dan 6, dan kan je aanvullen met virtuele spelers (zie hieronder).</p>
+       Zijn jullie met minder dan 6, dan kan je aanvullen met virtuele spelers (zie hieronder).
+       Meerkeuze wordt automatisch beoordeeld, dus je kan dit ook alleen spelen tegen
+       1 tot 5 virtuele spelers.</p>
     <div class="grid2">
       <div>
         <label class="field">Aantal spelers
@@ -381,7 +394,7 @@
         <div class="btnrow">
           <button type="button" class="btn" id="shuffleBtn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
-            Loot volgorde
+            Schud de volgorde
           </button>
         </div>
         <p class="virtual-note" id="virtualNote" aria-live="polite"></p>
@@ -484,7 +497,7 @@
     <div class="btnrow" style="margin-top:22px">
       <button type="button" class="btn ghost" id="demoBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
-        Speel meteen met de ingebouwde voorbeeldvragen
+        Laad de voorbeeldquiz
       </button>
     </div>
     <p class="sub" id="demoNote" style="margin:10px 0 0"></p>
@@ -541,7 +554,7 @@
        of opnieuw inloggen na een pauze? Scan de QR-code op het pauzescherm en tik je eigen naam aan.</p>
   </section>
 
-  <div class="startbar">
+  <div class="startbar" id="startbar">
     <div class="grow">
       <p id="startSummary"><strong>Nog geen vragen geladen.</strong><br />Genereer ze met de prompt hierboven, of start met de voorbeeldvragen.</p>
     </div>
@@ -550,8 +563,6 @@
       Start het spel
     </button>
   </div>
-  <footer>Tip: zet dit scherm op de tv of een groot scherm. Iedereen speelt op zijn eigen telefoon,
-    in eigen tempo — het scorebord op tv telt live mee.</footer>
 </div>
 
 <!-- ============ TELEFOON: MEESPELEN ============ -->
@@ -630,7 +641,7 @@ function fmtSec(s){ return (s<0?"−":"")+Math.abs(s); }
 
 /* ================= config ================= */
 var MIN_PLAYERS=2, MAX_PLAYERS=12;
-var MAX_WITH_VIRTUAL=6, MIN_REAL_PLAYERS=2;
+var MAX_WITH_VIRTUAL=6, MIN_REAL_PLAYERS=1;
 var BOT_NAMES=["Robo","Bibi","Kiki","Zeno","Pip","Nova"];
 var PLUS=5, MINUS=5;
 var config={ players:11, names:[], virtual:[], qPerRound:8,
@@ -649,8 +660,8 @@ function virtualConfigError(){
     return "Met virtuele spelers speel je met maximaal "+MAX_WITH_VIRTUAL+" spelers in totaal. "+
       "Zet het aantal spelers op "+MAX_WITH_VIRTUAL+" of minder, of maak iedereen weer echt.";
   if(realCount()<MIN_REAL_PLAYERS)
-    return "Er moeten altijd minstens "+MIN_REAL_PLAYERS+" echte spelers zijn, zodat er telkens een "+
-      "beheerder kan zijn die het spel stuurt.";
+    return "Er moet minstens 1 echte speler zijn, als beheerder die het spel stuurt; "+
+      "de rest mag virtueel zijn.";
   return "";
 }
 function playerNames(){
@@ -681,7 +692,8 @@ function updateVirtualNote(warn){
   if(!virtualCount()){
     el.innerHTML="<strong>Virtuele spelers:</strong> zijn jullie met minder dan "+MAX_WITH_VIRTUAL+
       ", zet dan een plaats op “Virtueel” om aan te vullen tot maximaal "+MAX_WITH_VIRTUAL+
-      " spelers. Er blijven altijd minstens "+MIN_REAL_PLAYERS+" echte spelers nodig.";
+      " spelers. Meerkeuze wordt automatisch beoordeeld, dus dit kan ook alleen: "+
+      "1 echte speler tegen 1 tot 5 virtuele spelers.";
     return;
   }
   el.innerHTML="<strong>"+realCount()+" echte + "+virtualCount()+" virtuele "+
@@ -1067,9 +1079,10 @@ function loadQuizText(text,source){
 }
 function updateStartBar(){
   var btn=$("startBtn"); if(!btn) return;
+  var bar=$("startbar");
   var err=virtualConfigError();
   if(resumePending && G){
-    btn.disabled=false;
+    btn.disabled=false; if(bar) bar.classList.add("ready");
     btn.innerHTML="Hervat het bewaarde spel";
     $("startSummary").innerHTML="<strong>Bewaard spel geladen.</strong><br />Maak een nieuwe spelkamer, "+
       "laat iedereen opnieuw verbinden met zijn naam en hervat dan het spel.";
@@ -1077,16 +1090,16 @@ function updateStartBar(){
   }
   btn.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" style="width:18px;height:18px"><polygon points="6 3 20 12 6 21 6 3"/></svg> Start het spel';
   if(err){
-    btn.disabled=true;
+    btn.disabled=true; if(bar) bar.classList.remove("ready");
     $("startSummary").innerHTML="<strong>Nog niet klaar.</strong><br />"+esc(err);
     return;
   }
   if(!loadedQuiz){
-    btn.disabled=true;
+    btn.disabled=true; if(bar) bar.classList.remove("ready");
     $("startSummary").innerHTML="<strong>Nog geen vragen geladen.</strong><br />Genereer ze met de prompt hierboven, of start met de voorbeeldvragen.";
     return;
   }
-  btn.disabled=false;
+  btn.disabled=false; if(bar) bar.classList.add("ready");
   var missing=playerNames().filter(function(n){
     return !isVirtualName(n) && hostRoomOpen && !hostClaims[n]; });
   $("startSummary").innerHTML="<strong>Klaar om te starten:</strong> "+config.players+" spelers, "+
@@ -2720,11 +2733,11 @@ function adminBarHTML(st){
   if(!playerName || st.adminName!==playerName) return "";
   var btns=[];
   if(st.phase==="intro") btns.push('<button type="button" class="btn primary" data-admin="start-round">Start de reeks</button>');
-  if(st.phase==="playing") btns.push('<button type="button" class="btn danger-ghost" data-admin="end-round">Sluit ronde af</button>');
+  if(st.phase==="playing") btns.push('<button type="button" class="btn danger-ghost" data-admin="end-round">Sluit ronde af (onbeantwoord = fout)</button>');
   if(st.phase==="round-result") btns.push('<button type="button" class="btn primary" data-admin="next-round">Volgende ronde</button>');
   if(st.phase==="finale-intro") btns.push('<button type="button" class="btn primary" data-admin="start-finale">Start de finale</button>');
   if(st.phase==="finale-result" && st.finale && !st.finale.won)
-    btns.push('<button type="button" class="btn primary" data-admin="start-finale">Finale opnieuw</button>');
+    btns.push('<button type="button" class="btn primary" data-admin="start-finale">Probeer de finale opnieuw</button>');
   if(st.phase==="paused") btns.push('<button type="button" class="btn primary" data-admin="resume">Hervat het spel</button>');
   else if(st.phase!=="lobby") btns.push('<button type="button" class="btn" data-admin="pause">Pauzeer</button>');
   btns.push('<button type="button" class="btn ghost" data-admin="stop">Stop spel</button>');
@@ -2829,7 +2842,7 @@ function renderPhone(){
       '</strong>. Zodra de beheerder het spel start, verschijnen hier je vragen.</p>';
   }
   else if(st.phase==="paused"){
-    html+='<h2>Pauze</h2><p>Het spel is gepauzeerd. Blijf verbonden; zodra de beheerder hervat, ga je verder waar je was.</p>';
+    html+='<h2>Even pauze</h2><p>Het spel is gepauzeerd. Blijf verbonden; zodra de beheerder hervat, ga je verder waar je was.</p>';
   }
   else if(st.phase==="intro"){
     html+='<h2>Ronde '+(st.round+1)+' · '+esc(st.thema)+'</h2>'+

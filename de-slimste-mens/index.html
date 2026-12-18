@@ -45,7 +45,7 @@
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer;min-height:44px}
   h1,h2,h3{font-weight:800}
-  .wrap{max-width:1120px;margin:0 auto;padding:28px 18px 90px;position:relative;z-index:1}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 18px 110px;position:relative;z-index:1}
   .hidden{display:none !important}
 
   /* Teruglink naar de hoofdpagina: op elke spelpagina exact dezelfde
@@ -111,13 +111,18 @@
   .virtual-note{color:var(--muted);margin:16px 0 0}
   .virtual-note.warn{color:#ffb4ae}
   .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
-  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;
-    border:1px solid var(--line);background:#10235c;color:var(--ink);font-weight:700;text-decoration:none}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    padding:12px 20px;border-radius:14px;border:1px solid var(--line);
+    background:#081638;color:var(--ink);font-weight:700;text-decoration:none;
+    transition:border-color .15s ease,background .15s ease}
   .btn svg{width:18px;height:18px;flex:0 0 auto}
   .btn:hover{border-color:var(--cyan)}
+  .btn:focus-visible,.mode-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .hint{color:var(--muted);font-size:.95rem}
+  .hint:empty{display:none}
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.primary{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
-  .btn.teal{background:#14532d;border-color:#1f7a44;color:#d9ffe6}
+  .btn.accent{background:rgba(87,200,232,.16);border-color:rgba(87,200,232,.65);color:#cdeffb}
   .btn.ghost{background:transparent;color:var(--muted)}
   .btn.big{padding:15px 26px;font-size:1.12rem;border-radius:14px}
   .btn.danger-ghost{background:transparent;border-color:var(--red-deep);color:#ffb4ae}
@@ -127,12 +132,26 @@
   .round-pick .rp b{font-size:1.05rem}
   .round-pick .rp small{display:block;color:var(--faint)}
   .round-pick select{width:auto;margin-top:0;min-width:190px}
-  @media(max-width:640px){.round-pick .rp{grid-template-columns:1fr}.round-pick select{width:100%}}
+  .round-pick .rp-kind{display:inline-block;padding:9px 14px;border:1px solid rgba(245,185,33,.55);
+    border-radius:999px;background:rgba(245,185,33,.1);color:var(--gold-soft);
+    font-weight:700;white-space:nowrap}
+  @media(max-width:640px){.round-pick .rp{grid-template-columns:1fr}.round-pick select{width:100%}
+    .round-pick .rp-kind{justify-self:start}}
   .plan-note{margin-top:16px;padding:14px 16px;border:1px solid rgba(245,185,33,.5);
     border-radius:12px;background:rgba(245,185,33,.08);color:var(--muted)}
   .plan-note b{color:var(--gold-soft)}
   .plan-note.warn{border-color:var(--red-deep);background:rgba(178,58,54,.12);color:#ffd9d5}
-  .dropzone{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--muted)}
+  .howto{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 6px}
+  @media(max-width:820px){.howto{grid-template-columns:1fr 1fr}}
+  @media(max-width:460px){.howto{grid-template-columns:1fr}}
+  .howto div{background:#050f33;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .howto b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
+    background:var(--gold);color:var(--gold-ink);margin-bottom:8px}
+  .howto p{margin:0;color:var(--muted);font-size:.95rem}
+  .howto p strong{color:var(--ink)}
+  #promptText{font-size:.88rem;background:#050b24;color:#c6dcf5}
+  .dropzone{border:2px dashed var(--line);border-radius:16px;padding:26px 18px;text-align:center;
+    color:var(--muted);transition:border-color .15s ease,background .15s ease}
   .dropzone.drag{border-color:var(--gold);background:rgba(245,185,33,.07)}
   .switch{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px;cursor:pointer}
   .switch input{width:22px;height:22px;accent-color:var(--gold)}
@@ -165,17 +184,15 @@
     100%{box-shadow:0 0 0 22px rgba(92,201,138,0)}}
   .loaded-banner.pulse{animation:loadedPulse 1s ease-out 3}
   @media (prefers-reduced-motion: reduce){.loaded-banner.pulse{animation:none}}
-  .room-box{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center}
-  @media(max-width:820px){.room-box{grid-template-columns:1fr;text-align:center;justify-items:center}}
-  .room-code{text-align:center}
-  .room-code small{display:block;color:var(--faint);text-transform:uppercase;letter-spacing:.14em;font-size:.78rem}
-  .room-code span{font-size:2.6rem;font-weight:900;letter-spacing:.14em;color:var(--gold-soft)}
-  .room-meta p{margin:0 0 8px;color:var(--muted)}
+  .room-grid{display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:start}
+  @media(max-width:640px){.room-grid{grid-template-columns:1fr}}
+  .room-code{font-size:2.6rem;font-weight:900;letter-spacing:.18em;line-height:1.1;color:var(--gold-soft)}
+  .room-meta p{margin:8px 0 0;color:var(--muted)}
   .status-dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--red-deep);margin-right:8px}
   .status-dot.on{background:var(--green)}
-  .qr-box{text-align:center;color:var(--muted);font-size:.95rem}
-  .qr-frame{background:#fff;border-radius:14px;padding:10px;display:inline-block;line-height:0}
-  .qr-frame canvas{width:168px;height:168px}
+  .qr-frame{background:#fff;border-radius:16px;padding:12px;width:230px;max-width:100%;line-height:0}
+  .qr-frame canvas{width:100%;height:auto}
+  .qr-label{color:var(--muted);margin-top:10px;font-size:.95rem;max-width:230px}
   .qr-url{color:var(--cyan);font-weight:700;word-break:break-all}
   .save-box{margin-top:24px;border-top:1px solid rgba(38,57,122,.6);padding-top:18px}
   .save-box h3{margin:0 0 8px;font-size:1.25rem}
@@ -184,23 +201,20 @@
   .lobby-chip{padding:8px 14px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-weight:600}
   .lobby-chip.claimed{color:var(--ink);border-color:var(--green)}
   .lobby-chip .tick{color:var(--green);margin-right:5px}
-  .startbar{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:26px;
-    padding:20px 22px;border:1px solid rgba(245,185,33,.55);border-radius:var(--radius);
-    background:linear-gradient(180deg,rgba(245,185,33,.13),rgba(245,185,33,.04))}
+  .startbar{position:sticky;z-index:5;margin-top:26px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+    bottom:calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    padding:16px 20px;border:1px solid var(--line);border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(14,31,82,.97),rgba(8,18,52,.97));
+    box-shadow:0 18px 44px rgba(0,0,0,.5)}
   .startbar .grow{flex:1 1 260px}
   .startbar p{margin:0;color:var(--muted)}
-  .startbar.ready{border-color:var(--green);
-    background:linear-gradient(180deg,rgba(92,201,138,.20),rgba(92,201,138,.05))}
+  .startbar.ready{border-color:var(--green)}
   .startbar strong{color:var(--ink)}
-  footer{margin-top:26px;text-align:center;color:var(--faint)}
   .cast-status{color:var(--faint);margin:10px 0 0}
   .cast-status:empty{display:none}
 
   /* ---------- telefoon ---------- */
-  .phone-wrap{max-width:560px}
-  .phone-card{background:linear-gradient(180deg,var(--panel2),var(--panel));
-    border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-top:22px;
-    box-shadow:0 18px 44px rgba(0,0,0,.4)}
+  .phone-card{max-width:560px;margin-left:auto;margin-right:auto}
   .phone-card h2{margin:0 0 8px;font-size:1.5rem}
   .phone-card p{color:var(--muted)}
   .code-input{text-transform:uppercase;letter-spacing:.3em;font-size:1.6rem;font-weight:900;text-align:center}
@@ -418,7 +432,8 @@
     <p>Iedereen start met dezelfde seconden op de klok. Druk het snelst in de 3-6-9,
        win seconden met deelantwoorden terwijl je klok afloopt, de laagste andere speler vult aan —
        en wie aan het einde van een afvalronde de minste seconden heeft, valt af.
-       De laatste twee spelen de finale: speel de seconden van je tegenstander weg.</p>
+       De laatste twee spelen de finale: speel de seconden van je tegenstander weg.
+       Projecteer dit scherm op de tv en laat iedereen meespelen met zijn eigen telefoon.</p>
     <div class="mode-switch" role="group" aria-label="Kies je rol">
       <button type="button" class="mode-btn active" id="modeHostBtn" aria-pressed="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
@@ -430,15 +445,16 @@
       </button>
     </div>
     <div class="steps">
-      <span><b>1</b> Spelers &amp; rondes</span>
+      <span><b>1</b> Spelers</span>
       <span><b>2</b> Vragen genereren</span>
       <span><b>3</b> Telefoons verbinden</span>
       <span><b>4</b> Spelen</span>
     </div>
   </header>
 
+  <div id="hostSetup">
   <section class="panel" aria-labelledby="h-spelers">
-    <h2 id="h-spelers">1 · Spelers &amp; rondes</h2>
+    <h2 id="h-spelers">1 · Spelers</h2>
     <p class="sub">2 tot 12 spelers. De beheerder stuurt het spel, maar speelt gewoon mee:
        de jury wisselt per vraag en is nooit degene die antwoordt. Wie jury is bij een vraag,
        ziet de antwoorden op zijn telefoon en vult die vraag daarna niet aan — aanvullen gaat
@@ -486,50 +502,63 @@
         <div class="plan-note" id="planNote" aria-live="polite"></div>
       </div>
     </div>
-    <h3 style="margin:26px 0 4px">Middenrondes kiezen</h3>
+    <h3 style="margin:26px 0 4px">Middenrondes &amp; extra rondes</h3>
     <p class="sub" style="margin-bottom:6px">Altijd eerst 3-6-9 (niemand valt af) en aan het einde
        altijd Puzzel, Foto-ronde, Collectief Geheugen en de Finale. Met genoeg spelers zijn dat
        afvalrondes (Puzzel met 5, Foto met 4, Collectief Geheugen met 3, Finale met 2); speel je
        met minder spelers — ook met 2 — dan speel je die eindrondes als extra rondes zonder
-       afvaller, zodat ze nooit worden overgeslagen. De middenrondes worden altijd in
-       deze volgorde gespeeld: De Lijst, Samengestelde woorden, Verbind de duo's,
-       Geluidsfragment, Waar ben ik?, Wat zit erin? en Krantenkop. Kies hieronder per ronde of ze een
-       afvalronde is, een extra ronde zonder afvaller (seconden tellen gewoon mee),
-       of dat je ze niet speelt.</p>
+       afvaller, zodat ze nooit worden overgeslagen. Hoeveel afvalrondes er in het midden nodig
+       zijn, berekent de app zelf op basis van het aantal spelers, om met 5 spelers aan de Puzzel
+       te beginnen (met 5 of minder spelers is er in het midden geen afvalronde nodig). Die
+       afvalrondes zijn automatisch de eerste middenrondes in de vaste volgorde: De Lijst,
+       Samengestelde woorden, Verbind de duo's, Geluidsfragment, Waar ben ik?, Wat zit erin? en
+       Krantenkop. De overige middenrondes kan je hieronder als extra ronde toevoegen of
+       weglaten; een extra ronde is altijd zonder afvaller, de seconden tellen gewoon mee.</p>
     <div class="round-pick" id="roundPick"></div>
   </section>
 
   <section class="panel" aria-labelledby="h-vragen">
-    <h2 id="h-vragen">2 · Vragen genereren</h2>
-    <p class="sub">Kopieer de prompt naar een AI-chat. Die geeft alleen een JSON-bestand terug
-       met een neutrale naam, zonder de vragen in de chat te tonen — zo ziet ook de beheerder
-       ze vooraf niet. Laad het bestand hieronder in.</p>
+    <h2 id="h-vragen">2 · Vragen</h2>
+    <p class="sub">Kopieer de prompt naar je favoriete AI, bewaar het antwoord als
+       <strong>vragen.json</strong> en laad dat bestand hieronder. Zo kent ook de beheerder
+       de vragen niet vooraf. Of laad meteen de ingebouwde voorbeeldquiz om te testen.</p>
+    <div class="howto">
+      <div><b>1</b><p><strong>Kopieer de prompt</strong> en plak hem in een AI-chat.</p></div>
+      <div><b>2</b><p>De AI geeft <strong>alleen JSON</strong> terug, zonder de vragen in gewone tekst te tonen.</p></div>
+      <div><b>3</b><p>Bewaar dat als <strong>vragen.json</strong> op dit toestel.</p></div>
+      <div><b>4</b><p><strong>Laad het bestand</strong> hieronder en start het spel.</p></div>
+    </div>
     <label class="field">AI-prompt
       <textarea id="promptText" rows="9" readonly></textarea>
     </label>
     <div class="btnrow">
-      <button type="button" class="btn teal" id="copyPromptBtn">Kopieer de prompt</button>
-      <span id="copyFeedback" aria-live="polite"></span>
+      <button type="button" class="btn accent" id="copyPromptBtn">Prompt kopiëren</button>
+      <button type="button" class="btn" id="demoBtn">Voorbeeldquiz laden</button>
+      <button type="button" class="btn ghost" id="testSoundBtn">Test stem + piep</button>
+      <button type="button" class="btn ghost" id="soundBtn2" aria-label="Geluid aan of uit">Geluid: aan</button>
     </div>
-    <div style="height:18px"></div>
-    <div class="dropzone" id="dropzone">
-      <p style="margin:0 0 12px" id="dropzoneText">Sleep het JSON-bestand hierheen, of</p>
-      <button type="button" class="btn" id="pickFileBtn">Kies het vragenbestand</button>
+    <p class="hint" id="copyFeedback" aria-live="polite"></p>
+    <p class="hint" id="demoNote"></p>
+    <p class="cast-status" id="castStatus" aria-live="polite"></p>
+    <div class="dropzone" id="dropzone" style="margin-top:18px">
+      <span id="dropzoneText"><strong>Sleep vragen.json hierheen</strong> of</span>
+      <button type="button" class="btn" id="pickFileBtn" style="margin-left:8px">Kies bestand</button>
       <input type="file" id="fileInput" accept=".json,application/json,text/plain" class="hidden" />
+      <div class="hint" style="margin-top:8px">Plakken kan ook:
+        <button type="button" class="btn ghost" id="pasteToggle" aria-expanded="false"
+          style="min-height:36px;padding:6px 14px">JSON plakken</button>
+      </div>
+    </div>
+    <div id="pasteWrap" class="hidden" style="margin-top:14px">
+      <label class="field">Plak hier de JSON
+        <textarea id="pasteJson" rows="6" class="masked" placeholder="Plak hier de volledige JSON. De tekst blijft verborgen zodat niemand de vragen ziet."></textarea>
+      </label>
+      <label class="switch"><input type="checkbox" id="showPaste" /> Toon de geplakte tekst toch</label>
+      <div class="btnrow">
+        <button type="button" class="btn accent" id="processPasteBtn">Geplakte vragen laden</button>
+      </div>
     </div>
     <div class="feedback" id="quizFeedback" aria-live="polite"></div>
-    <div style="height:14px"></div>
-    <label class="field">Of plak de JSON hier
-      <textarea id="pasteJson" rows="5" class="masked" placeholder="Plak hier de volledige JSON. De tekst blijft verborgen zodat niemand de vragen ziet."></textarea>
-    </label>
-    <label class="switch"><input type="checkbox" id="showPaste" /> Toon de geplakte tekst toch</label>
-    <div class="btnrow">
-      <button type="button" class="btn" id="processPasteBtn">Verwerk geplakte JSON</button>
-    </div>
-    <div class="btnrow">
-      <button type="button" class="btn ghost" id="demoBtn">Gebruik de ingebouwde voorbeeldquiz</button>
-    </div>
-    <p class="sub" id="demoNote" style="margin:10px 0 0"></p>
   </section>
 
   <section class="panel" aria-labelledby="h-telefoons">
@@ -540,22 +569,22 @@
        maar speelt gewoon mee. De jury wisselt per vraag tussen de andere spelers, zodat niemand
        zijn eigen antwoord beoordeelt of aanvult met antwoorden die hij als jury al zag.
        Laat dit tv-tabblad het hele spel open staan.</p>
-    <div class="room-box">
-      <div class="room-code"><small>Spelcode</small><span id="roomCode">······</span></div>
-      <div class="room-meta">
-        <p><span class="status-dot" id="roomDot"></span><span id="roomStatus">Nog geen spelkamer.</span></p>
-        <p id="lobbyCount"></p>
-        <div class="btnrow">
-          <button type="button" class="btn teal" id="roomBtn">Maak spelkamer</button>
-        </div>
-      </div>
-      <div class="qr-box">
+    <div class="room-grid">
+      <div>
         <div class="qr-frame" id="joinQr" aria-label="QR-code om mee te spelen"></div>
-        <p id="joinQrText">Scan met je telefoon om mee te spelen<br />
+        <p class="qr-label" id="joinQrText">Scan met je telefoon om mee te spelen<br />
           <span class="qr-url">sdelr85.github.io/quiz-time/de-slimste-mens</span></p>
       </div>
+      <div class="room-meta">
+        <div class="room-code"><span class="status-dot" id="roomDot"></span><span id="roomCode">······</span></div>
+        <p id="roomStatus" aria-live="polite">Nog geen spelkamer.</p>
+        <p id="lobbyCount"></p>
+        <div class="btnrow">
+          <button type="button" class="btn accent" id="roomBtn">Maak spelkamer</button>
+        </div>
+        <div class="lobby-roster" id="lobbyRoster" aria-live="polite"></div>
+      </div>
     </div>
-    <div class="lobby-roster" id="lobbyRoster" aria-live="polite"></div>
     <div class="save-box">
       <h3>Spel bewaren of hervatten</h3>
       <p>Tijdens het spel kan je via Pauze een bewaarbestand downloaden. Laad het hier om
@@ -566,10 +595,6 @@
       </div>
       <div class="feedback" id="saveFeedback" aria-live="polite"></div>
     </div>
-    <div class="btnrow">
-      <button type="button" class="btn" id="testSoundBtn">Test stem + piep</button>
-    </div>
-    <p class="cast-status" id="castStatus" aria-live="polite"></p>
   </section>
 
   <div class="startbar">
@@ -577,19 +602,10 @@
       Genereer ze met de prompt hierboven, of start met de voorbeeldquiz.</p></div>
     <button type="button" class="btn primary big" id="startBtn" disabled>Start het spel</button>
   </div>
-  <footer>De Slimste Mens · Quiz Time</footer>
-</div>
-
-<div class="wrap phone-wrap hidden" id="joinWrap">
-  <div class="home-row">
-    <a class="home-link" href="https://sdelr85.github.io/quiz-time/">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-      Terug naar <strong>Quiz Time</strong> · alle spellen
-    </a>
   </div>
-  <div class="phone-card" id="phoneApp" aria-live="polite"></div>
-  <div class="btnrow">
-    <button type="button" class="btn ghost" id="backToHostBtn">Terug naar organiseren</button>
+
+  <div id="joinWrap" class="hidden">
+    <section class="panel phone-card" id="phoneApp" aria-live="polite"></section>
   </div>
 </div>
 
@@ -702,11 +718,14 @@ var config={
   ages:[35,33,40,28,45,30,38,26,50,42,31,36],
   virtual:[null,null,null,null,null,null,null,null,null,null,null,null],
   startSeconds:60,
-  /* per middenronde: "afval", "extra" of "niet" */
-  /* Standaard staan alle middenrondes aan in de vaste volgorde; met
-     6 spelers is De Lijst de ene afvalronde en de rest extra. Bij meer
-     spelers zet je extra rondes om naar afvalrondes. */
-  pick:{lijst:"afval",samengesteld:"extra",duos:"extra",geluid:"extra",
+  /* Per middenronde alleen nog of ze als extra ronde meedoet:
+     "extra" of "niet". Welke middenrondes afvalrondes zijn, kiest de
+     gebruiker niet meer: de app berekent dat uit het aantal spelers
+     (zie neededAfval) en neemt daarvoor automatisch de eerste
+     middenrondes in de vaste volgorde. Standaard staan alle
+     middenrondes aan; met 6 spelers is De Lijst dan automatisch de
+     ene afvalronde en de rest extra, zonder afvallers. */
+  pick:{lijst:"extra",samengesteld:"extra",duos:"extra",geluid:"extra",
         waarbenik:"extra",ingredienten:"extra",krantenkop:"extra"}
 };
 var loadedQuiz=null, quizSource="", quizLoadedAt="", quizFinaleAdded=0;
@@ -730,18 +749,25 @@ function virtualConfigError(){
     return "Virtuele spelers vullen alleen aan tot maximaal "+MAX_WITH_VIRTUAL+" spelers in totaal. Verlaag het aantal spelers of maak iemand echt.";
   return "";
 }
-/* Hoeveel afvalrondes in het midden nodig zijn om op 5 spelers uit te komen. */
+/* Hoeveel afvalrondes in het midden nodig zijn om op 5 spelers uit te
+   komen. De app berekent dit zelf uit het aantal spelers; de eerste
+   middenrondes in de vaste volgorde zijn automatisch die afvalrondes.
+   Alle middenrondes daarna zijn extra rondes: die kan je toevoegen of
+   weglaten, maar ze zijn altijd zonder afvaller. */
 function neededAfval(){ return Math.max(0,config.players-5); }
-function pickCount(kind){
-  return MIDDLE.filter(function(t){ return config.pick[t]===kind; }).length;
+function isAutoAfval(t){ return MIDDLE.indexOf(t)<neededAfval(); }
+function extraSelected(t){
+  /* Oude bewaarde spellen kunnen nog "afval" bevatten: dat telt als
+     "ronde doet mee", dus als extra zodra ze geen afvalronde meer is. */
+  return !config.pick || config.pick[t]!=="niet";
 }
 function planTypes(){
   var plan=[{type:"369",kind:"start"}];
-  /* Altijd in de vaste volgorde van MIDDLE, of een ronde nu afval of
-     extra is: zo volgt Samengestelde woorden altijd op De Lijst. */
+  /* Altijd in de vaste volgorde van MIDDLE, of een ronde nu automatisch
+     afval of extra is: zo volgt Samengestelde woorden altijd op De Lijst. */
   MIDDLE.forEach(function(t){
-    if(config.pick[t]==="afval"||config.pick[t]==="extra")
-      plan.push({type:t,kind:config.pick[t]});
+    if(isAutoAfval(t)) plan.push({type:t,kind:"afval"});
+    else if(extraSelected(t)) plan.push({type:t,kind:"extra"});
   });
   /* Eindrondes worden nooit overgeslagen: met genoeg spelers zijn het
      afvalrondes, met minder spelers (ook met 2) extra rondes zonder
@@ -751,13 +777,6 @@ function planTypes(){
   plan.push({type:"collectief",kind:config.players>=3?"afval":"extra"});
   plan.push({type:"finale",kind:"finale"});
   return plan;
-}
-function planError(){
-  var need=neededAfval(), have=pickCount("afval");
-  if(have!==need)
-    return "Met "+config.players+" spelers heb je precies "+need+" afvalronde"+
-      (need===1?"":"s")+" in het midden nodig om met 5 spelers aan de Puzzel te beginnen; je koos er "+have+".";
-  return "";
 }
 function neededQuestions(type){
   if(type==="369") return 12;
@@ -832,12 +851,17 @@ function updateVirtualNote(warn){
 function renderRoundPick(){
   $("roundPick").innerHTML=MIDDLE.map(function(t){
     var d=ROUND_DEFS[t];
+    /* Afvalrondes worden automatisch bepaald en zijn niet te kiezen;
+       alleen de overige rondes kan je als extra ronde aan- of uitzetten,
+       en een extra ronde is altijd zonder afvaller. */
+    var control=isAutoAfval(t)
+      ? '<span class="rp-kind">Afvalronde · automatisch</span>'
+      : '<select data-pick="'+t+'" aria-label="Extra ronde '+esc(d.title)+' spelen of niet">'+
+          '<option value="extra"'+(extraSelected(t)?" selected":"")+'>Extra ronde, niemand valt af</option>'+
+          '<option value="niet"'+(!extraSelected(t)?" selected":"")+'>Niet spelen</option>'+
+        '</select>';
     return '<div class="rp"><div><b>'+esc(d.title)+'</b><small>'+esc(d.uitleg)+'</small></div>'+
-      '<select data-pick="'+t+'" aria-label="Keuze voor '+esc(d.title)+'">'+
-        '<option value="afval"'+(config.pick[t]==="afval"?" selected":"")+'>Afvalronde</option>'+
-        '<option value="extra"'+(config.pick[t]==="extra"?" selected":"")+'>Extra ronde, niemand valt af</option>'+
-        '<option value="niet"'+(config.pick[t]==="niet"?" selected":"")+'>Niet spelen</option>'+
-      '</select></div>';
+      control+'</div>';
   }).join("");
   Array.prototype.forEach.call(document.querySelectorAll("[data-pick]"),function(el){
     el.addEventListener("change",function(){
@@ -847,14 +871,19 @@ function renderRoundPick(){
   });
 }
 function renderPlan(){
-  var err=planError(), el=$("planNote");
+  var el=$("planNote"), need=neededAfval();
+  var extra=MIDDLE.filter(function(t){
+    return !isAutoAfval(t) && extraSelected(t); }).length;
   var names=planTypes().map(function(p){
     return ROUND_DEFS[p.type].title+
       (p.kind==="extra"?" (extra)":p.kind==="afval"?" (afvaller)":"");
   });
-  el.className="plan-note"+(err?" warn":"");
+  el.className="plan-note";
   el.innerHTML="<b>Verloop met "+config.players+" spelers:</b> "+esc(names.join(" → "))+
-    (err?"<br /><b>"+esc(err)+"</b>":"");
+    "<br />"+(need
+      ? need+" afvalronde"+(need===1?"":"s")+" in het midden, automatisch berekend"
+      : "Geen afvalrondes in het midden nodig")+
+    " · "+extra+" extra ronde"+(extra===1?"":"s")+" zonder afvaller.";
 }
 function onConfigChanged(structural){
   if(structural){ renderRoundPick(); }
@@ -869,10 +898,9 @@ function onConfigChanged(structural){
 function updateStartBar(){
   var btn=$("startBtn"), sum=$("startSummary");
   var bar=document.querySelector(".startbar");
-  if(bar) bar.classList.toggle("ready",!!loadedQuiz && !planError() && !virtualConfigError());
+  if(bar) bar.classList.toggle("ready",!!loadedQuiz && !virtualConfigError());
   var problems=[];
   if(!loadedQuiz) problems.push("nog geen vragen geladen");
-  var pe=planError(); if(pe) problems.push("rondes kloppen nog niet");
   var ve=virtualConfigError(); if(ve) problems.push("virtuele spelers kloppen nog niet");
   var names=playerNames().map(function(n){ return n.trim(); });
   if(names.some(function(n){ return !n; })) problems.push("een speler heeft geen naam");
@@ -1131,7 +1159,7 @@ function renderQuizFeedback(pulse){
   dz.classList.add("loaded");
   $("dropzoneText").innerHTML='<span class="dz-ok">✓ Ingeladen: '+esc(quizSource)+"</span>"+
     "<br />Sleep een ander JSON-bestand hierheen om te vervangen, of";
-  $("pickFileBtn").textContent="Kies een ander vragenbestand";
+  $("pickFileBtn").textContent="Kies een ander bestand";
   startGeluidCheck();
 }
 /* Garandeert dat de finale volledig gevuld kan worden: minstens
@@ -1453,6 +1481,12 @@ function renderSoundBtn(){
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
   $("soundBtn").setAttribute("aria-label",soundOn?"Geluid uitzetten":"Geluid aanzetten");
+  var b2=$("soundBtn2"); if(b2) b2.textContent="Geluid: "+(soundOn?"aan":"uit");
+}
+function toggleSound(){
+  soundOn=!soundOn;
+  if(!soundOn){ cancelSpeech(); stopSong(); }
+  renderSoundBtn();
 }
 function confettiBurst(big){
   if(typeof confetti!=="function") return;
@@ -2188,7 +2222,7 @@ function geluidStatusHTML(){
   if(cur.audioStatus==="niet-beschikbaar")
     return '<p style="color:#ffb4ae;font-weight:700">✗ Geen geluidsfragment beschikbaar voor deze vraag.</p>'+
       (G.phase==="turn-intro"
-        ? '<div class="btnrow"><button type="button" class="btn teal" data-action="replace-geluid">'+
+        ? '<div class="btnrow"><button type="button" class="btn accent" data-action="replace-geluid">'+
           'Vervang door een vraag met fragment</button></div>'
         : '<p>De jury neuriet of leest een hint voor.</p>');
   return '<p>Geluidsfragment wordt getest op beschikbaarheid…</p>';
@@ -2526,6 +2560,12 @@ function stopGame(){
   G=null; juryPanelOpen=false;
   $("game").classList.remove("on");
   $("setupWrap").classList.remove("hidden");
+  $("hostSetup").classList.remove("hidden");
+  $("joinWrap").classList.add("hidden");
+  $("modeHostBtn").classList.add("active");
+  $("modeHostBtn").setAttribute("aria-pressed","true");
+  $("modeJoinBtn").classList.remove("active");
+  $("modeJoinBtn").setAttribute("aria-pressed","false");
   updateLobbyUI(); broadcastState(); updateStartBar();
 }
 /* Klok: loopt af tijdens het nadenken van wie aan de beurt is. */
@@ -3649,7 +3689,8 @@ function updateJoinQr(){
 
 /* ---------- telefoon: verbinden ---------- */
 function showJoin(){
-  $("setupWrap").classList.add("hidden");
+  $("setupWrap").classList.remove("hidden");
+  $("hostSetup").classList.add("hidden");
   $("game").classList.remove("on");
   $("joinWrap").classList.remove("hidden");
   $("modeJoinBtn").classList.add("active");
@@ -3660,7 +3701,8 @@ function showJoin(){
 }
 function showHost(){
   $("joinWrap").classList.add("hidden");
-  if(G) $("game").classList.add("on");
+  $("hostSetup").classList.remove("hidden");
+  if(G){ $("game").classList.add("on"); $("setupWrap").classList.add("hidden"); }
   else $("setupWrap").classList.remove("hidden");
   $("modeHostBtn").classList.add("active");
   $("modeHostBtn").setAttribute("aria-pressed","true");
@@ -3987,7 +4029,7 @@ function renderPhone(){
       btns.push('<button type="button" class="btn primary big" data-paction="'+
         st.adminAction.action+'">'+esc(st.adminAction.label)+'</button>');
     if(st.type==="geluid" && st.phase==="turn-intro" && st.audioStatus==="niet-beschikbaar")
-      btns.push('<button type="button" class="btn teal" data-paction="replace-geluid">'+
+      btns.push('<button type="button" class="btn accent" data-paction="replace-geluid">'+
         'Vervang door een vraag met fragment</button>');
     if(st.paused)
       btns.push('<button type="button" class="btn primary big" data-paction="resume">Hervat het spel</button>');
@@ -4087,7 +4129,6 @@ function init(){
 
   $("modeHostBtn").addEventListener("click",showHost);
   $("modeJoinBtn").addEventListener("click",showJoin);
-  $("backToHostBtn").addEventListener("click",showHost);
   $("minusBtn").addEventListener("click",function(){
     if(config.players>MIN_PLAYERS){ config.players--; renderNames(); onConfigChanged(true); }
   });
@@ -4148,6 +4189,11 @@ function init(){
     readFile(file,function(text){
       loadQuizText(text,file&&file.name?file.name:"eigen vragenbestand"); });
   });
+  $("pasteToggle").addEventListener("click",function(){
+    var wrap=$("pasteWrap"), open=wrap.classList.toggle("hidden")===false;
+    $("pasteToggle").setAttribute("aria-expanded",open?"true":"false");
+    if(open) $("pasteJson").focus();
+  });
   $("showPaste").addEventListener("change",function(){
     $("pasteJson").classList.toggle("masked",!$("showPaste").checked);
   });
@@ -4186,11 +4232,8 @@ function init(){
   $("quitBtn").addEventListener("click",function(){
     if(G) stopGame();
   });
-  $("soundBtn").addEventListener("click",function(){
-    soundOn=!soundOn;
-    if(!soundOn){ cancelSpeech(); stopSong(); }
-    renderSoundBtn();
-  });
+  $("soundBtn").addEventListener("click",toggleSound);
+  $("soundBtn2").addEventListener("click",toggleSound);
   $("fullscreenBtn").addEventListener("click",function(){
     try{
       if(document.fullscreenElement) document.exitFullscreen();

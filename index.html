@@ -1,10 +1,252 @@
-<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quiz Time</title>
-<style>body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(180deg,#0a2f7d,#041233);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:32px}h1{font-size:clamp(36px,7vw,72px);margin:0;text-transform:uppercase;letter-spacing:.08em;text-shadow:0 0 28px rgba(41,182,246,.9)}.grid{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;max-width:1200px}a.card{display:block;width:min(300px,86vw);padding:32px 26px;border-radius:22px;text-decoration:none;color:#fff;background:linear-gradient(180deg,#1250b8,#0a2a6b);border:2px solid #29b6f6;box-shadow:0 18px 34px rgba(0,0,0,.45);text-align:center}a.card:hover{border-color:#ff8c00}.t{font-size:30px;font-weight:900;text-transform:uppercase}.d{color:#bcd6ff;margin-top:10px;line-height:1.5}</style></head>
-<body><h1>Quiz Time</h1><div class="grid">
-<a class="card" href="switch/"><div class="t">Switch ⇆</div><div class="d">Sta in de rij, schuif op bij juiste antwoorden en vermijd de laatste plaats. Met duwduel en finale van plaats 5 naar 1.</div></a>
-<a class="card" href="the-floor/"><div class="t">The Floor</div><div class="d">Kies je thema, daag een buur uit en verover de hele vloer, vak per vak.</div></a>
-<a class="card" href="de-zwakste-schakel/"><div class="t">De Zwakste Schakel</div><div class="d">Bouw de ketting, roep op tijd bank en stem de zwakste schakel weg.</div></a>
-<a class="card" href="1-tegen-allen/"><div class="t">1 tegen allen</div><div class="d">Speel in je eigen thema tegen de hele groep en schakel iedereen uit.</div></a>
-<a class="card" href="per-seconde-wijzer/"><div class="t">Per Seconde Wijzer</div><div class="d">Iedereen speelt in eigen tempo, seconden zijn de score en de laagste valt af.</div></a>
-<a class="card" href="de-slimste-mens/"><div class="t">De Slimste Mens</div><div class="d">Seconden zijn de score: 3-6-9, aanvullen, puzzel en finale tot de slimste overblijft.</div></a>
-</div></body></html>
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Quiz Time</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#04102a; --ink:#f4f7ff; --muted:#b9c9e8; --faint:#8498bd;
+    --line:rgba(120,165,235,.35); --gold:#f0c978; --green:#5cc98a;
+    --radius:20px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink); min-height:100vh; overflow-x:hidden;
+    font-family:"Outfit",system-ui,sans-serif; font-size:17px; line-height:1.5;
+    background:
+      radial-gradient(1000px 560px at 50% -220px, rgba(41,182,246,.28) 0%, rgba(41,182,246,0) 62%),
+      radial-gradient(760px 520px at 6% 18%, rgba(255,140,0,.12) 0%, rgba(255,140,0,0) 60%),
+      radial-gradient(760px 520px at 96% 30%, rgba(124,77,255,.16) 0%, rgba(124,77,255,0) 60%),
+      linear-gradient(180deg,#0a2f7d 0%, #061a47 380px, var(--bg) 100%);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  /* LED-studiovloer in perspectief onderaan, zoals bij The Floor. */
+  .floor{position:fixed; left:-25%; right:-25%; bottom:-12vh; height:44vh; z-index:0;
+    pointer-events:none; opacity:.5;
+    background:
+      repeating-linear-gradient(90deg, rgba(41,182,246,.35) 0 2px, transparent 2px 92px),
+      repeating-linear-gradient(0deg, rgba(41,182,246,.35) 0 2px, transparent 2px 92px);
+    transform:perspective(520px) rotateX(62deg); transform-origin:bottom;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 55%);
+            mask-image:linear-gradient(180deg,transparent,#000 55%);}
+  .wrap{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:44px 18px 64px}
+  header{text-align:center}
+  .bulbs{display:flex; justify-content:center; gap:14px; margin-bottom:14px}
+  .bulbs i{width:9px; height:9px; border-radius:50%; background:var(--gold);
+    box-shadow:0 0 12px rgba(240,201,120,.9)}
+  .bulbs i:nth-child(even){background:#29b6f6; box-shadow:0 0 12px rgba(41,182,246,.9)}
+  h1{font-family:"Bricolage Grotesque","Outfit",sans-serif; font-weight:800;
+    font-size:clamp(3rem,10vw,6rem); line-height:1; margin:0; letter-spacing:.04em;
+    text-transform:uppercase; color:#fff;
+    text-shadow:0 0 34px rgba(41,182,246,.75), 0 5px 0 rgba(2,8,28,.9)}
+  h1 .accent{color:var(--gold); text-shadow:0 0 34px rgba(240,201,120,.65), 0 5px 0 rgba(2,8,28,.9)}
+  .tagline{color:var(--muted); max-width:720px; margin:16px auto 0; font-size:1.08rem}
+  .legend{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:24px auto 0; max-width:900px}
+  .legend span{display:inline-flex; align-items:center; gap:8px; padding:8px 14px;
+    border:1px solid var(--line); border-radius:999px; background:rgba(6,22,58,.65);
+    color:var(--muted); font-weight:600; font-size:.95rem}
+  .legend b{color:var(--ink)}
+  .legend .dot{width:10px; height:10px; border-radius:50%; flex:0 0 auto}
+  .dot.solo{background:var(--green); box-shadow:0 0 10px rgba(92,201,138,.9)}
+  .dot.jury{background:var(--gold); box-shadow:0 0 10px rgba(240,201,120,.9)}
+  .dot.big{background:#29b6f6; box-shadow:0 0 10px rgba(41,182,246,.9)}
+
+  .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:36px}
+  @media(max-width:920px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){.grid{grid-template-columns:1fr} .wrap{padding-top:32px}}
+  a.card{display:flex; flex-direction:column; text-decoration:none; color:var(--ink);
+    border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;
+    background:linear-gradient(180deg,rgba(16,48,110,.92),rgba(7,24,62,.94));
+    box-shadow:0 18px 40px rgba(0,0,0,.45);
+    transition:border-color .15s ease, transform .15s ease}
+  a.card:hover, a.card:focus-visible{border-color:var(--accent,#29b6f6); transform:translateY(-3px)}
+  @media (prefers-reduced-motion: reduce){a.card{transition:none} a.card:hover{transform:none}}
+  .motif{height:104px; position:relative; display:grid; place-items:center; overflow:hidden;
+    background:radial-gradient(420px 180px at 50% -40px, var(--glow,rgba(41,182,246,.35)), transparent 70%),
+               linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.18));
+    border-bottom:1px solid var(--line)}
+  .motif svg{width:76px; height:76px; color:var(--accent,#29b6f6);
+    filter:drop-shadow(0 0 14px var(--glow,rgba(41,182,246,.55)))}
+  .motif .big{font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:2.6rem;
+    color:var(--accent,#29b6f6); letter-spacing:.06em;
+    text-shadow:0 0 22px var(--glow,rgba(41,182,246,.55))}
+  .tiles{display:flex; gap:6px}
+  .tiles i{width:34px; height:44px; border-radius:7px; display:grid; place-items:center;
+    font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:1.35rem; font-style:normal;
+    background:linear-gradient(180deg,#fdf6e3,#f0dfae); color:#4a3205;
+    box-shadow:0 4px 0 rgba(0,0,0,.35)}
+  .tiles i.num{background:linear-gradient(180deg,#dbeafe,#93c5fd); color:#12305e}
+  .blocks{display:grid; grid-template-columns:repeat(4,26px); gap:4px}
+  .blocks i{width:26px; height:26px; border-radius:5px; background:var(--accent);
+    box-shadow:inset 0 -5px 0 rgba(0,0,0,.28), 0 0 12px var(--glow)}
+  .blocks i.off{background:transparent; box-shadow:none}
+  .blocks i.alt{background:#f0c978}
+  .body{padding:20px 22px 22px; display:flex; flex-direction:column; gap:10px; flex:1}
+  .body h2{font-family:"Bricolage Grotesque","Outfit",sans-serif; font-weight:800;
+    font-size:1.55rem; line-height:1.15; margin:0; text-transform:uppercase; letter-spacing:.03em}
+  .body p{margin:0; color:var(--muted); flex:1}
+  .players{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:4px}
+  .range{display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border-radius:999px;
+    background:var(--accent,#29b6f6); color:#081631; font-weight:800; font-size:1.02rem; white-space:nowrap}
+  .range svg{width:17px; height:17px}
+  .note{display:inline-flex; align-items:center; gap:7px; padding:7px 12px; border-radius:999px;
+    border:1px solid var(--line); color:var(--muted); font-weight:600; font-size:.92rem}
+  .note .dot{width:9px; height:9px; border-radius:50%; flex:0 0 auto}
+  .note.solo{border-color:rgba(92,201,138,.6); color:#c9f5da; background:rgba(92,201,138,.1)}
+  footer{margin-top:38px; text-align:center; color:var(--faint); max-width:760px; margin-left:auto; margin-right:auto}
+  footer strong{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="floor" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <div class="bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <h1>Quiz <span class="accent">Time</span></h1>
+    <p class="tagline">Negen tv-quizzen voor de hele groep: host op tv of laptop, iedereen speelt
+      mee op zijn eigen telefoon. Bij elk spel staat hoeveel spelers je nodig hebt.</p>
+    <div class="legend" aria-label="Uitleg bij de spelersinfo">
+      <span><i class="dot solo"></i><b>Alleen kan ook</b> (bijna) geen jury nodig, speel tegen virtuele spelers</span>
+      <span><i class="dot jury"></i><b>Min. 2 echt</b> er is een beheerder of jury nodig</span>
+      <span><i class="dot big"></i><b>Virtueel aanvullen</b> tot 6 spelers in totaal, zwak tot sterk</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <a class="card" href="switch/" style="--accent:#ff8c00;--glow:rgba(255,140,0,.45)">
+      <div class="motif" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13"/><path d="m13 3 4 4-4 4"/><path d="M20 17H7"/><path d="m11 13-4 4 4 4"/></svg>
+      </div>
+      <div class="body">
+        <h2>Switch</h2>
+        <p>Sta in de rij, schuif op bij juiste antwoorden en vermijd de laatste plaats. Met duwduel en finale van plaats 5 naar 1.</p>
+        <div class="players">
+          <span class="range">2–20 spelers</span>
+          <span class="note"><i class="dot jury"></i>min. 2 echt · jury</span>
+          <span class="note">virtueel tot 6</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="card" href="the-floor/" style="--accent:#29b6f6;--glow:rgba(41,182,246,.5)">
+      <div class="motif" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1" fill="currentColor" fill-opacity=".35"/></svg>
+      </div>
+      <div class="body">
+        <h2>The Floor</h2>
+        <p>Kies je thema, daag een buur uit en verover de hele vloer, vak per vak.</p>
+        <div class="players">
+          <span class="range">2–20 spelers</span>
+          <span class="note"><i class="dot jury"></i>min. 2 echt · jury</span>
+          <span class="note">virtueel tot 6</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="card" href="de-zwakste-schakel/" style="--accent:#e0655f;--glow:rgba(224,101,95,.45)">
+      <div class="motif" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 10a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      </div>
+      <div class="body">
+        <h2>De Zwakste Schakel</h2>
+        <p>Bouw de ketting, roep op tijd bank en stem de zwakste schakel weg.</p>
+        <div class="players">
+          <span class="range">3–12 spelers</span>
+          <span class="note"><i class="dot jury"></i>min. 2 echt · jury</span>
+          <span class="note">virtueel tot 6</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="card" href="1-tegen-allen/" style="--accent:#6db3e0;--glow:rgba(109,179,224,.5)">
+      <div class="motif" aria-hidden="true"><span class="big">1 : allen</span></div>
+      <div class="body">
+        <h2>1 tegen allen</h2>
+        <p>Speel in je eigen thema tegen de hele groep en schakel iedereen uit. Hoe groter de groep, hoe langer de tribune.</p>
+        <div class="players">
+          <span class="range">3–20 spelers</span>
+          <span class="note"><i class="dot jury"></i>min. 2 echt · jury</span>
+          <span class="note">virtueel tot 6</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="card" href="per-seconde-wijzer/" style="--accent:#f0c978;--glow:rgba(240,201,120,.5)">
+      <div class="motif" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21"/></svg>
+      </div>
+      <div class="body">
+        <h2>Per Seconde Wijzer</h2>
+        <p>Iedereen speelt in eigen tempo, seconden zijn de score en de laagste valt af. Meerkeuze wordt automatisch beoordeeld.</p>
+        <div class="players">
+          <span class="range">1–12 spelers</span>
+          <span class="note solo"><i class="dot solo"></i>alleen kan ook: 1 echt + 1–5 virtueel</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="card" href="de-slimste-mens/" style="--accent:#d9a441;--glow:rgba(217,164,65,.5)">
+      <div class="motif" aria-hidden="true"><span class="big">3 · 6 · 9</span></div>
+      <div class="body">
+        <h2>De Slimste Mens</h2>
+        <p>Seconden zijn de score: 3-6-9, De Lijst, puzzel, collectief geheugen en finale tot de slimste overblijft.</p>
+        <div class="players">
+          <span class="range">2–12 spelers</span>
+          <span class="note"><i class="dot jury"></i>min. 2 echt · jury</span>
+          <span class="note">virtueel tot 6</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="card" href="blokken/" style="--accent:#7c4dff;--glow:rgba(124,77,255,.5)">
+      <div class="motif" aria-hidden="true">
+        <span class="blocks"><i class="off"></i><i></i><i class="off"></i><i class="off"></i><i></i><i></i><i></i><i class="off"></i><i class="alt"></i><i class="alt"></i><i class="off"></i><i class="off"></i></span>
+      </div>
+      <div class="body">
+        <h2>Blokken</h2>
+        <p>Vragen beantwoorden, tetromino's laten vallen en lijnen scoren tot één winnaar overblijft.</p>
+        <div class="players">
+          <span class="range">2–12 spelers</span>
+          <span class="note"><i class="dot jury"></i>min. 2 echt · jury</span>
+          <span class="note">virtueel tot 6</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="card" href="cijfers-en-letters/" style="--accent:#5cc98a;--glow:rgba(92,201,138,.45)">
+      <div class="motif" aria-hidden="true">
+        <span class="tiles"><i>A</i><i>E</i><i class="num">7</i><i class="num">25</i></span>
+      </div>
+      <div class="body">
+        <h2>Cijfers en Letters</h2>
+        <p>Langste woord en doelgetal halen, iedereen tegelijk op de telefoon, laagste valt af. Woordenboek en app controleren automatisch.</p>
+        <div class="players">
+          <span class="range">1–12 spelers</span>
+          <span class="note solo"><i class="dot solo"></i>alleen kan ook: 1 echt + 1–5 virtueel</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="card" href="pointless/" style="--accent:#ff5d8f;--glow:rgba(255,93,143,.45)">
+      <div class="motif" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V10"/><path d="M12 21V4"/><path d="M19 21v-7"/><path d="M3 21h18"/></svg>
+      </div>
+      <div class="body">
+        <h2>Pointless</h2>
+        <p>Zoek het juiste antwoord dat bijna niemand geeft. Hoe origineler, hoe lager je score — de hoogste valt af. De antwoordenlijst scoort automatisch.</p>
+        <div class="players">
+          <span class="range">1–12 spelers</span>
+          <span class="note solo"><i class="dot solo"></i>alleen kan ook: 1 echt + 1–5 virtueel</span>
+        </div>
+      </div>
+    </a>
+  </main>
+</div>
+</body>
+</html>

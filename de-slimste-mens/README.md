@@ -4,7 +4,7 @@ Multiplayer quiz in de stijl van De Slimste Mens, voor maximaal 12 spelers. Iede
 
 ## Verloop
 - Altijd eerst 3-6-9: iedereen kan drukken, snelste antwoordt, 10 seconden per juist antwoord en 30 bonus bij vraag 3, 6, 9 en 12, niemand valt af
-- Middenrondes naar keuze als afvalronde of extra ronde zonder afvaller: De Lijst, Samengestelde woorden (10 aanvaarde woorden, 5 vinden), Verbind de duo's (5 duo's), Geluidsfragment (titel, artiest, jaartal met 2 gokken, nationaliteit), Waar ben ik (4 foto's, stad zeggen), Wat zit erin (4 hoofdingrediënten), Krantenkop (Vlaams, cruciaal woord ontbreekt)
+- Afvalrondes in het midden worden automatisch berekend op basis van het aantal spelers; de overige middenrondes kan je als extra ronde toevoegen, altijd zonder afvaller: De Lijst, Samengestelde woorden (10 aanvaarde woorden, 5 vinden), Verbind de duo's (5 duo's), Geluidsfragment (titel, artiest, jaartal met 2 gokken, nationaliteit), Waar ben ik (4 foto's, stad zeggen), Wat zit erin (4 hoofdingrediënten), Krantenkop (Vlaams, cruciaal woord ontbreekt)
 - Vanaf ronde 2 krijgt elke speler een eigen vraag met deelantwoorden, alleen seconden winnen terwijl de klok afloopt, aanvullen door de laagste score
 - Einde altijd: Puzzel met 5 spelers, Foto-ronde met 4 (10 foto's met een subtiele link), Collectief Geheugen met 3 (filmpje kijken, 5 trefwoorden), Finale met 2 (laagste score begint elke vraag)
 - Het aantal afvalrondes in het midden is spelers min 5

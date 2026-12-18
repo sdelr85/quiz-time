@@ -63,8 +63,17 @@
   .wrap,#game{position:relative;z-index:1}
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer;min-height:44px}
+  /* Gedeelde Quiz Time-shell: overal dezelfde zichtbare focusring,
+     zodat toetsenbord- en afstandsbedieningnavigatie in elk spel
+     hetzelfde aanvoelt. Alleen de achtergrond blijft per programma
+     eigen (hier: de LED-vloer). */
+  a:focus-visible,button:focus-visible,summary:focus-visible,
+  .floor .territory:focus-visible{
+    outline:3px solid var(--teal);outline-offset:2px
+  }
+  .panel .sub strong,.save-box strong{color:var(--ink)}
   h1,h2,h3,.display{font-family:"Bricolage Grotesque","Outfit",sans-serif}
-  .wrap{max-width:1120px;margin:0 auto;padding:28px 18px 90px}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 18px 48px}
   .wrap.wide{max-width:1320px}
 
   /* ---------- intro ---------- */
@@ -246,10 +255,13 @@
   @media (prefers-reduced-motion: reduce){.loaded-banner.pulse{animation:none}}
   .feedback .warn{color:#ffe1a1}
   .startbar{
-    margin-top:26px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    margin-top:26px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
     background:linear-gradient(180deg,var(--panel2),var(--panel));
-    border:1px solid var(--line);border-radius:var(--radius);padding:22px 26px
+    border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;
+    box-shadow:0 18px 44px rgba(0,0,0,.45)
   }
+  .startbar.ready{border-color:var(--green);box-shadow:0 0 26px rgba(74,222,128,.22),0 18px 44px rgba(0,0,0,.45)}
+  .startbar.ready p strong{color:#d9ffe6}
   .startbar .grow{flex:1;min-width:220px}
   .startbar p{margin:0;color:var(--muted)}
   .startbar p strong{color:var(--ink)}
@@ -421,17 +433,18 @@
     html{scroll-behavior:auto}
   }
   .hidden{display:none!important}
-  footer{color:var(--faint);text-align:center;margin-top:44px;font-size:.95rem}
 
   /* ---------- multiplayer: modus, lobby, telefoon ---------- */
   .mode-switch{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:24px 0 4px}
   .mode-btn{
-    display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:16px;
-    border:2px solid var(--line);background:rgba(21,28,66,.65);color:var(--muted);
-    font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:1.08rem
+    display:inline-flex;align-items:center;gap:9px;min-height:48px;
+    padding:12px 20px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(7,18,46,.8);color:var(--muted);
+    font-weight:700
   }
   .mode-btn svg{width:22px;height:22px}
-  .mode-btn.active{border-color:var(--gold);color:var(--ink);background:rgba(255,165,31,.1)}
+  .mode-btn:hover{border-color:var(--teal);color:var(--ink)}
+  .mode-btn.active{border-color:var(--gold);color:var(--ink);background:rgba(255,165,31,.12)}
   .room-box{
     display:flex;gap:22px;flex-wrap:wrap;align-items:center;background:#061238;
     border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-top:16px
@@ -1049,6 +1062,20 @@
     letter-spacing:.1em;text-transform:uppercase;font-size:.85rem}
   .virtual-answer .va-text{display:block;font-family:"Bricolage Grotesque",sans-serif;
     font-weight:800;font-size:clamp(1.7rem,5vh,3rem);line-height:1.12;overflow-wrap:anywhere}
+  @media(max-width:640px){
+    .wrap{padding:18px 12px 36px}
+    .panel{padding:18px 16px;margin-top:18px}
+    .panel h2{font-size:1.35rem}
+    .mode-switch{gap:8px}
+    .mode-btn{flex:1 1 150px;justify-content:center;padding:11px 12px;font-size:.95rem;text-align:center}
+    .steps{gap:6px}
+    .steps span{padding:6px 11px;font-size:.9rem}
+    .btnrow .btn{flex:1 1 auto}
+    .startbar{padding:14px}
+    .startbar .btn.big{flex:1 1 100%}
+    .room-box{padding:16px}
+    .room-code{min-width:0}
+  }
   .virtual-answer.thinking{border-style:dashed;color:var(--muted)}
   .virtual-answer.thinking .va-text{font-size:clamp(1.25rem,3.6vh,2rem)}
   .judge-bar .btn:disabled{opacity:.38;cursor:not-allowed}
@@ -1110,8 +1137,8 @@
     <p class="sub">Kies het aantal spelers (2 tot 20). Iedereen geeft zijn naam en exact één thema waarin
        hij sterk is — dat thema komt op zijn vak en daarover krijgt hij vragen als hij uitgedaagd wordt.
        Thema's mogen niet dubbel zijn. De vloer krijgt evenveel vakken als spelers en de plaatsen worden geloot.
-       Met een kleine groep kan je aanvullen met <strong style="color:var(--ink)">virtuele spelers tot maximaal
-       6 spelers in totaal</strong>; er moeten altijd <strong style="color:var(--ink)">minstens 2 echte spelers</strong>
+       Met een kleine groep kan je aanvullen met <strong>virtuele spelers tot maximaal
+       6 spelers in totaal</strong>; er moeten altijd <strong>minstens 2 echte spelers</strong>
        zijn, zodat er in elk duel een echte beheerder kan beoordelen — ook als een virtuele speler tegen een
        echte speler duelleert.</p>
 
@@ -1150,19 +1177,16 @@
           zoals in The Floor; alleen een thema dat zich echt niet leent tot foto's krijgt een andere soort
           (meerkeuze, vier woorden, geluid, omschrijving of aanvullen). Vragen komen nooit twee keer terug.</small>
         </label>
-        <div style="margin-top:14px">
-          <span style="font-weight:600">Leeftijd van de deelnemers</span>
-          <div class="age-row">
-            <label>Van
-              <input type="number" id="ageFrom" value="12" min="4" max="99" inputmode="numeric" />
-            </label>
-            <label>Tot
-              <input type="number" id="ageTo" value="70" min="4" max="99" inputmode="numeric" />
-            </label>
-          </div>
-          <small style="display:block;color:var(--faint);margin-top:6px">Bepaalt de moeilijkheid in de prompt: alleen volwassenen
-          (jongste 18+) geeft stevige pubquizvragen; met kinderen erbij wordt het niveau over de leeftijden gespreid.</small>
+        <div class="age-row" style="margin-top:14px">
+          <label class="field">Jongste speler (jaar)
+            <input type="number" id="ageFrom" value="12" min="4" max="99" inputmode="numeric" />
+          </label>
+          <label class="field">Oudste speler (jaar)
+            <input type="number" id="ageTo" value="70" min="4" max="99" inputmode="numeric" />
+          </label>
         </div>
+        <small style="display:block;color:var(--faint);margin-top:-6px">De leeftijden bepalen de moeilijkheid in de vragenprompt hieronder:
+        alleen volwassenen (jongste 18+) geeft stevige pubquizvragen; met kinderen erbij wordt het niveau over de leeftijden gespreid.</small>
         <div class="finale-note" id="rulesNote"></div>
       </div>
     </div>
@@ -1178,7 +1202,7 @@
 
   <!-- ============ 2. VRAGEN ============ -->
   <section class="panel" aria-labelledby="h-vragen">
-    <h2 id="h-vragen">2 · Vragen genereren</h2>
+    <h2 id="h-vragen">2 · Vragen</h2>
     <p class="sub">Laat Gemini, ChatGPT of een ander model de vragen maken — per thema, zonder dat iemand ze vooraf ziet.
        De prompt hieronder past zich automatisch aan de spelers, thema's en instellingen aan.</p>
 
@@ -1189,29 +1213,39 @@
       <div><b>4</b><p><strong>Laad het bestand hier op</strong> en start het spel.</p></div>
     </div>
 
-    <label class="field" style="margin-top:20px">Prompt voor het AI-model
+    <label class="field" style="margin-top:20px">AI-prompt
       <textarea id="promptText" rows="9" readonly></textarea>
     </label>
     <div class="btnrow" style="margin-top:0">
       <button type="button" class="btn teal" id="copyPromptBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
-        Kopieer prompt
+        Prompt kopiëren
       </button>
+      <button type="button" class="btn" id="demoBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
+        Voorbeeldquiz laden
+      </button>
+      <button type="button" class="btn ghost" id="testSoundBtn">Test stem + piep</button>
+      <button type="button" class="btn ghost" id="soundSetupBtn" aria-pressed="true">Geluid: aan</button>
       <span id="copyFeedback" aria-live="polite"></span>
     </div>
+    <p class="sub" id="demoNote" style="margin:12px 0 0">Het voorbeeld zet 6 spelers met eigen thema's klaar
+       (dieren, muziek, sport, eten, film en geschiedenis) — bijna allemaal fotothema's zoals in The Floor,
+       met muziek als geluidsthema — zodat je het spel meteen kan testen. Wil je de virtuele spelers testen,
+       zet dan hierboven tot vier van de zes op “Virtueel” (laat minstens twee echte spelers over) en kies
+       per virtuele speler zwak, gemiddeld of sterk.</p>
 
-    <h3 style="margin:30px 0 12px">JSON opladen</h3>
     <div class="dropzone" id="dropzone">
       <p style="margin:0 0 12px"><strong>Sleep het JSON-bestand hierheen</strong><br />of kies het van je toestel — de vragen blijven verborgen tot ze in het spel verschijnen.</p>
       <label class="btn" for="fileInput">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
-        Kies JSON-bestand
+        Kies bestand
       </label>
       <input type="file" id="fileInput" accept=".json,application/json,text/plain" class="hidden" />
     </div>
 
     <details style="margin-top:18px">
-      <summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Geen bestand? Plak de JSON hier</summary>
+      <summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">JSON plakken</summary>
       <label class="field" style="margin-top:10px">JSON plakken
         <textarea id="pasteJson" rows="5" class="masked" placeholder="Plak hier de volledige JSON. De tekst blijft verborgen zodat niemand de vragen ziet."></textarea>
       </label>
@@ -1220,24 +1254,13 @@
         <span>Toon geplakte tekst<small>Alleen aanzetten als je de vragen toch wil nakijken.</small></span>
       </label>
       <div class="btnrow">
-        <button type="button" class="btn" id="processPasteBtn">Verwerk geplakte JSON</button>
+        <button type="button" class="btn teal" id="processPasteBtn">Geplakte vragen laden</button>
       </div>
     </details>
 
     <div class="feedback" id="quizFeedback" aria-live="polite"></div>
     <div class="feedback" id="mediaFeedback" aria-live="polite"></div>
 
-    <div class="btnrow" style="margin-top:22px">
-      <button type="button" class="btn ghost" id="demoBtn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
-        Speel meteen met het ingebouwde voorbeeld (6 spelers)
-      </button>
-    </div>
-    <p class="sub" id="demoNote" style="margin:10px 0 0">Het voorbeeld zet 6 spelers met eigen thema's klaar
-       (dieren, muziek, sport, eten, film en geschiedenis) — bijna allemaal fotothema's zoals in The Floor,
-       met muziek als geluidsthema — zodat je het spel meteen kan testen. Wil je de virtuele spelers testen,
-       zet dan hierboven tot vier van de zes op “Virtueel” (laat minstens twee echte spelers over) en kies
-       per virtuele speler zwak, gemiddeld of sterk.</p>
   </section>
 
   <!-- ============ 3. TELEFOONS ============ -->
@@ -1263,11 +1286,11 @@
     </div>
     <div class="save-box">
       <h3>Pauzeren en later verder spelen</h3>
-      <p><strong style="color:var(--ink)">Scherm blijft aan?</strong> Dan is er geen bewaarbestand nodig.
+      <p><strong>Scherm blijft aan?</strong> Dan is er geen bewaarbestand nodig.
          Pauzeer het spel op het tv-scherm: de spelkamer blijft open met dezelfde spelcode.
          Iedereen logt opnieuw in via de QR-code op het pauzescherm en bij elke nieuwe loting —
          scan, tik je eigen naam aan, klaar. Wie al afgevallen was, blijft afgevallen.</p>
-      <p style="margin-top:8px"><strong style="color:var(--ink)">Tabblad sluiten?</strong> Download dan bij
+      <p style="margin-top:8px"><strong>Tabblad sluiten?</strong> Download dan bij
          het pauzeren het bewaarbestand en laad het hier later opnieuw in. Maak daarna een nieuwe spelkamer
          en iedereen verbindt opnieuw met zijn naam. Het bewaarbestand bevat de vragen: deel het niet met
          de spelers en open het niet zelf.</p>
@@ -1278,7 +1301,7 @@
       <div class="feedback" id="saveFeedback" aria-live="polite"></div>
     </div>
     <div class="lobby-roster" id="lobbyRoster" aria-live="polite"></div>
-    <p class="sub" style="margin:16px 0 0"><strong style="color:var(--ink)">Beheerder:</strong> één echte speler kiest
+    <p class="sub" style="margin:16px 0 0"><strong>Beheerder:</strong> één echte speler kiest
        “Ik ben beheerder”, speelt gewoon mee en is altijd de jury: hij beoordeelt in elk duel juist of fout
        op zijn telefoon, waar hij ook het juiste antwoord ziet staan — ook als hij zelf al afgevallen is.
        Alleen voor zijn eigen duels neemt iemand anders het over: altijd iemand van de afgevallen spelers
@@ -1292,9 +1315,6 @@
        (reactietijd volgens zijn niveau), zegt dan zijn antwoord hardop via de stem en toont het op de tv en
        bij de beheerder, zonder dat erbij staat of het juist is: de beheerder vergelijkt met het juiste
        antwoord op zijn telefoon en tikt juist of fout. Zonder telefoon beoordeelt de beheerder op dit scherm.</p>
-    <div class="btnrow" style="margin-top:18px">
-      <button type="button" class="btn" id="testSoundBtn">Test stem + piep</button>
-    </div>
     <p class="cast-status" id="castStatus" aria-live="polite"></p>
     <p class="sub" style="margin:10px 0 0">Laat dit tabblad open tijdens het spel. Telefoon weggevallen
        of opnieuw inloggen na een pauze? Scan de QR-code op het pauzescherm of bij de volgende loting
@@ -1303,7 +1323,7 @@
 
   <div class="startbar">
     <div class="grow">
-      <p id="startSummary"><strong>Nog geen vragen geladen.</strong><br />Genereer ze met de prompt hierboven, of start met het voorbeeld.</p>
+      <p id="startSummary" aria-live="polite"><strong>Nog geen vragen geladen.</strong><br />Genereer ze met de prompt hierboven, of start met het voorbeeld.</p>
     </div>
     <button type="button" class="btn primary big" id="startBtn" disabled>
       <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
@@ -1311,8 +1331,6 @@
     </button>
   </div>
 
-  <footer>Tip: zet dit scherm op de tv of een groot scherm. De uitdager kiest zijn buur op de tv of op zijn telefoon;
-    een virtuele uitdager kiest zelf zodra de beheerder op Volgende klikt. De beheerder beoordeelt juist of fout, ook bij antwoorden van virtuele spelers.</footer>
 </div>
 
 <!-- ============ TELEFOON: MEESPELEN ============ -->
@@ -1862,13 +1880,16 @@ function revalidate(){
 function updateStartBar(){
   var btn=$("startBtn"),sum=$("startSummary");
   if(!btn||!sum) return;
+  var bar=btn.closest(".startbar");
   if(resumePending&&G){
     btn.disabled=false; btn.lastChild.textContent=" Hervat het spel";
+    if(bar) bar.classList.add("ready");
     sum.innerHTML="<strong>Bewaard spel klaar om te hervatten.</strong><br />Maak een spelkamer, laat iedereen opnieuw verbinden en klik op Hervat.";
     return;
   }
   btn.lastChild.textContent=" Start het spel";
   var problems=configProblems().concat(themeProblems());
+  if(bar) bar.classList.remove("ready");
   if(problems.length){
     btn.disabled=true;
     sum.innerHTML="<strong>Nog niet klaar:</strong> "+esc(problems[0]);
@@ -1880,6 +1901,7 @@ function updateStartBar(){
     return;
   }
   btn.disabled=false;
+  if(bar) bar.classList.add("ready");
   var namesNow=playerNames();
   var claimed=namesNow.filter(function(n,i){return !isVirtualIndex(i)&&hostClaims[n];}).length;
   sum.innerHTML="<strong>Klaar om te spelen:</strong> "+config.players+" spelers ("+
@@ -2658,6 +2680,15 @@ function renderSoundBtn(){
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
   $("soundBtn").setAttribute("aria-label", soundOn?"Geluid uitzetten":"Geluid aanzetten");
+  var setupBtn=$("soundSetupBtn");
+  if(setupBtn){
+    setupBtn.textContent=soundOn?"Geluid: aan":"Geluid: uit";
+    setupBtn.setAttribute("aria-pressed",soundOn?"true":"false");
+  }
+}
+function toggleSound(){
+  soundOn=!soundOn; renderSoundBtn();
+  if(!soundOn) cancelSpeech();
 }
 function confettiBurst(big){
   if(typeof confetti!=="function") return;
@@ -5419,10 +5450,8 @@ document.addEventListener("fullscreenchange",function(){
   $("fullscreenLabel").textContent=document.fullscreenElement?"Verlaat volledig scherm":"Volledig scherm";
 });
 $("quitBtn").addEventListener("click",stopGame);
-$("soundBtn").addEventListener("click",function(){
-  soundOn=!soundOn; renderSoundBtn();
-  if(!soundOn) cancelSpeech();
-});
+$("soundBtn").addEventListener("click",toggleSound);
+$("soundSetupBtn").addEventListener("click",toggleSound);
 document.addEventListener("keydown",function(e){
   if(!G||G.phase!=="duel") return;
   if(e.target&&(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.target.tagName==="SELECT")) return;

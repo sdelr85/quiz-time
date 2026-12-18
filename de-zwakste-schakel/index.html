@@ -69,6 +69,9 @@
   .home-link svg{width:18px;height:18px;flex:0 0 auto}
   .home-link strong{color:var(--gold)}
   .home-link:hover,.home-link:focus-visible{border-color:var(--ice);color:var(--ink)}
+  /* Eén herkenbare focusring voor alle knoppen en links, zoals overal in Quiz Time. */
+  button:focus-visible,a:focus-visible,select:focus-visible{
+    outline:2px solid var(--ice);outline-offset:2px}
 
   .intro{text-align:center;padding:14px 0 8px}
   .intro h1{
@@ -224,11 +227,15 @@
   .lobby-chip.claimed{border-color:var(--green);color:var(--ink)}
   .lobby-chip .tick{color:var(--green);margin-right:5px}
 
+  /* Startbalk blijft onderaan in beeld tijdens het instellen, zoals bij
+     de andere Quiz Time-spellen: status en startknop altijd bereikbaar. */
   .startbar{
+    position:sticky;z-index:5;
+    bottom:max(14px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
     margin-top:26px;padding:16px 18px;border-radius:var(--radius);
-    background:rgba(4,10,32,.94);border:1px solid var(--line);
+    background:rgba(4,10,32,.97);border:1px solid var(--line);
     display:flex;align-items:center;gap:16px;flex-wrap:wrap;
-    padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    box-shadow:0 18px 44px rgba(0,0,0,.5);
   }
   .startbar .grow{flex:1;min-width:200px;color:var(--muted)}
   .startbar .grow strong{color:var(--ink)}
@@ -439,9 +446,9 @@
 
   <div id="hostSetup">
     <section class="panel" aria-labelledby="h-spelers">
-      <h2 id="h-spelers">1 · Spelers in de kring</h2>
-      <p class="sub">Van 3 tot 11 spelers. Met ongeveer 5 spelers duurt het spel een half uur,
-         met 11 een volle avond. Bij hoogstens 6 spelers kan je aanvullen met virtuele spelers
+      <h2 id="h-spelers">1 · Spelers</h2>
+      <p class="sub">Van 3 tot 12 spelers. Met ongeveer 5 spelers duurt het spel een half uur,
+         met 12 een volle avond. Bij hoogstens 6 spelers kan je aanvullen met virtuele spelers
          (minstens 2 echte spelers, zodat er altijd een beheerder kan beoordelen).</p>
       <div class="grid2">
         <div>
@@ -479,7 +486,7 @@
     </section>
 
     <section class="panel" aria-labelledby="h-vragen">
-      <h2 id="h-vragen">2 · Vragen</h2>
+      <h2 id="h-vragen">2 · Vragen genereren</h2>
       <p class="sub">Kopieer de prompt naar je favoriete AI, bewaar het antwoord als
          <strong>vragen.json</strong> en laad dat bestand hieronder. Zo kent ook de beheerder
          de vragen niet vooraf. Of laad meteen de ingebouwde voorbeeldquiz om te testen.</p>
@@ -504,7 +511,7 @@
           <input type="file" id="quizFile" accept=".json,application/json" class="sr-only" />
         </label>
         <div class="hint" style="margin-top:8px">Plakken kan ook:
-          <button type="button" class="btn ghost" id="pasteToggle" style="min-height:36px;padding:6px 14px">JSON plakken</button>
+          <button type="button" class="btn ghost" id="pasteToggle" style="padding:8px 16px">JSON plakken</button>
         </div>
       </div>
       <div id="pasteWrap" style="display:none;margin-top:14px">
@@ -562,7 +569,7 @@ function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){
 function clamp(n,lo,hi){return Math.max(lo,Math.min(hi,n));}
 
 var CHAIN=[1,2,5,10,20,30,40,50];
-var MIN_PLAYERS=3,MAX_PLAYERS=11,MAX_WITH_VIRTUAL=6,MIN_REAL=2;
+var MIN_PLAYERS=3,MAX_PLAYERS=12,MAX_WITH_VIRTUAL=6,MIN_REAL=2;
 var SKILL_PROFILE={
   zwak:{label:"zwak",correct:.35,thinkMin:2600,thinkMax:5200,bankAt:10,bankChance:.35},
   gemiddeld:{label:"gemiddeld",correct:.6,thinkMin:1800,thinkMax:3800,bankAt:20,bankChance:.65},
@@ -2109,7 +2116,8 @@ function renderGame(){
       (G.inFinale?"":'<span class="pill timer" id="timerPill">Klok <strong>'+timerText+"</strong></span>")+
       '<span class="pill pot">Pot <strong>'+G.pot+"</strong></span>"+
       '<span class="spacer"></span>'+
-      '<button type="button" class="iconbtn" data-act="sound" aria-label="Geluid aan of uit">'+
+      '<button type="button" class="iconbtn" data-act="sound" aria-label="Geluid aan of uit"'+
+        ' aria-pressed="'+String(soundOn)+'" title="Geluid: '+(soundOn?"aan":"uit")+'">'+
         (soundOn
           ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
           :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>')+
@@ -2923,7 +2931,8 @@ function renderPhone(){
     if(st.phase==="round-intro")
       html+='<button type="button" class="btn primary primary-action" data-admin="advance">Start de ronde</button>';
     else if(st.phase==="eliminated")
-      html+='<button type="button" class="btn primary primary-action" data-admin="advance">Volgende</button>';
+      html+='<button type="button" class="btn primary primary-action" data-admin="advance">'+
+        ((st.alive||[]).length===2?"Naar de finale":"Volgende ronde")+"</button>";
     else if(st.phase==="vote-reveal")
       html+='<button type="button" class="btn ice primary-action" data-admin="advance">Toon alle stemmen</button>';
     else if(st.phase==="paused")

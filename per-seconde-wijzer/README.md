@@ -6,7 +6,7 @@ Multiplayer quiz in de stijl van Per Seconde Wijzer. Iedereen speelt dezelfde re
 - Juist is +5 seconden, fout -5, live scorebord op tv zonder antwoorden te verklappen
 - Laagste valt na elke reeks af, gespaarde seconden gaan mee naar volgende rondes
 - Finale loopt op het gespaarde saldo
-- Aanvullen met virtuele spelers tot maximaal 6 (altijd minstens 2 echte spelers)
+- 1-12 spelers; aanvullen met virtuele spelers tot maximaal 6. Alleen spelen kan ook (1 echte speler tegen 1-5 virtuele), omdat de meerkeuze automatisch wordt beoordeeld en er geen jury nodig is
 - Telefoons via QR-code en spelcode, beheerder speelt mee
 - Vragen genereren via kopieerbare AI-prompt, voorbeeldquiz ingebouwd
 
