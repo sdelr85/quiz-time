@@ -1906,8 +1906,7 @@ function processQuizText(text,sourceLabel){
   var data=null;
   try{ data=JSON.parse(String(text||"").replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"")); }
   catch(e){
-    loadedQuiz=null; rawQuiz=null;
-    showFeedback({errors:["JSON niet leesbaar. Laad het volledige bestand of genereer opnieuw."],warnings:[],quiz:null},sourceLabel,true);
+    showFeedback({errors:["JSON niet leesbaar. Laad het volledige bestand of genereer opnieuw."+(loadedQuiz?" De eerder ingeladen vragen blijven staan.":"")],warnings:[],quiz:loadedQuiz},sourceLabel,true);
     broadcastState(); return;
   }
   processQuizData(data,sourceLabel,false);
@@ -5616,5 +5615,786 @@ try{
 }catch(e){}
 
 </script>
+
+
+
+
+
+<!-- qt-admin-module -->
+<script>
+window.__QT_ADMIN_CFG={"loadFn": "processQuizText", "feedback": "quizFeedback", "connectFn": "connectAsPlayer", "game": "the-floor", "setupRoot": "setupWrap"};
+/* ================= beheerdertelefoon: instellingen, prompt, JSON =================
+   De hostpagina (laptop of tv-browser) blijft de bron van waarheid.
+   De beheerder kan dezelfde instellingen ook op zijn telefoon wijzigen,
+   de prompt kopiëren zonder hem te zien en een JSON-bestand in stukjes
+   naar de host sturen. Alles loopt over dezelfde versleutelde
+   MQTT-berichten als de rest van het spel. */
+(function(){
+"use strict";
+var CFG=window.__QT_ADMIN_CFG||{};
+var GAME=CFG.game||"quiz";
+var CHUNK=4000;
+var panel=null, controlsEl=null, statusEl=null, promptBtn=null, fileInput=null;
+var progressWrap=null, progressBar=null, progressText=null, resultEl=null;
+var lastSnapshot=null, lastSchemaSig="", snapshotRev=0, lastSentHash="";
+var phoneSeq=0, promptReq=null, upload=null, applyingRemote=false;
+var hostUploads={}, lastAdminCid="", lastRoster=null, lastHostAdmin="";
+var sendTimers={}, restoreAttemptAt=0, settingsRequestedFor="", settingsRequestedAt=0;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function cleanText(s){ return String(s||"").replace(/\s+/g," ").trim(); }
+function hashText(s){ var h=5381; for(var i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return String(h); }
+function sha256(text){
+  if(!(window.crypto&&crypto.subtle)) return Promise.resolve(hashText(text));
+  return crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)).then(function(buf){
+    return Array.prototype.map.call(new Uint8Array(buf),function(b){
+      return ("0"+b.toString(16)).slice(-2); }).join("");
+  }).catch(function(){ return hashText(text); });
+}
+function isLobby(){ return !window.G; }
+function myAdmin(){
+  return !!(window.playerState && window.playerName &&
+    playerState.phase==="lobby" && playerState.adminName===playerName);
+}
+function hostAdminCid(){
+  if(!window.hostAdminName || !window.hostClaims) return "";
+  return hostClaims[hostAdminName]||"";
+}
+function sendPhone(msg){
+  if(typeof playerSend==="function"){ playerSend(msg); return; }
+  if(window.playerPeer && window.playerCrypto && typeof publishEncrypted==="function"){
+    publishEncrypted(playerPeer,playerCrypto.playerTopic,playerCrypto,
+      Object.assign({from:playerCid},msg),{qos:1});
+    return;
+  }
+  if(window.playerConn && typeof sendTo==="function") sendTo(playerConn,msg);
+}
+function sendHost(cid,msg){
+  if(cid && window.hostConns && hostConns[cid] && typeof sendTo==="function")
+    sendTo(hostConns[cid].conn,msg);
+}
+function setStatus(text,kind){
+  if(!statusEl) return;
+  statusEl.textContent=text||"";
+  statusEl.className="qt-admin-status"+(kind?" "+kind:"");
+}
+function setResult(text,kind){
+  if(!resultEl) return;
+  resultEl.textContent=text||"";
+  resultEl.className="qt-admin-result"+(kind?" "+kind:"");
+  resultEl.style.display=text?"block":"none";
+}
+
+/* ---------- paneel op de telefoon ---------- */
+function buildPanel(){
+  if(panel) return panel;
+  var style=document.createElement("style");
+  style.textContent=
+    ".qt-admin-panel{margin:16px auto;max-width:560px;text-align:left;background:rgba(10,18,38,.92);"+
+    "border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:16px;color:#fff}"+
+    ".qt-admin-panel h3{margin:0 0 4px;font-size:1.15rem}"+
+    ".qt-admin-panel .qt-sub{opacity:.85;font-size:.92rem;margin:0 0 12px}"+
+    ".qt-admin-group{margin:14px 0 6px;font-weight:700;color:#ffd75e}"+
+    ".qt-admin-field{display:block;margin:8px 0;font-size:.95rem}"+
+    ".qt-admin-field>span{display:block;margin-bottom:4px;opacity:.92}"+
+    ".qt-admin-field input,.qt-admin-field select,.qt-admin-field textarea{width:100%;box-sizing:border-box;"+
+    "padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.35);font-size:1rem}"+
+    ".qt-admin-check{display:flex;gap:10px;align-items:center;margin:8px 0}"+
+    ".qt-admin-check input{width:22px;height:22px}"+
+    ".qt-admin-btn{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:13px;border:0;"+
+    "border-radius:12px;background:#ffd75e;color:#14213d;font-weight:700;font-size:1rem;cursor:pointer;text-align:center}"+
+    ".qt-admin-btn.secondary{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35)}"+
+    ".qt-admin-btn:disabled{opacity:.45;cursor:default}"+
+    ".qt-admin-status,.qt-admin-result{margin:10px 0;padding:10px;border-radius:10px;background:rgba(255,255,255,.1)}"+
+    ".qt-admin-status:empty{display:none}"+
+    ".qt-admin-status.ok,.qt-admin-result.ok{background:rgba(35,160,80,.35)}"+
+    ".qt-admin-status.err,.qt-admin-result.err{background:rgba(200,45,45,.4)}"+
+    ".qt-admin-progress{height:12px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden;margin:8px 0}"+
+    ".qt-admin-progress>div{height:100%;width:0;background:#35c759;transition:width .2s}"+
+    ".qt-admin-count{font-weight:700;margin:8px 0}";
+  document.head.appendChild(style);
+  panel=document.createElement("section");
+  panel.className="qt-admin-panel"; panel.id="qtAdminPanel"; panel.style.display="none";
+  panel.innerHTML=
+    "<h3>Instellingen · beheerder</h3>"+
+    '<p class="qt-sub">Wijzigingen hier en op het tv-scherm blijven gelijk. '+
+    "Kopieer de prompt, genereer de vragen in een AI-app en voeg daarna het JSON-bestand toe.</p>"+
+    '<div class="qt-admin-status" id="qtAdminStatus" aria-live="polite"></div>'+
+    '<div id="qtAdminControls"></div>'+
+    '<button type="button" class="qt-admin-btn" id="qtPromptBtn">Prompt kopiëren</button>'+
+    '<label class="qt-admin-btn secondary" for="qtFileInput">Vragenbestand toevoegen</label>'+
+    '<input type="file" id="qtFileInput" accept=".json,application/json" style="display:none">'+
+    '<div id="qtProgressWrap" style="display:none"><div class="qt-admin-progress">'+
+    '<div id="qtProgressBar"></div></div><div id="qtProgressText" aria-live="polite"></div></div>'+
+    '<div class="qt-admin-result" id="qtAdminResult" style="display:none" aria-live="polite"></div>';
+  var anchor=$("phoneApp")||$("phoneCard")||$("phoneSetup");
+  if(anchor && anchor.parentNode) anchor.parentNode.insertBefore(panel,anchor.nextSibling);
+  else document.body.appendChild(panel);
+  controlsEl=$("qtAdminControls"); statusEl=$("qtAdminStatus");
+  promptBtn=$("qtPromptBtn"); fileInput=$("qtFileInput");
+  progressWrap=$("qtProgressWrap"); progressBar=$("qtProgressBar");
+  progressText=$("qtProgressText"); resultEl=$("qtAdminResult");
+  promptBtn.addEventListener("click",requestPrompt);
+  fileInput.addEventListener("change",function(){
+    if(fileInput.files && fileInput.files[0]) startUpload(fileInput.files[0]);
+    fileInput.value="";
+  });
+  return panel;
+}
+
+/* ---------- instellingen: momentopname van de host ---------- */
+function setupSections(){
+  var root=$(CFG.setupRoot||"setupWrap")||document;
+  var sections=Array.prototype.slice.call(root.querySelectorAll("section"));
+  return sections.filter(function(sec){
+    var h=sec.querySelector("h2"); if(!h) return false;
+    var t=cleanText(h.textContent);
+    return /^1\s*·/.test(t)||/^2\s*·/.test(t);
+  });
+}
+function controlKey(el,seen){
+  var base="";
+  if(el.id) base="id:"+el.id;
+  else {
+    var attrs=["data-name","data-theme","data-type","data-skill","data-kind","data-age","data-pick"];
+    for(var i=0;i<attrs.length;i++){
+      if(el.hasAttribute(attrs[i])){ base=attrs[i]+":"+el.getAttribute(attrs[i]); break; }
+    }
+    if(!base && el.getAttribute("aria-label")) base="aria:"+el.getAttribute("aria-label");
+    if(!base) base=el.tagName.toLowerCase()+":"+(el.getAttribute("placeholder")||cleanText(el.textContent));
+  }
+  seen[base]=(seen[base]||0)+1;
+  return seen[base]>1?base+"#"+seen[base]:base;
+}
+function controlLabel(el){
+  var aria=el.getAttribute("aria-label");
+  if(aria) return cleanText(aria);
+  if(el.tagName==="BUTTON") return cleanText(el.textContent)||"Knop";
+  var lab=el.closest?el.closest("label"):null;
+  if(lab){
+    var clone=lab.cloneNode(true);
+    Array.prototype.forEach.call(clone.querySelectorAll("input,select,textarea,button,small"),
+      function(n){ n.remove(); });
+    var t=cleanText(clone.textContent);
+    if(t) return t;
+  }
+  var rp=el.closest?el.closest(".rp"):null;
+  if(rp){ var b=rp.querySelector("b"); if(b) return cleanText(b.textContent); }
+  return cleanText(el.getAttribute("placeholder")||el.id||"Instelling");
+}
+function collectControls(){
+  var out=[], seen={};
+  setupSections().forEach(function(sec){
+    var h=sec.querySelector("h2"), group=cleanText(h?h.textContent:"");
+    var isQuestions=/^2\s*·/.test(group);
+    Array.prototype.forEach.call(sec.querySelectorAll("input,select,textarea,button"),function(el){
+      var type=(el.getAttribute("type")||"").toLowerCase();
+      if(type==="file"||type==="hidden") return;
+      if(el.id==="promptText"||/^paste/.test(el.id||"")||el.id==="copyPromptBtn"||
+         el.id==="promptBtn"||el.id==="exampleBtn"||el.id==="demoBtn"||
+         el.id==="testVoiceBtn"||el.id==="testSoundBtn"||el.id==="voiceTest"||
+         el.id==="soundBtn"||el.id==="soundBtn2"||el.id==="soundToggle"||
+         el.id==="soundSetupBtn"||el.id==="pickFileBtn"||el.id==="fileBtn"||
+         el.id==="processPasteBtn"||el.id==="pasteLoadBtn"||el.id==="showPaste"||
+         el.id==="pasteToggle") return;
+      if(isQuestions && el.id!=="mediaToggle") return;
+      var item={key:controlKey(el,seen),group:group,tag:el.tagName.toLowerCase(),
+        type:type||el.tagName.toLowerCase(),label:controlLabel(el),
+        value:el.value==null?"":String(el.value),checked:!!el.checked,
+        disabled:!!el.disabled,placeholder:el.getAttribute("placeholder")||"",
+        min:el.getAttribute("min")||"",max:el.getAttribute("max")||""};
+      if(el.tagName==="SELECT"){
+        item.options=Array.prototype.map.call(el.options,function(o){
+          return {value:o.value,label:o.textContent,disabled:!!o.disabled}; });
+      }
+      out.push(item);
+    });
+  });
+  return out;
+}
+function hostControlMap(){
+  var map={}, seen={};
+  setupSections().forEach(function(sec){
+    var h=sec.querySelector("h2"), group=cleanText(h?h.textContent:"");
+    var isQuestions=/^2\s*·/.test(group);
+    Array.prototype.forEach.call(sec.querySelectorAll("input,select,textarea,button"),function(el){
+      var type=(el.getAttribute("type")||"").toLowerCase();
+      if(type==="file"||type==="hidden") return;
+      if(el.id==="promptText"||/^paste/.test(el.id||"")||el.id==="copyPromptBtn"||
+         el.id==="promptBtn"||el.id==="exampleBtn"||el.id==="demoBtn"||
+         el.id==="testVoiceBtn"||el.id==="testSoundBtn"||el.id==="voiceTest"||
+         el.id==="soundBtn"||el.id==="soundBtn2"||el.id==="soundToggle"||
+         el.id==="soundSetupBtn"||el.id==="pickFileBtn"||el.id==="fileBtn"||
+         el.id==="processPasteBtn"||el.id==="pasteLoadBtn"||el.id==="showPaste"||
+         el.id==="pasteToggle") return;
+      if(isQuestions && el.id!=="mediaToggle") return;
+      map[controlKey(el,seen)]=el;
+    });
+  });
+  return map;
+}
+function feedbackInfo(){
+  var el=$(CFG.feedback||"quizFeedback");
+  var text=el?cleanText(el.textContent):"";
+  var ready=false;
+  if(typeof loadedQuiz!=="undefined" && loadedQuiz) ready=true;
+  if(typeof loadedSets!=="undefined" && loadedSets) ready=true;
+  return {quizReady:ready,feedback:text.slice(0,500)};
+}
+function makeSnapshot(){
+  var countEl=$("playerCount")||$("countNum")||$("playersOut");
+  return {rev:++snapshotRev,controls:collectControls(),
+    playerCount:countEl?cleanText(countEl.textContent):"",
+    quiz:feedbackInfo()};
+}
+function sendSnapshot(cid,force){
+  cid=cid||hostAdminCid();
+  if(!cid || !isLobby()) return;
+  var snap=makeSnapshot();
+  var hash=hashText(JSON.stringify(snap.controls)+snap.playerCount+
+    snap.quiz.quizReady+snap.quiz.feedback);
+  if(!force && hash===lastSentHash) return;
+  lastSentHash=hash;
+  sendHost(cid,{type:"qt-settings",snapshot:snap});
+}
+var snapshotTimer=null;
+function scheduleSnapshot(){
+  if(snapshotTimer) clearTimeout(snapshotTimer);
+  snapshotTimer=setTimeout(function(){ sendSnapshot("",false); },250);
+}
+
+/* ---------- instellingen: scherm op de telefoon ---------- */
+function schemaSig(controls){
+  return hashText(JSON.stringify(controls.map(function(c){
+    return [c.key,c.group,c.tag,c.type,c.label,c.disabled,c.options||[]]; })));
+}
+function renderControls(snap){
+  if(!controlsEl) return;
+  var sig=schemaSig(snap.controls);
+  if(sig===lastSchemaSig){
+    /* Alleen waarden bijwerken; het veld waarin getypt wordt met rust laten. */
+    snap.controls.forEach(function(c){
+      var el=controlsEl.querySelector('[data-qt-key="'+CSS.escape(c.key)+'"]');
+      if(!el || document.activeElement===el) return;
+      if(c.type==="checkbox") el.checked=!!c.checked;
+      else if(el.tagName!=="BUTTON" && el.value!==c.value) el.value=c.value;
+    });
+    var countEl=controlsEl.querySelector(".qt-admin-count");
+    if(countEl && snap.playerCount) countEl.textContent="Aantal spelers: "+snap.playerCount;
+    return;
+  }
+  lastSchemaSig=sig;
+  var activeKey=document.activeElement&&document.activeElement.getAttribute?
+    document.activeElement.getAttribute("data-qt-key"):null;
+  var activeVal=activeKey?document.activeElement.value:null;
+  var html="", lastGroup="";
+  if(snap.playerCount)
+    html+='<div class="qt-admin-count">Aantal spelers: '+esc(snap.playerCount)+"</div>";
+  snap.controls.forEach(function(c){
+    if(c.group!==lastGroup){ lastGroup=c.group;
+      html+='<div class="qt-admin-group">'+esc(c.group)+"</div>"; }
+    var dis=c.disabled?" disabled":"";
+    if(c.tag==="button"){
+      html+='<button type="button" class="qt-admin-btn secondary" data-qt-key="'+esc(c.key)+
+        '" data-qt-click="1"'+dis+">"+esc(c.label)+"</button>";
+    } else if(c.type==="checkbox"){
+      html+='<label class="qt-admin-check"><input type="checkbox" data-qt-key="'+esc(c.key)+'"'+
+        (c.checked?" checked":"")+dis+'><span>'+esc(c.label)+"</span></label>";
+    } else if(c.tag==="select"){
+      html+='<label class="qt-admin-field"><span>'+esc(c.label)+'</span>'+
+        '<select data-qt-key="'+esc(c.key)+'"'+dis+">"+
+        (c.options||[]).map(function(o){
+          return '<option value="'+esc(o.value)+'"'+(o.value===c.value?" selected":"")+
+            (o.disabled?" disabled":"")+">"+esc(o.label)+"</option>"; }).join("")+
+        "</select></label>";
+    } else if(c.tag==="textarea"){
+      html+='<label class="qt-admin-field"><span>'+esc(c.label)+'</span>'+
+        '<textarea rows="3" data-qt-key="'+esc(c.key)+'" placeholder="'+esc(c.placeholder)+'"'+dis+">"+
+        esc(c.value)+"</textarea></label>";
+    } else {
+      html+='<label class="qt-admin-field"><span>'+esc(c.label)+'</span>'+
+        '<input type="'+esc(c.type==="number"?"number":"text")+'" data-qt-key="'+esc(c.key)+
+        '" value="'+esc(c.value)+'" placeholder="'+esc(c.placeholder)+'"'+
+        (c.min?' min="'+esc(c.min)+'"':"")+(c.max?' max="'+esc(c.max)+'"':"")+
+        (c.type==="number"?' inputmode="numeric"':"")+dis+"></label>";
+    }
+  });
+  controlsEl.innerHTML=html;
+  Array.prototype.forEach.call(controlsEl.querySelectorAll("[data-qt-key]"),function(el){
+    var key=el.getAttribute("data-qt-key");
+    if(el.getAttribute("data-qt-click")){
+      el.addEventListener("click",function(){
+        sendPhone({type:"qt-click",key:key,seq:++phoneSeq});
+      });
+      return;
+    }
+    el.addEventListener("input",function(){
+      if(sendTimers[key]) clearTimeout(sendTimers[key]);
+      sendTimers[key]=setTimeout(function(){ sendSetting(el,false); },350);
+    });
+    el.addEventListener("change",function(){ sendSetting(el,false); });
+    el.addEventListener("blur",function(){ sendSetting(el,true); });
+  });
+  if(activeKey){
+    var again=controlsEl.querySelector('[data-qt-key="'+CSS.escape(activeKey)+'"]');
+    if(again && again.tagName!=="BUTTON"){
+      if(activeVal!=null) again.value=activeVal;
+      again.focus();
+      try{ again.setSelectionRange(again.value.length,again.value.length); }catch(e){}
+    }
+  }
+}
+function sendSetting(el,commit){
+  sendPhone({type:"qt-set",key:el.getAttribute("data-qt-key"),
+    value:el.value==null?"":String(el.value),checked:!!el.checked,
+    commit:!!commit,seq:++phoneSeq});
+}
+function applySetting(msg){
+  var el=hostControlMap()[msg.key];
+  if(!el || el.disabled) { scheduleSnapshot(); return; }
+  applyingRemote=true;
+  if(el.type==="checkbox") el.checked=!!msg.checked;
+  else el.value=msg.value;
+  el.dispatchEvent(new Event("input",{bubbles:true}));
+  el.dispatchEvent(new Event("change",{bubbles:true}));
+  if(msg.commit){
+    el.dispatchEvent(new Event("blur",{bubbles:true}));
+    el.dispatchEvent(new Event("focusout",{bubbles:true}));
+  }
+  applyingRemote=false;
+  scheduleSnapshot();
+  if(typeof broadcastState==="function") broadcastState();
+}
+
+/* ---------- prompt kopiëren zonder hem te tonen ---------- */
+function requestPrompt(){
+  if(!myAdmin()){ setStatus("Alleen de beheerder kan de prompt kopiëren.","err"); return; }
+  promptReq={id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+    parts:{},total:0,hash:""};
+  promptBtn.disabled=true;
+  setStatus("Prompt ophalen van het tv-scherm…","");
+  sendPhone({type:"qt-prompt-request",req:promptReq.id});
+  setTimeout(function(){
+    if(promptReq && promptBtn.disabled){
+      promptBtn.disabled=false;
+      setStatus("Prompt ophalen lukte niet. Controleer de verbinding en probeer opnieuw.","err");
+    }
+  },15000);
+}
+function copyTextHidden(text){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.setAttribute("readonly","");
+    ta.style.position="fixed"; ta.style.left="-9999px"; ta.style.top="0";
+    document.body.appendChild(ta); ta.select();
+    var ok=false;
+    try{ ok=document.execCommand("copy"); }catch(e){}
+    ta.remove();
+    return ok?Promise.resolve():Promise.reject(new Error("copy"));
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText)
+    return navigator.clipboard.writeText(text).catch(fallback);
+  return fallback();
+}
+function finishPrompt(){
+  var text="";
+  for(var i=0;i<promptReq.total;i++) text+=promptReq.parts[i]||"";
+  var expected=promptReq.hash;
+  sha256(text).then(function(h){
+    promptBtn.disabled=false;
+    if(expected && h!==expected){
+      setStatus("De prompt kwam onvolledig aan. Probeer opnieuw.","err"); return;
+    }
+    copyTextHidden(text).then(function(){
+      setStatus("Prompt gekopieerd — plak hem in Gemini of ChatGPT. "+
+        "Kom daarna terug naar deze pagina om het JSON-bestand toe te voegen.","ok");
+    }).catch(function(){
+      setStatus("Kopiëren lukte niet op dit toestel. Tik nogmaals op Prompt kopiëren, "+
+        "of kopieer de prompt op de laptop/tv.","err");
+    });
+  });
+}
+function hostSendPrompt(cid,req){
+  if(typeof refreshPrompt==="function") refreshPrompt();
+  var el=$("promptText");
+  var text=el?el.value:(typeof buildPrompt==="function"?buildPrompt():"");
+  sha256(text).then(function(h){
+    var total=Math.max(1,Math.ceil(text.length/CHUNK));
+    for(var i=0;i<total;i++){
+      sendHost(cid,{type:"qt-prompt-chunk",req:req,index:i,total:total,hash:h,
+        data:text.slice(i*CHUNK,(i+1)*CHUNK)});
+    }
+  });
+}
+
+/* ---------- JSON uploaden vanaf de telefoon ---------- */
+function showProgress(done,total,label){
+  if(!progressWrap) return;
+  progressWrap.style.display="block";
+  var pct=total?Math.round(done/total*100):0;
+  progressBar.style.width=pct+"%";
+  progressText.textContent=label||("Versturen… "+pct+"%");
+}
+function startUpload(file){
+  if(!myAdmin()){ setResult("Alleen de beheerder kan een vragenbestand toevoegen.","err"); return; }
+  if(file.size>3000000){
+    setResult("Dit bestand is te groot (max. 3 MB). Controleer of het het juiste JSON-bestand is.","err");
+    return;
+  }
+  file.text().then(function(text){
+    return sha256(text).then(function(h){
+      upload={id:"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+        name:file.name,size:text.length,hash:h,text:text,
+        total:Math.max(1,Math.ceil(text.length/CHUNK)),acked:{},sent:{},
+        done:false,lastAckAt:Date.now()};
+      setResult("","");
+      showProgress(0,upload.total,"Versturen… 0%");
+      sendPhone({type:"qt-upload-start",id:upload.id,name:upload.name,
+        size:upload.size,total:upload.total,hash:upload.hash});
+      sendMissingChunks();
+    });
+  }).catch(function(){
+    setResult("Het bestand lezen lukte niet op dit toestel.","err");
+  });
+}
+function ackedCount(){
+  return upload?Object.keys(upload.acked).length:0;
+}
+function sendMissingChunks(){
+  if(!upload || upload.done) return;
+  var sentNow=0;
+  for(var i=0;i<upload.total;i++){
+    if(upload.acked[i] || upload.sent[i]) continue;
+    upload.sent[i]=true; sentNow++;
+    sendPhone({type:"qt-upload-chunk",id:upload.id,index:i,
+      data:upload.text.slice(i*CHUNK,(i+1)*CHUNK)});
+    if(sentNow>=40) break;
+  }
+  if(ackedCount()>=upload.total) finishUploadSend();
+}
+function finishUploadSend(){
+  if(!upload || upload.done) return;
+  upload.done=true;
+  showProgress(upload.total,upload.total,"Aangekomen op het tv-scherm — controleren…");
+  sendPhone({type:"qt-upload-end",id:upload.id});
+}
+function resumeUpload(){
+  if(!upload || upload.done) return;
+  upload.sent={};
+  sendPhone({type:"qt-upload-start",id:upload.id,name:upload.name,
+    size:upload.size,total:upload.total,hash:upload.hash,resume:true});
+  sendPhone({type:"qt-upload-status",id:upload.id});
+}
+setInterval(function(){
+  if(upload && !upload.done && myAdmin() && Date.now()-upload.lastAckAt>4000){
+    upload.lastAckAt=Date.now();
+    resumeUpload();
+  }
+},1000);
+
+function hostUploadAck(cid,up){
+  sendHost(cid,{type:"qt-upload-ack",id:up.id,
+    received:Object.keys(up.parts).map(Number),total:up.total});
+}
+function snapshotLoaded(){
+  var s={};
+  if(typeof loadedQuiz!=="undefined") s.loadedQuiz=loadedQuiz;
+  if(typeof rawQuiz!=="undefined") s.rawQuiz=rawQuiz;
+  if(typeof quizSource!=="undefined") s.quizSource=quizSource;
+  if(typeof quizLoadedAt!=="undefined") s.quizLoadedAt=quizLoadedAt;
+  if(typeof loadedSets!=="undefined") s.loadedSets=loadedSets;
+  if(typeof setsSource!=="undefined") s.setsSource=setsSource;
+  if(typeof setsLoadedAt!=="undefined") s.setsLoadedAt=setsLoadedAt;
+  return s;
+}
+function restoreLoaded(s){
+  if("loadedQuiz" in s) loadedQuiz=s.loadedQuiz;
+  if("rawQuiz" in s) rawQuiz=s.rawQuiz;
+  if("quizSource" in s) quizSource=s.quizSource;
+  if("quizLoadedAt" in s) quizLoadedAt=s.quizLoadedAt;
+  if("loadedSets" in s) loadedSets=s.loadedSets;
+  if("setsSource" in s) setsSource=s.setsSource;
+  if("setsLoadedAt" in s) setsLoadedAt=s.setsLoadedAt;
+  if(typeof updateStartBar==="function") updateStartBar();
+  if(typeof broadcastState==="function") broadcastState();
+}
+function hostFinishUpload(cid,up){
+  var text="";
+  for(var i=0;i<up.total;i++){
+    if(up.parts[i]==null){
+      sendHost(cid,{type:"qt-upload-ack",id:up.id,
+        received:Object.keys(up.parts).map(Number),total:up.total});
+      return;
+    }
+    text+=up.parts[i];
+  }
+  sha256(text).then(function(h){
+    if(text.length!==up.size || (up.hash && h!==up.hash)){
+      sendHost(cid,{type:"qt-upload-result",id:up.id,ok:false,
+        message:"Het bestand kwam onvolledig of beschadigd aan. Probeer opnieuw."});
+      return;
+    }
+    var before=snapshotLoaded();
+    var loadFn=window[CFG.loadFn||"processQuizText"];
+    if(typeof loadFn!=="function"){
+      sendHost(cid,{type:"qt-upload-result",id:up.id,ok:false,
+        message:"Vragen laden is in dit spel niet beschikbaar."});
+      return;
+    }
+    try{ loadFn(text,"via beheerdertelefoon"); }
+    catch(e){
+      restoreLoaded(before);
+      sendHost(cid,{type:"qt-upload-result",id:up.id,ok:false,
+        message:"Dit bestand kon niet geladen worden. Eerder geladen vragen blijven staan."});
+      scheduleSnapshot(); return;
+    }
+    setTimeout(function(){
+      var info=feedbackInfo();
+      var ok=/ingeladen/i.test(info.feedback) && !/niet ingeladen/i.test(info.feedback);
+      if(!ok){
+        restoreLoaded(before);
+        sendHost(cid,{type:"qt-upload-result",id:up.id,ok:false,
+          message:(info.feedback||"Dit bestand werd niet aanvaard.")+
+            " Eerder geladen vragen blijven staan."});
+      } else {
+        sendHost(cid,{type:"qt-upload-result",id:up.id,ok:true,
+          message:"✓ Vragen ingeladen! "+info.feedback});
+      }
+      delete hostUploads[up.id];
+      lastSentHash=""; scheduleSnapshot();
+      if(typeof broadcastState==="function") broadcastState();
+    },350);
+  });
+}
+function handleHostQt(cid,msg){
+  if(!isLobby()) return;
+  if(claimedNameOf(cid)!==hostAdminName || !hostAdminName) return;
+  if(msg.type==="qt-settings-request") sendSnapshot(cid,true);
+  else if(msg.type==="qt-set") applySetting(msg);
+  else if(msg.type==="qt-click"){
+    var el=hostControlMap()[msg.key];
+    if(el && !el.disabled) el.click();
+    scheduleSnapshot();
+    if(typeof broadcastState==="function") broadcastState();
+  }
+  else if(msg.type==="qt-prompt-request") hostSendPrompt(cid,msg.req);
+  else if(msg.type==="qt-upload-start"){
+    if(!hostUploads[msg.id] || hostUploads[msg.id].cid!==cid){
+      hostUploads[msg.id]={id:msg.id,cid:cid,name:String(msg.name||""),
+        size:+msg.size||0,total:+msg.total||0,hash:String(msg.hash||""),parts:{}};
+    }
+    hostUploadAck(cid,hostUploads[msg.id]);
+  }
+  else if(msg.type==="qt-upload-chunk"){
+    var up=hostUploads[msg.id];
+    if(up && up.cid===cid && msg.index>=0 && msg.index<up.total){
+      up.parts[msg.index]=String(msg.data||"");
+      hostUploadAck(cid,up);
+    }
+  }
+  else if(msg.type==="qt-upload-status"){
+    var up2=hostUploads[msg.id];
+    if(up2 && up2.cid===cid) hostUploadAck(cid,up2);
+  }
+  else if(msg.type==="qt-upload-end"){
+    var up3=hostUploads[msg.id];
+    if(up3 && up3.cid===cid) hostFinishUpload(cid,up3);
+  }
+}
+function handlePhoneQt(msg){
+  if(msg.type==="qt-settings"){
+    lastSnapshot=msg.snapshot;
+    if(myAdmin()){
+      buildPanel(); panel.style.display="block";
+      renderControls(lastSnapshot);
+      if(lastSnapshot.quiz && lastSnapshot.quiz.feedback && !upload)
+        setResult(lastSnapshot.quiz.feedback,
+          lastSnapshot.quiz.quizReady?"ok":"");
+    }
+  }
+  else if(msg.type==="qt-prompt-chunk"){
+    if(!promptReq || msg.req!==promptReq.id) return;
+    promptReq.total=msg.total; promptReq.hash=msg.hash;
+    promptReq.parts[msg.index]=msg.data;
+    if(Object.keys(promptReq.parts).length>=promptReq.total) finishPrompt();
+  }
+  else if(msg.type==="qt-upload-ack"){
+    if(!upload || msg.id!==upload.id) return;
+    (msg.received||[]).forEach(function(i){ upload.acked[i]=true; });
+    upload.lastAckAt=Date.now();
+    showProgress(ackedCount(),upload.total,
+      "Versturen… "+Math.round(ackedCount()/upload.total*100)+"%");
+    if(ackedCount()>=upload.total) finishUploadSend();
+    else sendMissingChunks();
+  }
+  else if(msg.type==="qt-upload-result"){
+    if(upload && msg.id===upload.id){
+      showProgress(upload.total,upload.total,msg.ok?"Klaar.":"Niet gelukt.");
+      setResult(msg.message,msg.ok?"ok":"err");
+      if(msg.ok) upload=null;
+      else { upload.done=false; upload.acked={}; upload.sent={}; }
+    }
+  }
+}
+
+/* ---------- verbinding, herstel en naamwissel ---------- */
+function hookClients(){
+  var hc=window.hostPeer;
+  if(hc && !hc.__qtHooked){
+    hc.__qtHooked=true;
+    hc.on("message",function(topic,payload){
+      if(window.hostPeer!==hc || !window.hostCrypto) return;
+      decryptPayload(hostCrypto,payload.toString()).then(function(msg){
+        if(!msg || typeof msg.type!=="string" || msg.type.indexOf("qt-")!==0) return;
+        handleHostQt(String(msg.from||""),msg);
+      }).catch(function(){});
+    });
+  }
+  var pc=window.playerPeer;
+  if(pc && !pc.__qtHooked){
+    pc.__qtHooked=true;
+    pc.on("message",function(topic,payload){
+      if(window.playerPeer!==pc || !window.playerCrypto) return;
+      var text=payload.toString(); if(!text) return;
+      decryptPayload(playerCrypto,text).then(function(msg){
+        if(!msg || typeof msg.type!=="string" || msg.type.indexOf("qt-")!==0) return;
+        if(msg.to && msg.to!==window.playerCid) return;
+        handlePhoneQt(msg);
+      }).catch(function(){});
+    });
+  }
+}
+function storageKey(){ return "qt-admin-"+GAME; }
+function saveIdentity(){
+  try{
+    if(window.playerCode && window.playerName){
+      var prev=savedIdentity();
+      var keepAdmin=prev && prev.code===playerCode && prev.name===playerName &&
+        prev.admin && !(window.playerState && playerState.adminName &&
+                        playerState.adminName!==playerName);
+      localStorage.setItem(storageKey(),JSON.stringify({
+        code:playerCode,name:playerName,admin:myAdmin()||!!keepAdmin,ts:Date.now()}));
+    }
+  }catch(e){}
+}
+function savedIdentity(){
+  try{ return JSON.parse(localStorage.getItem(storageKey())||"null"); }
+  catch(e){ return null; }
+}
+function restoreIdentity(){
+  var saved=savedIdentity();
+  if(!saved || !window.playerState || !window.playerCode) return;
+  if(saved.code!==playerCode || Date.now()-saved.ts>12*3600*1000) return;
+  if(Date.now()-restoreAttemptAt<4000) return;
+  if(!playerName && saved.name &&
+     (playerState.roster||[]).indexOf(saved.name)>=0 &&
+     !(playerState.claims && playerState.claims[saved.name]===playerCid)){
+    restoreAttemptAt=Date.now();
+    if(typeof sendClaim==="function") sendClaim(saved.name);
+    else sendPhone({type:"claim",name:saved.name});
+  } else if(playerName===saved.name && saved.admin &&
+            playerState.phase==="lobby" && !playerState.adminName){
+    restoreAttemptAt=Date.now();
+    sendPhone({type:"admin-claim"});
+  }
+}
+function reconnectIfNeeded(){
+  if(!window.playerCode || !window.playerDisconnected) return;
+  var fn=window[CFG.connectFn||"connectAsPlayer"];
+  if(typeof fn==="function" && !window.playerConnecting) fn(playerCode);
+}
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden){ reconnectIfNeeded(); restoreIdentity(); resumeUpload(); }
+});
+window.addEventListener("focus",function(){
+  reconnectIfNeeded(); restoreIdentity(); resumeUpload();
+});
+window.addEventListener("online",function(){
+  reconnectIfNeeded(); restoreIdentity(); resumeUpload();
+});
+function transferRenamedClaim(){
+  if(!window.hostClaims || typeof rosterNames!=="function") return;
+  var roster=rosterNames();
+  if(lastRoster && roster.length===lastRoster.length && isLobby()){
+    var diffs=[];
+    for(var i=0;i<roster.length;i++)
+      if(roster[i]!==lastRoster[i]) diffs.push(i);
+    if(diffs.length===1){
+      var oldName=lastRoster[diffs[0]], newName=roster[diffs[0]];
+      if(hostClaims[oldName] && !hostClaims[newName]){
+        hostClaims[newName]=hostClaims[oldName];
+        delete hostClaims[oldName];
+        var cid=hostClaims[newName];
+        if(hostConns[cid]) hostConns[cid].name=newName;
+        if(hostAdminName===oldName) hostAdminName=newName;
+        if(typeof broadcastState==="function") broadcastState();
+      }
+    }
+  }
+  lastRoster=roster.slice();
+}
+document.addEventListener("input",function(ev){
+  if(ev.target && ev.target.closest && ev.target.closest("#setupWrap")) scheduleSnapshot();
+},true);
+document.addEventListener("change",function(ev){
+  if(ev.target && ev.target.closest && ev.target.closest("#setupWrap")) scheduleSnapshot();
+},true);
+document.addEventListener("click",function(ev){
+  if(ev.target && ev.target.closest && ev.target.closest("#setupWrap"))
+    setTimeout(scheduleSnapshot,50);
+  var id=ev.target&&ev.target.id;
+  if(id==="changeNameBtn"||id==="leaveBtn"){
+    try{ localStorage.removeItem(storageKey()); }catch(e){}
+  }
+  if(id==="releaseAdminBtn"||id==="adminReleaseBtn"||id==="unclaimBtn"){
+    try{
+      var saved=savedIdentity();
+      if(saved){ saved.admin=false; localStorage.setItem(storageKey(),JSON.stringify(saved)); }
+    }catch(e){}
+  }
+},true);
+setInterval(function(){
+  hookClients();
+  transferRenamedClaim();
+  if(window.playerState && window.playerCid && playerState.claims){
+    Object.keys(playerState.claims).forEach(function(name){
+      if(playerState.claims[name]===playerCid && window.playerName && playerName!==name){
+        playerName=name;
+        if(typeof renderPhone==="function") renderPhone();
+      }
+    });
+  }
+  /* Host: nieuwe beheerder krijgt meteen de instellingen. */
+  var cid=hostAdminCid();
+  if(cid && cid!==lastAdminCid){ lastAdminCid=cid; lastSentHash=""; sendSnapshot(cid,true); }
+  if(!cid) lastAdminCid="";
+  if(cid && isLobby()) sendSnapshot(cid,false);
+  if(window.playerName && window.playerState && playerState.phase==="lobby" &&
+     document.querySelector("[data-claim]") && typeof renderPhone==="function")
+    renderPhone();
+  /* Telefoon: paneel alleen voor de beheerder in de lobby. */
+  if(myAdmin()){
+    buildPanel();
+    panel.style.display="block";
+    saveIdentity();
+    var want=playerCode+":"+playerName;
+    if(settingsRequestedFor!==want ||
+       (!lastSnapshot && Date.now()-settingsRequestedAt>3000)){
+      settingsRequestedFor=want; settingsRequestedAt=Date.now();
+      sendPhone({type:"qt-settings-request"});
+    }
+  } else {
+    if(panel) panel.style.display="none";
+    if(window.playerName && window.playerState) saveIdentity();
+    restoreIdentity();
+  }
+},250);
+window.__qtAdmin={snapshot:makeSnapshot,collect:collectControls,
+  uploadState:function(){ return upload?{acked:ackedCount(),total:upload.total,done:upload.done}:null; }};
+})();
+
+</script>
+<!-- /qt-admin-module -->
 </body>
 </html>
