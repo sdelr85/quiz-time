@@ -22,3 +22,7 @@ je telefoon, kopieer daar de prompt (zonder dat je hem ziet), genereer het
 JSON-bestand in Gemini/ChatGPT en voeg het daarna op je telefoon toe met
 "Vragenbestand toevoegen". Het tv-scherm toont dan het groene
 "Vragen ingeladen!"-signaal en je start het spel vanaf je telefoon.
+
+## Geluid op tv
+De presentatorstem speelt op de hostpagina (tv of laptop). Browsers blokkeren geluid tot er op die pagina geklikt is. Verschijnt er een knop "Geluid aanzetten" op het tv-scherm, klik daar dan één keer op met de afstandsbediening of muis; daarna hoor je de presentator. Dat is vooral nodig als je alles vanaf de beheerdertelefoon doet en nooit op de tv klikt.
+Op de beheerdertelefoon kan je ook "Test stem + piep op tv" tikken en JSON plakken in plaats van een bestand kiezen. De testknop laat de tv/laptop de teststem spelen en meldt op je telefoon of dat lukte; is het geluid op de tv/laptop nog geblokkeerd, dan moet je daar eerst één keer op "Geluid aanzetten" klikken, dat kan niet vanaf de telefoon.
