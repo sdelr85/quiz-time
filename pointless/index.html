@@ -787,7 +787,9 @@ function buildPrompt(){
     "\u201Chedgehog\u201D voor een stekelvarken, \u201Cfootball stadium\u201D voor een voetbalstadion). "+
     "Alleen het onderwerp zelf, geen straat, bord, logo, kaart, vlag of omgeving eromheen: "+
     "de app controleert streng of de gevonden foto echt dat onderwerp toont en toont anders "+
-    "geen foto. De vraag zelf moet ook zonder foto volledig te beantwoorden zijn; verzin "+
+    "geen foto. Gaat de foto over een vlag, dan is fotoZoekterm exact 'flag of <land in het "+
+    "Engels>' en nooit alleen de landnaam; bij een hoofdstad of landmark is de zoekterm de "+
+    "hoofdstad of het landmark zelf, niet het land. De vraag zelf moet ook zonder foto volledig te beantwoorden zijn; verzin "+
     "zelf geen links naar foto's, filmpjes of geluidsfragmenten en voeg geen velden als "+
     "\"foto\", \"video\" of \"geluid\" toe.\n\n"+
     "Bij elke vraag geef je:\n"+
