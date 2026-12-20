@@ -1266,9 +1266,9 @@ function confettiBurst(big){
 }
 var voiceAudio=null, voiceToken=0, voiceCache={};
 function voiceUrl(text){
-  return "https://texttospeech.responsivevoice.org/v1/text:synthesize"+
-    "?text="+encodeURIComponent(text)+
-    "&lang=nl-BE&engine=g1&pitch=0.5&rate=0.5&volume=1";
+  return "https://code.responsivevoice.org/getvoice.php"+
+    "?t="+encodeURIComponent(text)+
+    "&tl=nl-BE&sv=g1&pitch=0.5&rate=0.5&vol=1";
 }
 function chunkText(text){
   var clean=String(text==null?"":text).replace(/["“”«»]/g,"").trim();
@@ -3194,6 +3194,50 @@ var lastSnapshot=null, lastSchemaSig="", snapshotRev=0, lastSentHash="";
 var phoneSeq=0, promptReq=null, upload=null, applyingRemote=false;
 var hostUploads={}, lastAdminCid="", lastRoster=null, lastHostAdmin="";
 var sendTimers={}, restoreAttemptAt=0, settingsRequestedFor="", settingsRequestedAt=0;
+var hostAdminToken="", hostAdminTokenName="", identitySentAt=0;
+function deviceToken(){
+  try{
+    var t=localStorage.getItem("qt-device-token");
+    if(!t){
+      var arr=new Uint8Array(16);
+      if(window.crypto&&crypto.getRandomValues) crypto.getRandomValues(arr);
+      else for(var i=0;i<16;i++) arr[i]=Math.floor(Math.random()*256);
+      t=Array.prototype.map.call(arr,function(b){return ("0"+b.toString(16)).slice(-2);}).join("");
+      localStorage.setItem("qt-device-token",t);
+    }
+    return t;
+  }catch(e){ return ""; }
+}
+function hostTokenKey(){ return "qt-host-admin-"+GAME+"-"+(window.hostCode||""); }
+function storeHostAdminToken(name,token){
+  if(!name||!token) return;
+  hostAdminToken=token; hostAdminTokenName=name;
+  try{ localStorage.setItem(hostTokenKey(),JSON.stringify({name:name,token:token})); }catch(e){}
+}
+function loadHostAdminToken(){
+  if(hostAdminToken||!window.hostCode) return;
+  try{
+    var v=JSON.parse(localStorage.getItem(hostTokenKey())||"null");
+    if(v&&v.token){ hostAdminToken=v.token; hostAdminTokenName=v.name||""; }
+  }catch(e){}
+}
+function wrapPhoneSenders(){
+  ["playerSend","phoneSend"].forEach(function(fn){
+    var orig=window[fn];
+    if(typeof orig!=="function"||orig.__qtWrapped) return;
+    var wrapped=function(msg){
+      if(msg&&typeof msg==="object"&&
+         (msg.type==="claim"||msg.type==="admin-claim"||msg.type==="qt-first-admin"||
+          (typeof msg.type==="string"&&msg.type.indexOf("qt-")===0))){
+        msg=Object.assign({},msg,{qtToken:deviceToken(),
+          qtName:window.playerName||msg.name||""});
+      }
+      return orig(msg);
+    };
+    wrapped.__qtWrapped=true;
+    window[fn]=wrapped;
+  });
+}
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -3208,14 +3252,28 @@ function sha256(text){
 }
 function isLobby(){ return !window.G; }
 function myAdmin(){
-  return !!(window.playerState && window.playerName &&
-    playerState.phase==="lobby" && playerState.adminName===playerName);
+  if(!window.playerState||playerState.phase!=="lobby") return false;
+  if(window.playerName&&playerState.adminName===playerName) return true;
+  /* Na weggaan/herladen kan de host de rol even gewist hebben terwijl
+     deze telefoon nog de beheerder is. Herken dat aan de bewaarde
+     identiteit + toesteltoken; de host controleert het token echt. */
+  var saved=savedIdentity();
+  return !!(saved&&saved.admin&&saved.code===window.playerCode&&saved.name&&
+    saved.token&&saved.token===deviceToken()&&
+    (!playerState.adminName||playerState.adminName===saved.name)&&
+    (!window.playerName||playerName===saved.name));
+}
+function strictAdmin(){
+  return !!(window.playerState&&window.playerName&&
+    playerState.phase==="lobby"&&playerState.adminName===playerName);
 }
 function hostAdminCid(){
   if(!window.hostAdminName || !window.hostClaims) return "";
   return hostClaims[hostAdminName]||"";
 }
 function sendPhone(msg){
+  msg=Object.assign({},msg,{qtToken:deviceToken(),
+    qtName:window.playerName||msg.name||""});
   if(typeof playerSend==="function"){ playerSend(msg); return; }
   if(window.playerPeer && window.playerCrypto && typeof publishEncrypted==="function"){
     publishEncrypted(playerPeer,playerCrypto.playerTopic,playerCrypto,
@@ -3767,7 +3825,7 @@ function requestTestVoice(){
       st.textContent="Geen antwoord van de host. Controleer of het spel op tv/laptop openstaat.";
       st.className="qt-admin-status err";
     }
-  },9000);
+  },15000);
 }
 function hostTestVoice(cid,req){
   try{ window.soundOn=true; if(typeof renderSoundBtn==="function") renderSoundBtn(); }catch(e){}
@@ -3776,41 +3834,72 @@ function hostTestVoice(cid,req){
     if(replied) return; replied=true;
     sendHost(cid,{type:"qt-test-voice-result",req:req,ok:ok,message:message});
   }
-  function onPlaying(e){
-    var src=(e.target&&e.target.currentSrc)||"";
-    if(src.indexOf("responsivevoice")>=0){
-      document.removeEventListener("playing",onPlaying,true);
-      reply(true,"Teststem speelt op de tv/laptop. Het geluid werkt.");
-    }
+  if(window.__qtSound&&typeof __qtSound.testVoice==="function"){
+    __qtSound.testVoice().then(function(r){
+      reply(!!r.ok,r.message);
+    }).catch(function(){
+      reply(false,"Teststem starten lukte niet op de host. Klik op \u201cGeluid aanzetten\u201d op de tv/laptop.");
+    });
+    return;
   }
-  document.addEventListener("playing",onPlaying,true);
-  try{ if(typeof beep==="function") beep(880,.18,"square"); }catch(e){}
-  setTimeout(function(){
-    try{
-      if(typeof speakText==="function")
-        speakText("Hallo allemaal, welkom bij Quiz Time! Als je dit op de tv hoort, werkt de presentatorstem.","presenter");
-      else if(typeof speak==="function")
-        speak("Hallo allemaal, welkom bij Quiz Time! Als je dit op de tv hoort, werkt de presentatorstem.");
-    }catch(e){}
-  },300);
-  setTimeout(function(){
-    document.removeEventListener("playing",onPlaying,true);
-    if(window.__qtSound && __qtSound.isBlocked && __qtSound.isBlocked()){
-      if(__qtSound.maybeShow) __qtSound.maybeShow();
-      reply(false,"De host ontving het verzoek, maar het geluid is daar nog geblokkeerd. "+
-        "Klik één keer op \u201cGeluid aanzetten\u201d op de tv/laptop; via de telefoon kan dat niet.");
-    } else if(window.__qtSound && __qtSound.isUnlocked && !__qtSound.isUnlocked()){
-      if(__qtSound.maybeShow) __qtSound.maybeShow();
-      reply(false,"De host ontving het verzoek, maar er speelde nog geen stem. "+
-        "Klik één keer op \u201cGeluid aanzetten\u201d op de tv/laptop en test daarna opnieuw.");
+  reply(false,"Geluidsmodule niet gevonden op de host. Herlaad de pagina op de tv/laptop.");
+}
+function transferClaimTo(cid,name){
+  if(!window.hostClaims) window.hostClaims={};
+  Object.keys(hostClaims).forEach(function(n){
+    if(hostClaims[n]===cid&&n!==name) delete hostClaims[n];
+  });
+  hostClaims[name]=cid;
+  if(window.hostConns&&hostConns[cid]) hostConns[cid].name=name;
+}
+function handleHostIdentity(cid,msg){
+  loadHostAdminToken();
+  var claimed=(typeof claimedNameOf==="function")?claimedNameOf(cid):"";
+  if(msg.type==="qt-restore"){
+    var name=String(msg.name||"");
+    if(name&&msg.qtToken&&hostAdminToken&&msg.qtToken===hostAdminToken&&
+       name===hostAdminTokenName){
+      transferClaimTo(cid,name);
+      window.hostAdminName=name;
+      if(typeof updateLobbyUI==="function") updateLobbyUI();
+      if(typeof broadcastState==="function") broadcastState();
+      if(typeof updateStartBar==="function") updateStartBar();
+      sendHost(cid,{type:"claim-result",ok:true,name:name});
+      sendHost(cid,{type:"qt-restore-result",ok:true,name:name});
+      if(typeof publicState==="function")
+        sendHost(cid,{type:"state",state:publicState()});
+      lastAdminCid=""; lastSentHash="";
     } else {
-      reply(false,"De host ontving het verzoek, maar er speelde geen teststem. "+
-        "Controleer het volume van de tv en probeer \u201cTest stem + piep\u201d op de hostpagina zelf.");
+      sendHost(cid,{type:"qt-restore-result",ok:false});
     }
-  },7000);
+    return;
+  }
+  if(msg.type==="admin-release"){
+    if(claimed&&claimed===window.hostAdminName){
+      hostAdminToken=""; hostAdminTokenName="";
+      try{ localStorage.removeItem(hostTokenKey()); }catch(e){}
+    }
+    return;
+  }
+  /* Token vastleggen zodra de echte beheerder zich meldt, via welke
+     route ook: eerste beheerder, admin-claim of hartslag. */
+  var adminName=window.hostAdminName||"";
+  if(msg.qtToken&&adminName&&
+     (claimed===adminName||msg.name===adminName||msg.qtName===adminName)&&
+     (msg.type==="qt-first-admin"||msg.type==="admin-claim"||
+      msg.type==="qt-identity"||msg.type==="claim")){
+    storeHostAdminToken(adminName,msg.qtToken);
+  }
 }
 function handleHostQt(cid,msg){
-  if(claimedNameOf(cid)!==hostAdminName || !hostAdminName) return;
+  loadHostAdminToken();
+  var tokenOk=!!(msg.qtToken&&hostAdminToken&&msg.qtToken===hostAdminToken&&
+    window.hostAdminName&&hostAdminTokenName===window.hostAdminName);
+  if(tokenOk&&claimedNameOf(cid)!==hostAdminName){
+    transferClaimTo(cid,hostAdminName);
+    if(typeof broadcastState==="function") broadcastState();
+  }
+  if(!window.hostAdminName||(claimedNameOf(cid)!==hostAdminName&&!tokenOk)) return;
   if(msg.type==="qt-test-voice"){ hostTestVoice(cid,msg.req); return; }
   if(!isLobby()) return;
   if(msg.type==="qt-settings-request") sendSnapshot(cid,true);
@@ -3875,6 +3964,12 @@ function handlePhoneQt(msg){
     if(ackedCount()>=upload.total) finishUploadSend();
     else sendMissingChunks();
   }
+  else if(msg.type==="qt-restore-result"){
+    if(msg.ok&&msg.name){
+      window.playerName=msg.name;
+      if(typeof renderPhone==="function") renderPhone();
+    }
+  }
   else if(msg.type==="qt-upload-result"){
     if(upload && msg.id===upload.id){
       showProgress(upload.total,upload.total,msg.ok?"Klaar.":"Niet gelukt.");
@@ -3893,8 +3988,14 @@ function hookClients(){
     hc.on("message",function(topic,payload){
       if(window.hostPeer!==hc || !window.hostCrypto) return;
       decryptPayload(hostCrypto,payload.toString()).then(function(msg){
-        if(!msg || typeof msg.type!=="string" || msg.type.indexOf("qt-")!==0) return;
-        handleHostQt(String(msg.from||""),msg);
+        if(!msg || typeof msg.type!=="string") return;
+        var cid=String(msg.from||"");
+        if(msg.type==="claim"||msg.type==="admin-claim"||
+           msg.type==="admin-release"||msg.type==="qt-first-admin"||
+           msg.type==="qt-identity"||msg.type==="qt-restore")
+          handleHostIdentity(cid,msg);
+        if(msg.type.indexOf("qt-")!==0) return;
+        handleHostQt(cid,msg);
       }).catch(function(){});
     });
   }
@@ -3915,13 +4016,15 @@ function hookClients(){
 function storageKey(){ return "qt-admin-"+GAME; }
 function saveIdentity(){
   try{
-    if(window.playerCode && window.playerName){
-      var prev=savedIdentity();
-      var keepAdmin=prev && prev.code===playerCode && prev.name===playerName &&
-        prev.admin && !(window.playerState && playerState.adminName &&
-                        playerState.adminName!==playerName);
+    var saved=savedIdentity();
+    var name=window.playerName||(saved&&saved.code===window.playerCode?saved.name:"");
+    if(window.playerCode&&name){
+      var admin=strictAdmin()||
+        !!(saved&&saved.code===playerCode&&saved.name===name&&saved.admin&&
+           !(window.playerState&&playerState.adminName&&
+             playerState.adminName!==name));
       localStorage.setItem(storageKey(),JSON.stringify({
-        code:playerCode,name:playerName,admin:myAdmin()||!!keepAdmin,ts:Date.now()}));
+        code:playerCode,name:name,admin:admin,token:deviceToken(),ts:Date.now()}));
     }
   }catch(e){}
 }
@@ -3931,19 +4034,26 @@ function savedIdentity(){
 }
 function restoreIdentity(){
   var saved=savedIdentity();
-  if(!saved || !window.playerState || !window.playerCode) return;
-  if(saved.code!==playerCode || Date.now()-saved.ts>12*3600*1000) return;
-  if(Date.now()-restoreAttemptAt<4000) return;
-  if(!playerName && saved.name &&
-     (playerState.roster||[]).indexOf(saved.name)>=0 &&
-     !(playerState.claims && playerState.claims[saved.name]===playerCid)){
+  if(!saved||!window.playerState||!window.playerCode) return;
+  if(saved.code!==playerCode||Date.now()-saved.ts>12*3600*1000) return;
+  if(Date.now()-restoreAttemptAt<3000) return;
+  if(saved.admin&&saved.name&&playerState.phase==="lobby"&&!strictAdmin()){
+    restoreAttemptAt=Date.now();
+    /* Tokenherstel eerst: vervangt de oude verbinding van dezelfde
+       telefoon, ook als de oude claim nog op de host staat. */
+    sendPhone({type:"qt-restore",name:saved.name});
+    if(!window.playerName&&(playerState.roster||[]).indexOf(saved.name)>=0&&
+       !(playerState.claims&&playerState.claims[saved.name])){
+      if(typeof sendClaim==="function") sendClaim(saved.name);
+    }
+    return;
+  }
+  if(!window.playerName&&saved.name&&
+     (playerState.roster||[]).indexOf(saved.name)>=0&&
+     !(playerState.claims&&playerState.claims[saved.name])){
     restoreAttemptAt=Date.now();
     if(typeof sendClaim==="function") sendClaim(saved.name);
     else sendPhone({type:"claim",name:saved.name});
-  } else if(playerName===saved.name && saved.admin &&
-            playerState.phase==="lobby" && !playerState.adminName){
-    restoreAttemptAt=Date.now();
-    sendPhone({type:"admin-claim"});
   }
 }
 function reconnectIfNeeded(){
@@ -4002,7 +4112,9 @@ document.addEventListener("click",function(ev){
   }
 },true);
 setInterval(function(){
+  wrapPhoneSenders();
   hookClients();
+  loadHostAdminToken();
   transferRenamedClaim();
   if(window.playerState && window.playerCid && playerState.claims){
     Object.keys(playerState.claims).forEach(function(name){
@@ -4025,7 +4137,12 @@ setInterval(function(){
     buildPanel();
     panel.style.display="block";
     saveIdentity();
-    var want=playerCode+":"+playerName;
+    if(strictAdmin()&&Date.now()-identitySentAt>5000){
+      identitySentAt=Date.now();
+      sendPhone({type:"qt-identity",name:playerName});
+    }
+    if(!strictAdmin()) restoreIdentity();
+    var want=playerCode+":"+(playerName||(savedIdentity()||{}).name||"");
     if(settingsRequestedFor!==want ||
        (!lastSnapshot && Date.now()-settingsRequestedAt>3000)){
       settingsRequestedFor=want; settingsRequestedAt=Date.now();
@@ -4063,6 +4180,31 @@ window.__qtAdmin={snapshot:makeSnapshot,collect:collectControls,
 "use strict";
 var unlocked=false, blocked=false, priming=false, overlay=null, btn=null, sub=null, shownOnce=false;
 var lastLine=null, lastLineAt=0, lastLinePlayed=false, replaying=false;
+var lastError="", lastErrorKind=""; /* blocked | service | decode | unknown */
+function noteError(kind,text){ lastErrorKind=kind; lastError=text; }
+function reasonText(){
+  if(lastErrorKind==="blocked")
+    return "De browser op de tv blokkeert het geluid nog. Klik op de tv zelf op \u201cGeluid aanzetten\u201d; via de telefoon kan dat niet.";
+  if(lastErrorKind==="service")
+    return "De stemdienst is vanaf de tv niet bereikbaar. Controleer de internetverbinding van de tv en probeer opnieuw.";
+  if(lastErrorKind==="decode")
+    return "De tv kon het stembestand niet afspelen. Probeer opnieuw; blijft het zo, herlaad de pagina op de tv.";
+  return lastError||"Er speelde geen stem op de tv. Controleer het volume en klik op \u201cGeluid aanzetten\u201d op de tv.";
+}
+function beepNow(){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(AC){
+      if(!window.audioCtx) window.audioCtx=new AC();
+      if(audioCtx.state==="suspended") audioCtx.resume();
+    }
+  }catch(e){}
+  try{ if(typeof beep==="function") beep(880,.18,"square"); }catch(e){}
+}
+function voiceEl(){
+  try{ if(typeof ensureVoiceAudio==="function") return ensureVoiceAudio(); }catch(e){}
+  return window.voiceAudio||null;
+}
 var SILENT="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 function isHost(){
   if(window.playerState) return false;
@@ -4093,12 +4235,17 @@ function build(){
   overlay.appendChild(btn); overlay.appendChild(sub);
   document.body.appendChild(overlay);
   btn.addEventListener("click",function(){
+    /* Alles synchroon in het klikmoment: piep + het echte stem-element
+       laten spelen. Pas daarna (na een fetch) spreken verliest in een
+       tv-browser de klik-activering als het element niet "gezegend" is. */
+    beepNow();
+    sub.textContent="Geluid aanzetten… je hoort nu een piep en een testzin.";
     prime(true).then(function(ok){
-      if(!ok) return;
-      try{ if(typeof beep==="function") beep(880,.18,"square"); }catch(e){}
+      /* Ook als de stille prime-clip faalt (decode in tv-browser):
+         spreek toch. De klik zelf is het gebaar; het playing-event
+         van de echte stem beslist of geluid ontgrendeld is. */
+      btn.textContent="Geluid aanzetten";
       setTimeout(function(){
-        /* Zin die tijdens het spel geblokkeerd werd alsnog uitspreken,
-           in plaats van alleen een testzin: zo mist de groep niets. */
         if(lastLine&&!lastLinePlayed&&Date.now()-lastLineAt<180000){
           replaying=true;
           try{
@@ -4108,13 +4255,8 @@ function build(){
           setTimeout(function(){ replaying=false; },500);
           return;
         }
-        try{
-          if(typeof speakText==="function")
-            speakText("Geluid staat aan. Veel plezier!","presenter");
-          else if(typeof speak==="function")
-            speak("Geluid staat aan. Veel plezier!");
-        }catch(e){}
-      },300);
+        speakLine("Geluid staat aan. Veel plezier!");
+      },250);
     });
   });
   return overlay;
@@ -4133,43 +4275,123 @@ function maybeShow(){
 function primeElement(el){
   return new Promise(function(resolve){
     var done=false;
-    function fin(ok){ if(!done){ done=true; resolve(ok); } }
+    function fin(ok){ if(!done){ done=true;
+      el.removeEventListener("playing",onPlaying);
+      resolve(ok); } }
+    function onPlaying(){ fin(true); }
     try{
-      el.src=SILENT; el.volume=0.01;
+      el.addEventListener("playing",onPlaying);
+      el.volume=1;
+      el.src=SILENT;
       var p=el.play();
-      if(p&&p.then) p.then(function(){
-        try{ el.pause(); el.removeAttribute("src"); el.load(); }catch(e){}
-        fin(true);
-      },function(){ fin(false); });
-      else fin(true);
+      if(p&&p.catch) p.catch(function(e){
+        if(e&&e.name==="NotAllowedError")
+          noteError("blocked","Autoplay geblokkeerd door de tv-browser.");
+        fin(false);
+      });
     }catch(e){ fin(false); }
     setTimeout(function(){ fin(false); },2500);
   });
 }
 function prime(fromButton){
-  if(unlocked) return Promise.resolve(true);
+  var va=voiceEl();
+  if(va&&!va.paused&&va.currentSrc&&va.currentSrc.indexOf("responsivevoice")>=0){
+    unlocked=true; blocked=false; hide(); return Promise.resolve(true);
+  }
+  if(unlocked&&va&&va.__qtBlessed) return Promise.resolve(true);
   if(priming) return Promise.resolve(false);
   priming=true;
-  try{
-    if(window.audioCtx&&audioCtx.state==="suspended") audioCtx.resume();
-  }catch(e){}
-  var jobs=[primeElement(new Audio())];
-  /* Ook het echte stem-element ontgrendelen als het vrij is: sommige
-     browsers geven alleen het element vrij waarop geklikt werd. */
-  try{
-    var va=window.voiceAudio;
-    if(va&&va.paused&&!va.getAttribute("src")) jobs.push(primeElement(va));
-  }catch(e){}
+  beepNow();
+  /* Het echte presentator-element zegenen, ook als er al een (geblokkeerde)
+     src op staat. Een los nieuw Audio-element ontgrendelt in TV Bro het
+     stem-element niet; dat gaf de lus knop -> test -> knop. */
+  var jobs=[];
+  if(va) jobs.push(primeElement(va).then(function(ok){
+    if(ok){ va.__qtBlessed=true;
+      try{ va.pause(); va.removeAttribute("src"); va.load(); }catch(e){}
+    }
+    return ok;
+  }));
+  jobs.push(primeElement(new Audio()));
   return Promise.all(jobs).then(function(results){
     priming=false;
-    var ok=results.indexOf(true)>=0;
-    if(ok){ unlocked=true; blocked=false; hide(); }
+    var ok=va?!!va.__qtBlessed:results.indexOf(true)>=0;
+    if(ok){ unlocked=true; blocked=false; lastError=""; lastErrorKind=""; hide(); }
     else if(fromButton&&sub){
-      sub.textContent="Het geluid is nog geblokkeerd. Klik nog eens op de knop, "+
-        "of controleer het volume van de tv.";
+      sub.textContent=reasonText();
       show();
     }
     return ok;
+  });
+}
+function speakLine(text){
+  try{
+    if(typeof speakText==="function") speakText(text,"presenter");
+    else if(typeof speak==="function") speak(text);
+  }catch(e){}
+}
+function playViaWebAudio(text){
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC||!window.fetch) return Promise.reject(new Error("webaudio"));
+  if(!window.audioCtx) window.audioCtx=new AC();
+  var url="https://code.responsivevoice.org/getvoice.php?t="+
+    encodeURIComponent(text)+"&tl=nl-BE&sv=g1&pitch=0.5&rate=0.5&vol=1";
+  return audioCtx.resume().then(function(){
+    return fetch(url);
+  }).then(function(r){
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return r.arrayBuffer();
+  }).then(function(buf){
+    return new Promise(function(res,rej){
+      var p=audioCtx.decodeAudioData(buf,res,rej);
+      if(p&&p.catch) p.catch(rej);
+    });
+  }).then(function(decoded){
+    var src=audioCtx.createBufferSource();
+    src.buffer=decoded; src.connect(audioCtx.destination); src.start();
+    unlocked=true; blocked=false; hide();
+    return src;
+  });
+}
+function testVoice(){
+  return new Promise(function(resolve){
+    beepNow();
+    var done=false;
+    function fin(ok,message,kind){
+      if(done) return; done=true;
+      document.removeEventListener("playing",onPlaying,true);
+      resolve({ok:ok,message:message,kind:kind||""});
+    }
+    function onPlaying(e){
+      var src=(e.target&&e.target.currentSrc)||"";
+      if(src.indexOf("responsivevoice")>=0){
+        unlocked=true; blocked=false; hide();
+        fin(true,"Teststem speelt op de tv/laptop. Het geluid werkt.");
+      }
+    }
+    document.addEventListener("playing",onPlaying,true);
+    lastError=""; lastErrorKind="";
+    speakLine("Hallo allemaal, welkom bij Quiz Time! Als je dit op de tv hoort, werkt de presentatorstem.");
+    setTimeout(function(){
+      if(done) return;
+      /* Terugval die op tv wel kan werken: browserstem + piep, zonder
+         het spel te blokkeren. Meld eerlijk dat de mp3-stem faalde. */
+      playViaWebAudio("Hallo allemaal, welkom bij Quiz Time! Als je dit op de tv hoort, werkt de presentatorstem.")
+        .then(function(){
+          fin(true,"Teststem speelt op de tv via de terugvalroute. Het geluid werkt.");
+        }).catch(function(){
+          try{
+            if("speechSynthesis" in window){
+              var u=new SpeechSynthesisUtterance(
+                "Hallo allemaal, welkom bij Quiz Time! Dit is de terugvalstem van de tv.");
+              u.lang="nl-BE"; speechSynthesis.speak(u);
+            }
+          }catch(e){}
+          beepNow();
+          if(lastErrorKind==="blocked"){ blocked=true; unlocked=false; maybeShow(); }
+          fin(false,reasonText(),lastErrorKind);
+        });
+    },6000);
   });
 }
 /* Eerste klik/tik/toets op de hostpagina ontgrendelt meteen, zodat de
@@ -4187,10 +4409,15 @@ try{
   HTMLMediaElement.prototype.play=function(){
     var r=origPlay.apply(this,arguments);
     if(r&&r.catch) r.catch(function(e){
+      var src=this.currentSrc||this.src||"";
       if(e&&e.name==="NotAllowedError"){
-        blocked=true; unlocked=false; maybeShow();
+        blocked=true; unlocked=false;
+        noteError("blocked","Autoplay geblokkeerd door de tv-browser.");
+        maybeShow();
+      } else if(src.indexOf("responsivevoice")>=0&&e&&e.name!=="AbortError"){
+        noteError("service","Stemdienst onbereikbaar ("+(e.name||"fout")+").");
       }
-    });
+    }.bind(this));
     return r;
   };
 }catch(e){}
@@ -4220,6 +4447,17 @@ try{
    browser gedropt; na een klik op "Geluid aanzetten" spelen we de
    actuele zin opnieuw. */
 try{
+  document.addEventListener("error",function(e){
+    var el=e.target;
+    if(el&&el.tagName==="AUDIO"){
+      var src=el.currentSrc||el.src||"";
+      if(src.indexOf("responsivevoice")>=0){
+        var code=el.error?el.error.code:0;
+        noteError(code===3||code===4?"decode":"service",
+          "Stembestand laden/afspelen mislukt op de tv (code "+code+").");
+      }
+    }
+  },true);
   document.addEventListener("playing",function(e){
     var src=(e.target&&e.target.currentSrc)||"";
     if(src.indexOf("responsivevoice")>=0){ lastLinePlayed=true; unlocked=true; blocked=false; hide(); }
@@ -4234,7 +4472,20 @@ try{
   if(typeof speakText==="function"){
     var origSpeakText=speakText;
     window.speakText=function(text,kind,onDone){
-      trackLine(text,kind); return origSpeakText(text,kind,onDone);
+      trackLine(text,kind);
+      var r=origSpeakText(text,kind,onDone);
+      var lineAt=lastLineAt;
+      setTimeout(function(){
+        if(lastLineAt!==lineAt||lastLinePlayed||replaying) return;
+        var va=window.voiceAudio;
+        if(va&&!va.paused) return;
+        /* Media-element speelde niet (dienst/element in tv-browser):
+           zelfde stem via WebAudio, dat aantoonbaar wel klinkt (piep). */
+        try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+        playViaWebAudio(text).then(function(){ lastLinePlayed=true; })
+          .catch(function(){});
+      },6000);
+      return r;
     };
   }
 }catch(e){}
@@ -4251,7 +4502,9 @@ setInterval(maybeShow,800);
 window.__qtSound={
   isUnlocked:function(){ return unlocked; },
   isBlocked:function(){ return blocked; },
-  prime:prime, maybeShow:maybeShow
+  prime:prime, maybeShow:maybeShow, testVoice:testVoice,
+  diagnostics:function(){ return {unlocked:unlocked,blocked:blocked,
+    errorKind:lastErrorKind,error:lastError}; }
 };
 })();
 </script>
@@ -4509,7 +4762,8 @@ function handleFirstAdmin(cid,msg){
   var name=String(msg.name||"").trim().slice(0,24);
   if(!name){ rejectFirst(cid,"Vul je naam in."); return; }
   if(window.G){ rejectFirst(cid,"Het spel is al gestart."); return; }
-  if(window.hostAdminName){
+  if(window.hostAdminName&&
+     !(hostAdminName===name&&window.hostClaims&&hostClaims[name]===cid)){
     rejectFirst(cid,"Er is al een beheerder ("+hostAdminName+"). Kies hieronder je naam om mee te spelen.");
     return;
   }
