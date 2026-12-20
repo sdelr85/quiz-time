@@ -28,3 +28,9 @@ Op de beheerdertelefoon kan je ook "Test stem + piep op tv" tikken en JSON plakk
 - Beheerder wordt na weggaan naar een AI-app of herladen automatisch herkend (toesteltoken), zodat JSON plakken/uploaden blijft werken. Presentatorstem gebruikt de werkende ResponsiveVoice-route met WebAudio-terugval.
 
 - Tv-browser (TV Bro/Mi Cast): veilige marges tegen overscan; het hostscherm schaalt automatisch passend in het viewport (720p/1080p), zonder scrollen of afgesneden randen. Weigert de tv-browser fullscreen, dan verschijnt een eerlijke melding en blijft de automatische schaal werken. Laptop casten blijft de scherpste route.
+
+## Tijd per ronde
+In de instellingen (laptop en beheerdertelefoon, synchroon) stel je apart in
+hoeveel tijd er is voor letterrondes (woord maken, standaard 30 seconden) en
+cijferrondes (wiskunde, standaard 45 seconden): 15 tot 120 seconden, in
+stappen van 5. De finale gebruikt dezelfde tijden per beurt.

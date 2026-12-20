@@ -537,11 +537,11 @@
   <section class="rules-short" aria-labelledby="rulesH">
     <h2 id="rulesH">Spelregels <span class="accent">in het kort</span></h2>
     <ul class="rules-short-list">
-      <li><strong>Letters:</strong> kies om de beurt klinker of medeklinker tot 9 letters. Maak in 30 seconden het langste woord. Punten = lengte, langste woord +3 bonus.</li>
-      <li><strong>Cijfers:</strong> reken in 45 seconden met 6 getallen (+ − × ÷) naar het doel. Uitkomsten mag je hergebruiken. Exact = 10, binnen 5 = 7, binnen 10 = 5 punten.</li>
+      <li><strong>Letters:</strong> kies om de beurt klinker of medeklinker tot 9 letters. Maak binnen de ingestelde tijd (<span id="rulesLetterSeconds">30</span> seconden) het langste woord. Punten = lengte, langste woord +3 bonus.</li>
+      <li><strong>Cijfers:</strong> reken binnen de ingestelde tijd (<span id="rulesNumberSeconds">45</span> seconden) met 6 getallen (+ − × ÷) naar het doel. Uitkomsten mag je hergebruiken. Exact = 10, binnen 5 = 7, binnen 10 = 5 punten.</li>
       <li><strong>Rondes:</strong> letters en cijfers wisselen af. De laagste van de ronde valt af, tot er 2 overblijven. Virtuele spelers zeggen bij de onthulling hun woord of berekening hardop.</li>
       <li><strong>Gelijk onderaan:</strong> de gelijke spelers spelen een beslissende beurt; de laagste valt af. Blijft het gelijk, dan beslist de snelste invoertijd.</li>
-      <li class="wide"><strong>Finale:</strong> om de beurt letters en cijfers. Eerst naar het puntenaantal wint; anders beslist de stand na 5 beurten.</li>
+      <li class="wide"><strong>Finale:</strong> om de beurt letters en cijfers, met dezelfde ingestelde tijden per beurt. Eerst naar het puntenaantal wint; anders beslist de stand na 5 beurten.</li>
     </ul>
   </section>
 
@@ -597,6 +597,58 @@
           <option value="30">30 punten</option>
           <option value="40" selected>40 punten</option>
           <option value="50">50 punten</option>
+        </select>
+      </label>
+      <label class="field" style="max-width:420px">Tijd letters (woord maken)
+        <select id="letterSeconds">
+          <option value="15">15 seconden</option>
+          <option value="20">20 seconden</option>
+          <option value="25">25 seconden</option>
+          <option value="30" selected>30 seconden</option>
+          <option value="35">35 seconden</option>
+          <option value="40">40 seconden</option>
+          <option value="45">45 seconden</option>
+          <option value="50">50 seconden</option>
+          <option value="55">55 seconden</option>
+          <option value="60">60 seconden</option>
+          <option value="65">65 seconden</option>
+          <option value="70">70 seconden</option>
+          <option value="75">75 seconden</option>
+          <option value="80">80 seconden</option>
+          <option value="85">85 seconden</option>
+          <option value="90">90 seconden</option>
+          <option value="95">95 seconden</option>
+          <option value="100">100 seconden</option>
+          <option value="105">105 seconden</option>
+          <option value="110">110 seconden</option>
+          <option value="115">115 seconden</option>
+          <option value="120">120 seconden</option>
+        </select>
+      </label>
+      <label class="field" style="max-width:420px">Tijd cijfers (wiskunde)
+        <select id="numberSeconds">
+          <option value="15">15 seconden</option>
+          <option value="20">20 seconden</option>
+          <option value="25">25 seconden</option>
+          <option value="30">30 seconden</option>
+          <option value="35">35 seconden</option>
+          <option value="40">40 seconden</option>
+          <option value="45" selected>45 seconden</option>
+          <option value="50">50 seconden</option>
+          <option value="55">55 seconden</option>
+          <option value="60">60 seconden</option>
+          <option value="65">65 seconden</option>
+          <option value="70">70 seconden</option>
+          <option value="75">75 seconden</option>
+          <option value="80">80 seconden</option>
+          <option value="85">85 seconden</option>
+          <option value="90">90 seconden</option>
+          <option value="95">95 seconden</option>
+          <option value="100">100 seconden</option>
+          <option value="105">105 seconden</option>
+          <option value="110">110 seconden</option>
+          <option value="115">115 seconden</option>
+          <option value="120">120 seconden</option>
         </select>
       </label>
     </section>
@@ -758,9 +810,16 @@ function patternLabel(pat){
   return pat.map(function(t){return t==="L"?"Letters":"Cijfers";}).join(" · ");
 }
 var LETTER_SECONDS=30,NUMBER_SECONDS=45,PICK_SECONDS=12;
+var ROUND_SECONDS_MIN=15,ROUND_SECONDS_MAX=120;
+function cleanRoundSeconds(v,fallback){
+  var n=Math.round((+v||fallback)/5)*5;
+  return clamp(n||fallback,ROUND_SECONDS_MIN,ROUND_SECONDS_MAX);
+}
+function letterSeconds(){return cleanRoundSeconds(config.letterSeconds,LETTER_SECONDS);}
+function numberSeconds(){return cleanRoundSeconds(config.numberSeconds,NUMBER_SECONDS);}
 var LONGEST_BONUS=3;
 
-var config={players:6,names:[],types:[],skills:[],finaleTarget:40,autoNames:{}};
+var config={players:6,names:[],types:[],skills:[],finaleTarget:40,letterSeconds:LETTER_SECONDS,numberSeconds:NUMBER_SECONDS,autoNames:{}};
 function defaultNames(){
   return ["Speler 1","Speler 2","Speler 3","Speler 4","Speler 5","Speler 6",
     "Speler 7","Speler 8","Speler 9","Speler 10","Speler 11","Speler 12"];
@@ -1530,7 +1589,7 @@ function startLettersTurn(){
     G.message={title:"Letters",sub:"Maak het langste woord!"};
     sync();
     speakText("Letters. Maak het langste woord. "+
-      LETTER_SECONDS+" seconden.","presenter",function(){
+      letterSeconds()+" seconden.","presenter",function(){
         if(G&&!G.paused)beginInput();
         else if(G)G.pendingBeginInput=true;
       });
@@ -1553,12 +1612,12 @@ function pickLetter(kind,byName){
     clearDeadline();
     sync();
     speakText("Maak het langste woord. "+
-      LETTER_SECONDS+" seconden.","presenter",function(){
+      letterSeconds()+" seconden.","presenter",function(){
         if(G&&!G.paused)beginInput();
         else if(G)G.pendingBeginInput=true;
       });
     G.phase="message";
-    G.message={title:"Letters",sub:LETTER_SECONDS+" seconden"};
+    G.message={title:"Letters",sub:letterSeconds()+" seconden"};
     G.afterMessage=null;
     sync();
     return;
@@ -1581,11 +1640,11 @@ function startNumbersTurn(){
     turn.numbers=gen.numbers;turn.target=gen.target;turn.solution=gen.solution;
   }
   G.phase="message";
-  G.message={title:"Cijfers",sub:"Doelgetal "+turn.target+" · "+NUMBER_SECONDS+" seconden"};
+  G.message={title:"Cijfers",sub:"Doelgetal "+turn.target+" · "+numberSeconds()+" seconden"};
   G.afterMessage=null;
   sync();
   speakText("Cijfers. Doelgetal "+turn.target+". "+
-    NUMBER_SECONDS+" seconden.","presenter",function(){
+    numberSeconds()+" seconden.","presenter",function(){
       if(G&&!G.paused)beginInput();
       else if(G)G.pendingBeginInput=true;
     });
@@ -1595,7 +1654,7 @@ function beginInput(){
   G.pendingBeginInput=false;
   G.phase="input";
   G.message=null;
-  var seconds=G.turn.type==="L"?LETTER_SECONDS:NUMBER_SECONDS;
+  var seconds=G.turn.type==="L"?letterSeconds():numberSeconds();
   setDeadline(seconds);
   planVirtualSubmissions(seconds);
   sync();
@@ -1607,8 +1666,10 @@ function planVirtualSubmissions(seconds){
     var skill=skillOf(name);
     var frac=skill==="sterk"?.45+Math.random()*.35
       :skill==="gemiddeld"?.55+Math.random()*.35
-      :.6+Math.random()*.35;
-    turn.virtualPlan[name]={atMs:seconds*1000*frac,done:false};
+      :.6+Math.random()*.32;
+    /* Nooit instant en altijd ruim vóór tijd om, ook bij 15 seconden. */
+    var atMs=clamp(seconds*1000*frac,2500,Math.max(3000,seconds*1000-1500));
+    turn.virtualPlan[name]={atMs:atMs,done:false};
   });
 }
 function virtualWord(name){
@@ -3479,6 +3540,17 @@ function init(){
     config.finaleTarget=+$("finaleTarget").value||40;
     updateStartBar();
   });
+  function syncRoundSeconds(){
+    config.letterSeconds=cleanRoundSeconds($("letterSeconds").value,LETTER_SECONDS);
+    config.numberSeconds=cleanRoundSeconds($("numberSeconds").value,NUMBER_SECONDS);
+    $("letterSeconds").value=String(config.letterSeconds);
+    $("numberSeconds").value=String(config.numberSeconds);
+    $("rulesLetterSeconds").textContent=config.letterSeconds;
+    $("rulesNumberSeconds").textContent=config.numberSeconds;
+  }
+  $("letterSeconds").addEventListener("change",syncRoundSeconds);
+  $("numberSeconds").addEventListener("change",syncRoundSeconds);
+  syncRoundSeconds();
   $("soundToggle").addEventListener("click",function(){
     soundOn=!soundOn;
     if(!soundOn)cancelSpeech();
