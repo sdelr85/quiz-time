@@ -1840,14 +1840,68 @@ function computeResults(){
    eerst elke virtuele speler in de eigen stem, daarna pas de
    samenvatting van de presentator. */
 var revealSpeechSerial=0;
+/* Berekening natuurlijk voorlezen, zonder haakjes uit te spreken.
+   De groepering klinkt als korte pauzes (komma's):
+   ((100 + 5) × 3) − 7 wordt "100 plus 5, maal 3, min 7".
+   Schermtekst houdt de haakjes, alleen de stem laat ze weg. */
 function spokenExpression(expr){
-  return String(expr||"")
-    .replace(/[×*]/g," maal ")
+  var s=String(expr||"").replace(/[−–]/g,"-"),pos=0;
+  function skip(){while(pos<s.length&&/\s/.test(s[pos]))pos++;}
+  function peek(){skip();return s[pos]||"";}
+  function parseExpr(){
+    var left=parseTerm();
+    for(;;){
+      var op=peek();
+      if(op!=="+"&&op!=="-")return left;
+      pos++;
+      left={op:op,left:left,right:parseTerm()};
+    }
+  }
+  function parseTerm(){
+    var left=parseFactor();
+    for(;;){
+      var op=peek();
+      if(op!=="×"&&op!=="*"&&op!=="÷"&&op!=="/"&&op!==":")return left;
+      pos++;
+      left={op:op,left:left,right:parseFactor()};
+    }
+  }
+  function parseFactor(){
+    if(peek()==="("){
+      pos++;
+      var inner=parseExpr();
+      if(peek()===")")pos++;
+      return inner;
+    }
+    skip();
+    var start=pos;
+    while(pos<s.length&&/[0-9.,]/.test(s[pos]))pos++;
+    return {num:s.slice(start,pos)};
+  }
+  var opWords={"+":"plus","-":"min","×":"maal","*":"maal",
+    "÷":"gedeeld door","/":"gedeeld door",":":"gedeeld door"};
+  function render(node){
+    if(!node||node.num!=null)return node?node.num:"";
+    var left=render(node.left),right=render(node.right);
+    /* Samengesteld deel eerst: pauze erachter maakt de groepering
+       hoorbaar zonder het woord haakje. */
+    if(node.left&&node.left.op)left+=",";
+    return left+" "+opWords[node.op]+" "+right;
+  }
+  try{
+    var tree=parseExpr();
+    skip();
+    if(pos<s.length)throw new Error("rest");
+    var out=render(tree).replace(/\s+/g," ")
+      .replace(/\s+,/g,",").trim();
+    if(out)return out;
+  }catch(e){}
+  /* Terugval: tekens in woorden, haakjes gewoon weglaten. */
+  return s.replace(/[×*]/g," maal ")
     .replace(/[÷\/:]/g," gedeeld door ")
-    .replace(/[−-]/g," min ")
+    .replace(/-/g," min ")
     .replace(/\+/g," plus ")
-    .replace(/\(/g," haakje openen ")
-    .replace(/\)/g," haakje sluiten ")
+    .replace(/[()]/g," ")
     .replace(/\s+/g," ").trim();
 }
 function virtualAnswerSpeech(turn,r){
@@ -3005,8 +3059,9 @@ function addNumberStep(draft){
     return it.id!==p.a.id&&it.id!==p.b.id;
   });
   draft.numPool.push(result);
-  /* De uitkomst staat meteen klaar als eerste getal van de volgende stap. */
-  draft.selA=result.id;draft.selB=null;draft.selOp="";
+  /* Volgende stap begint leeg (Stevens wens): de uitkomst komt in de
+     pool en kan zelf gekozen worden, maar staat niet al ingevuld. */
+  draft.selA=null;draft.selB=null;draft.selOp="";
   return true;
 }
 function undoNumberStep(draft){

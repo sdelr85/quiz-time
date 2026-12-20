@@ -34,3 +34,10 @@ In de instellingen (laptop en beheerdertelefoon, synchroon) stel je apart in
 hoeveel tijd er is voor letterrondes (woord maken, standaard 30 seconden) en
 cijferrondes (wiskunde, standaard 45 seconden): 15 tot 120 seconden, in
 stappen van 5. De finale gebruikt dezelfde tijden per beurt.
+
+## Rekenstappen en voorlezen
+Bij cijfers bouw je de berekening stap voor stap. Na "Stap toevoegen"
+begint de volgende stap leeg; de gouden uitkomst staat in de pool en kies
+je zelf opnieuw als je hem wil gebruiken. Berekeningen worden natuurlijk
+voorgelezen zonder haakjes uit te spreken, met korte pauzes voor de
+groepering, bijvoorbeeld "100 plus 5, maal 3, min 7".
