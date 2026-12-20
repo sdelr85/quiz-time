@@ -1306,6 +1306,37 @@ function drawLetter(kind,current){
   return bag[Math.floor(Math.random()*bag.length)];
 }
 function isVowel(l){return VOWELS.indexOf(l)>=0;}
+/* De getoonde letterrij mag zelf geen woord vormen: anders geeft de
+   volgorde het antwoord weg. Hussel tot de rij geen woordenboekwoord
+   is (alle letters blijven beschikbaar). */
+function letterRowIsWord(letters){
+  if(!letters||letters.length<3)return false;
+  ensureDict();
+  return DICT.has(letters.join("").toLowerCase());
+}
+function shuffleLettersNoWord(letters){
+  var out=letters.slice();
+  if(!letterRowIsWord(out))return out;
+  for(var i=0;i<120;i++){
+    out=shuffle(letters);
+    if(!letterRowIsWord(out))return out;
+  }
+  for(var r=1;r<letters.length;r++){
+    out=letters.slice(r).concat(letters.slice(0,r));
+    if(!letterRowIsWord(out))return out;
+  }
+  out=letters.slice().reverse();
+  return out;
+}
+function shuffleBankOrderNoWord(order,letters){
+  var out=shuffle(order);
+  for(var i=0;i<120;i++){
+    var row=out.map(function(idx){return letters[idx]||"";});
+    if(!letterRowIsWord(row))return out;
+    out=shuffle(order);
+  }
+  return out;
+}
 
 /* ================= cijfers: parser, oplosser, generator ================= */
 /* Veilige parser voor + - x : en haakjes. Tussenresultaten moeten
@@ -1501,10 +1532,17 @@ function stopGame(){
 }
 /* Toont een boodschap, spreekt ze uit en gaat pas verder als de
    presentator uitgesproken is. */
+function messageWatchdogMs(text){
+  return Math.min(20000,Math.max(6000,String(text||"").length*110+4500));
+}
 function showMessage(title,sub,speech,after){
   G.phase="message";
   G.message={title:title,sub:sub||""};
   G.afterMessage=after||null;
+  /* Veiligheid: gaat de stem-callback verloren (bv. herhaling na
+     "Geluid aanzetten" annuleert de oorspronkelijke zin), dan gaat
+     het spel na deze termijn toch verder in plaats van vast te lopen. */
+  G.messageDeadline=Date.now()+messageWatchdogMs(speech||title);
   clearDeadline();
   sync();
   speakText(speech||title,"presenter",function(){
@@ -1516,8 +1554,9 @@ function showMessage(title,sub,speech,after){
 function advanceMessage(){
   if(!G)return;
   var after=G.afterMessage;
-  G.afterMessage=null;G.pendingAfter=false;
+  G.afterMessage=null;G.pendingAfter=false;G.messageDeadline=0;
   if(after)after();
+  else if(G.pendingBeginInput)beginInput();
 }
 function roundIntro(index){
   G.context="round";
@@ -1583,10 +1622,12 @@ function startLettersTurn(){
   var turn=G.turn;
   turn.chooser=nextChooser(turn.participants);
   if(G.usedLetterSets.length){
-    turn.letters=G.usedLetterSets.shift().slice();
+    turn.letters=shuffleLettersNoWord(G.usedLetterSets.shift().slice());
     turn.preset=true;
     G.phase="message";
     G.message={title:"Letters",sub:"Maak het langste woord!"};
+    G.afterMessage=function(){beginInput();};
+    G.messageDeadline=Date.now()+messageWatchdogMs("Letters. Maak het langste woord.");
     sync();
     speakText("Letters. Maak het langste woord. "+
       letterSeconds()+" seconden.","presenter",function(){
@@ -1607,6 +1648,7 @@ function pickLetter(kind,byName){
   if(byName&&byName!==turn.chooser)return;
   if(turn.letters.length>=9)return;
   turn.letters.push(drawLetter(kind==="klinker"?"klinker":"medeklinker",turn.letters));
+  turn.letters=shuffleLettersNoWord(turn.letters);
   sndTile();
   if(turn.letters.length>=9){
     clearDeadline();
@@ -1618,7 +1660,8 @@ function pickLetter(kind,byName){
       });
     G.phase="message";
     G.message={title:"Letters",sub:letterSeconds()+" seconden"};
-    G.afterMessage=null;
+    G.afterMessage=function(){beginInput();};
+    G.messageDeadline=Date.now()+messageWatchdogMs("Maak het langste woord.");
     sync();
     return;
   }
@@ -1641,7 +1684,8 @@ function startNumbersTurn(){
   }
   G.phase="message";
   G.message={title:"Cijfers",sub:"Doelgetal "+turn.target+" · "+numberSeconds()+" seconden"};
-  G.afterMessage=null;
+  G.afterMessage=function(){beginInput();};
+  G.messageDeadline=Date.now()+messageWatchdogMs("Cijfers. Doelgetal "+turn.target+".");
   sync();
   speakText("Cijfers. Doelgetal "+turn.target+". "+
     numberSeconds()+" seconden.","presenter",function(){
@@ -1651,7 +1695,8 @@ function startNumbersTurn(){
 }
 function beginInput(){
   if(!G||!G.turn)return;
-  G.pendingBeginInput=false;
+  if(G.phase==="input")return;
+  G.pendingBeginInput=false;G.messageDeadline=0;G.afterMessage=null;
   G.phase="input";
   G.message=null;
   var seconds=G.turn.type==="L"?letterSeconds():numberSeconds();
@@ -2097,7 +2142,7 @@ function gameEnd(winner){
 }
 function pauseGame(){
   if(!G||G.paused)return;
-  G.paused=true;
+  G.paused=true;G.pausedAt=Date.now();
   G.pauseRemaining=G.deadline?Math.max(0,G.deadline-Date.now()):0;
   revealSpeechSerial++;
   markSpeakingVirtual(null);
@@ -2111,7 +2156,8 @@ function resumeGame(){
   G.paused=false;
   $("pauseOverlay").classList.remove("show");
   if(G.deadline&&G.pauseRemaining)G.deadline=Date.now()+G.pauseRemaining;
-  G.pauseRemaining=0;
+  if(G.messageDeadline&&G.pausedAt)G.messageDeadline+=Date.now()-G.pausedAt;
+  G.pauseRemaining=0;G.pausedAt=0;
   sync();
   if(G.pendingBeginInput)beginInput();
   else if(G.pendingAfter)advanceMessage();
@@ -2167,6 +2213,9 @@ function gameTick(){
       var sec=Math.ceil(remain/1000);
       if(G.lastTickSec!==sec){G.lastTickSec=sec;sndTick();}
     }
+  }
+  if(G.phase==="message"&&G.messageDeadline&&now>=G.messageDeadline){
+    advanceMessage();return;
   }
   if(G.phase==="reveal"&&G.deadline&&now>=G.deadline)advanceAfterReveal();
   if(G.phase==="elimination"&&G.deadline&&now>=G.deadline)advanceAfterElimination();
@@ -3240,7 +3289,7 @@ function wireBuilder(container,draft,opts){
     var actBtn=e.target.closest?e.target.closest("[data-act]"):null;
     if(!actBtn||actBtn.disabled)return;
     var act=actBtn.getAttribute("data-act");
-    if(act==="shuffle"){draft.bankOrder=shuffle(draft.bankOrder);refresh();}
+    if(act==="shuffle"){draft.bankOrder=shuffleBankOrderNoWord(draft.bankOrder,opts.letters||[]);refresh();}
     else if(act==="word-back"){draft.wordTiles.pop();refresh();}
     else if(act==="word-clear"){draft.wordTiles=[];refresh();}
     else if(act==="add-step"){if(addNumberStep(draft))refresh();}
@@ -3788,6 +3837,12 @@ function myAdmin(){
     (!playerState.adminName||playerState.adminName===saved.name)&&
     (!window.playerName||playerName===saved.name));
 }
+function savedAdminIdentity(){
+  var saved=savedIdentity();
+  return !!(saved&&saved.admin&&saved.name&&saved.token&&
+    saved.token===deviceToken()&&
+    (!window.playerCode||saved.code===window.playerCode));
+}
 function strictAdmin(){
   return !!(window.playerState&&window.playerName&&
     playerState.phase==="lobby"&&playerState.adminName===playerName);
@@ -4198,8 +4253,20 @@ function showProgress(done,total,label){
   progressBar.style.width=pct+"%";
   progressText.textContent=label||("Versturen… "+pct+"%");
 }
-function startUploadText(text,name){
-  if(!myAdmin()){ setResult("Alleen de beheerder kan vragen toevoegen.","err"); return; }
+function startUploadText(text,name,waitedMs){
+  if(!myAdmin()){
+    /* Bestandskiezer opent een andere app: bij terugkeer kan de
+       beheerderrol nog niet hersteld zijn (playerState nog leeg),
+       terwijl plakken even later wel werkt. Wacht dan op herstel
+       in plaats van meteen te weigeren. Host controleert token. */
+    if(savedAdminIdentity()&&(waitedMs||0)<15000){
+      setResult("Beheerderrol wordt hersteld… upload gaat zo verder.","");
+      try{ restoreIdentity(); }catch(e){}
+      setTimeout(function(){ startUploadText(text,name,(waitedMs||0)+500); },500);
+      return;
+    }
+    setResult("Alleen de beheerder kan vragen toevoegen.","err"); return;
+  }
   if(!text||!text.trim()){ setResult("Er is geen JSON om te versturen.","err"); return; }
   if(text.length>3000000){
     setResult("Dit is te groot (max. 3 MB). Controleer of het de juiste JSON is.","err");
@@ -4218,7 +4285,8 @@ function startUploadText(text,name){
   });
 }
 function startUpload(file){
-  if(!myAdmin()){ setResult("Alleen de beheerder kan een vragenbestand toevoegen.","err"); return; }
+  /* Eerst lezen, dan pas autorisatie in startUploadText: zo geldt
+     exact dezelfde controle (incl. wachten op rolherstel) als plakken. */
   if(file.size>3000000){
     setResult("Dit bestand is te groot (max. 3 MB). Controleer of het het juiste JSON-bestand is.","err");
     return;

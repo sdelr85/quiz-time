@@ -41,3 +41,13 @@ begint de volgende stap leeg; de gouden uitkomst staat in de pool en kies
 je zelf opnieuw als je hem wil gebruiken. Berekeningen worden natuurlijk
 voorgelezen zonder haakjes uit te spreken, met korte pauzes voor de
 groepering, bijvoorbeeld "100 plus 5, maal 3, min 7".
+
+## Letterrij en doorloop
+De getoonde letterrij op tv en telefoon vormt zelf nooit een bestaand woord:
+zodra de gekozen letters in volgorde een woord zouden vormen, wordt de rij
+gehusseld (alle letters blijven beschikbaar om te tikken/slepen). Ook de
+"Hussel letters"-knop op de telefoon zet geen woord in de letterbank.
+Boodschapfases (ronde-intro, "Letters", "Cijfers") hebben een veiligheids-
+deadline: als de presentatorstem-callback verloren gaat (bv. door een
+herhaling na "Geluid aanzetten"), gaat het spel toch verder in plaats van
+vast te lopen, en de beheerder heeft altijd een "Verder"-knop.

@@ -64,3 +64,9 @@ beschikbaar zijn. Een vraag zonder passende foto of fragment kan je tijdens
 het spel vervangen. Geluidsfragmenten starten pas na het voorlezen van de
 vraag en virtuele spelers luisteren enkele seconden mee voor ze afdrukken,
 zodat je het fragment echt hoort; afdrukken stopt het fragment.
+
+JSON-bestand uploaden en JSON plakken op de beheerdertelefoon gebruiken
+dezelfde beheerder-autorisatie (persistent toesteltoken). Kom je terug uit
+de bestandskiezer terwijl de beheerderrol nog hersteld wordt, dan wacht de
+upload even en gaat daarna automatisch verder, in plaats van te melden dat
+je beheerder moet zijn.

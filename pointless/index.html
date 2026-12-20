@@ -4997,6 +4997,12 @@ function myAdmin(){
     (!playerState.adminName||playerState.adminName===saved.name)&&
     (!window.playerName||playerName===saved.name));
 }
+function savedAdminIdentity(){
+  var saved=savedIdentity();
+  return !!(saved&&saved.admin&&saved.name&&saved.token&&
+    saved.token===deviceToken()&&
+    (!window.playerCode||saved.code===window.playerCode));
+}
 function strictAdmin(){
   return !!(window.playerState&&window.playerName&&
     playerState.phase==="lobby"&&playerState.adminName===playerName);
@@ -5407,8 +5413,20 @@ function showProgress(done,total,label){
   progressBar.style.width=pct+"%";
   progressText.textContent=label||("Versturen… "+pct+"%");
 }
-function startUploadText(text,name){
-  if(!myAdmin()){ setResult("Alleen de beheerder kan vragen toevoegen.","err"); return; }
+function startUploadText(text,name,waitedMs){
+  if(!myAdmin()){
+    /* Bestandskiezer opent een andere app: bij terugkeer kan de
+       beheerderrol nog niet hersteld zijn (playerState nog leeg),
+       terwijl plakken even later wel werkt. Wacht dan op herstel
+       in plaats van meteen te weigeren. Host controleert token. */
+    if(savedAdminIdentity()&&(waitedMs||0)<15000){
+      setResult("Beheerderrol wordt hersteld… upload gaat zo verder.","");
+      try{ restoreIdentity(); }catch(e){}
+      setTimeout(function(){ startUploadText(text,name,(waitedMs||0)+500); },500);
+      return;
+    }
+    setResult("Alleen de beheerder kan vragen toevoegen.","err"); return;
+  }
   if(!text||!text.trim()){ setResult("Er is geen JSON om te versturen.","err"); return; }
   if(text.length>3000000){
     setResult("Dit is te groot (max. 3 MB). Controleer of het de juiste JSON is.","err");
@@ -5427,7 +5445,8 @@ function startUploadText(text,name){
   });
 }
 function startUpload(file){
-  if(!myAdmin()){ setResult("Alleen de beheerder kan een vragenbestand toevoegen.","err"); return; }
+  /* Eerst lezen, dan pas autorisatie in startUploadText: zo geldt
+     exact dezelfde controle (incl. wachten op rolherstel) als plakken. */
   if(file.size>3000000){
     setResult("Dit bestand is te groot (max. 3 MB). Controleer of het het juiste JSON-bestand is.","err");
     return;
