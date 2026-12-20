@@ -1667,7 +1667,7 @@ function buildPrompt(){
         "Geef deze thema's voorrang op eventuele thema-suggesties hierboven als er te weinig rondes zijn."
       : null,
     config.media
-      ? "- FOTO- EN GELUIDSVRAGEN — evenwichtig verdeeld over de rondes, foto en geluid om en om: "+mediaPlanText+". Zo komen beide soorten aan bod zonder dat het overheerst. "+(rounds===1?"De enige ronde krijgt er dus meerdere, foto en geluid om en om; ":"Elke ronde krijgt er dus minstens één, ook de laatste twee duelrondes; ")+"alleen de finale blijft zonder foto of fragment, daar moet het snel gaan. Houd je aan deze verdeling: sla er geen over en zet er ook geen extra bij. Plaats mediavragen vooraan in de ronde, als vraag 2 tot en met 5 en nooit als laatste vragen, zodat ze zeker aan bod komen, ook als een duel vroeg beslist is. De app laadt de foto of het fragment zelf vanuit een zoekterm of url in de JSON; er wordt niets apart opgeladen. Twee soorten, zoals in het voorbeeld hierboven: (1) FOTOVRAAG: voeg \"wikipedia\" toe met de zoekterm voor de foto: de exacte titel van het Nederlandstalige Wikipedia-artikel over de persoon, het monument, de plek, het dier of het voorwerp dat geraden moet worden (bv. \"Eddy Merckx\", \"Atomium\", \"Reuzenpanda\"). Vermijd doorverwijspagina's: heeft het artikel een toevoeging tussen haakjes of een plaatsnaam nodig om eenduidig te zijn, zet die erbij (bv. \"Vrijheidsbeeld (New York)\", niet alleen \"Vrijheidsbeeld\"). Zet het antwoord op de volledige, exacte naam van het onderwerp en neem die naam ook op in \"alternatieven\", zodat de app daarop kan terugvallen als de zoekterm geen foto oplevert. Kies alleen onderwerpen waarvan je zeker weet dat er een herkenbare foto van bestaat."+mediaFotoLevel+" De vraagtekst mag het antwoord niet verraden (bv. \"Welke persoon herken je op deze foto?\", \"Welk monument herken je hier?\" of \"Welk gebouw zie je hier?\"). Een \"foto\"-veld met een rechtstreekse https-url naar een afbeelding (liefst upload.wikimedia.org) mag alleen als je die url exact en zeker weet; verzin nooit een url en laat \"foto\" anders weg — de zoekterm volstaat. (2) GELUIDSVRAAG: voeg \"liedje\" toe met de zoekterm \"Artiest - Titel\" van een liedje dat zeker op iTunes/Apple Music staat en "+mediaSongLevel+"; de app zoekt en speelt zelf een fragment af. De vraag is bv. \"Van welk liedje hoor je een fragment?\" (antwoord = de titel, zet ook \"Artiest - Titel\" in \"alternatieven\") of \"Wie zingt dit fragment?\" (antwoord = de artiest). Een \"geluid\"-veld met een rechtstreekse https-url naar een mp3-fragment mag alleen als je die url exact en zeker weet; verzin nooit een url en laat \"geluid\" anders weg. Een geluidsvraag kan in elke ronde, ook als het thema geen muziek is: kies een liedje dat bij het thema past (bij SPORT bijvoorbeeld een stadion- of sportklassieker, bij FILM een bekend soundtracknummer, bij ETEN een liedje waarin eten voorkomt, bij BELGIË een Belgische artiest) en lukt dat echt niet, neem dan een herkenbaar liedje uit de periode van de deelnemers met een algemene vraag. Sla een geluidsvraag uit de verdeling nooit over omdat het thema geen muziek is, en vervang ze ook niet door een extra fotovraag."
+      ? "- FOTO- EN GELUIDSVRAGEN — evenwichtig verdeeld over de rondes, foto en geluid om en om: "+mediaPlanText+". Zo komen beide soorten aan bod zonder dat het overheerst. "+(rounds===1?"De enige ronde krijgt er dus meerdere, foto en geluid om en om; ":"Elke ronde krijgt er dus minstens één, ook de laatste twee duelrondes; ")+"alleen de finale blijft zonder foto of fragment, daar moet het snel gaan. Houd je aan deze verdeling: sla er geen over en zet er ook geen extra bij. Plaats mediavragen vooraan in de ronde, als vraag 2 tot en met 5 en nooit als laatste vragen, zodat ze zeker aan bod komen, ook als een duel vroeg beslist is. De app laadt de foto of het fragment zelf vanuit een zoekterm of url in de JSON; er wordt niets apart opgeladen. Twee soorten, zoals in het voorbeeld hierboven: (1) FOTOVRAAG: voeg \"wikipedia\" toe met de zoekterm voor de foto: alleen het onderwerp zelf, niets erbij — de exacte titel van het Nederlandstalige Wikipedia-artikel over de persoon, het monument, de plek, het dier of het voorwerp dat geraden moet worden (bv. \"Eddy Merckx\", \"Atomium\", \"Reuzenpanda\", \"Stekelvarken\"). Zet er geen plaats, straat, context of beschrijving bij (dus nooit \"straat met stekelvarken\" of \"dier met stekels\"): de app controleert streng of de gevonden foto het antwoord zelf toont en weigert foto's van straten, borden, logo's, kaarten, vlaggen, trofeeën of naamgenoten, tenzij het antwoord zelf zo'n ding is. De hoofdfoto van het artikel moet het antwoord zelf, letterlijk en herkenbaar tonen; doet ze dat niet, kies dan een ander onderwerp. Vermijd doorverwijspagina's: heeft het artikel een toevoeging tussen haakjes of een plaatsnaam nodig om eenduidig te zijn, zet die erbij (bv. \"Vrijheidsbeeld (New York)\", niet alleen \"Vrijheidsbeeld\"). Zet het antwoord op de volledige, exacte naam van het onderwerp en neem die naam ook op in \"alternatieven\", zodat de app daarop kan terugvallen als de zoekterm geen foto oplevert. Kies alleen onderwerpen waarvan je zeker weet dat er een herkenbare foto van bestaat."+mediaFotoLevel+" De vraagtekst mag het antwoord niet verraden (bv. \"Welke persoon herken je op deze foto?\", \"Welk monument herken je hier?\" of \"Welk gebouw zie je hier?\"). Een \"foto\"-veld met een rechtstreekse https-url naar een afbeelding (liefst upload.wikimedia.org) mag alleen als je die url exact en zeker weet; verzin nooit een url en laat \"foto\" anders weg — de zoekterm volstaat. (2) GELUIDSVRAAG: voeg \"liedje\" toe met de zoekterm \"Artiest - Titel\" van een liedje dat zeker op iTunes/Apple Music staat en "+mediaSongLevel+"; de app zoekt en speelt zelf een fragment af. De vraag is bv. \"Van welk liedje hoor je een fragment?\" (antwoord = de titel, zet ook \"Artiest - Titel\" in \"alternatieven\") of \"Wie zingt dit fragment?\" (antwoord = de artiest). Een \"geluid\"-veld met een rechtstreekse https-url naar een mp3-fragment mag alleen als je die url exact en zeker weet; verzin nooit een url en laat \"geluid\" anders weg. Een geluidsvraag kan in elke ronde, ook als het thema geen muziek is: kies een liedje dat bij het thema past (bij SPORT bijvoorbeeld een stadion- of sportklassieker, bij FILM een bekend soundtracknummer, bij ETEN een liedje waarin eten voorkomt, bij BELGIË een Belgische artiest) en lukt dat echt niet, neem dan een herkenbaar liedje uit de periode van de deelnemers met een algemene vraag. Sla een geluidsvraag uit de verdeling nooit over omdat het thema geen muziek is, en vervang ze ook niet door een extra fotovraag."
       : "- Geen foto- of geluidsvragen: alleen gewone tekstvragen, zonder media-velden.",
     "- Taal: Nederlands (Vlaams). Geen meerkeuzevragen: elk antwoord is kort, 1 tot 4 woorden of een getal.",
     "- Schrijf titels van liedjes, films, boeken en tv-programma's en anderstalige namen in hun originele spelling, zonder fonetische aanpassing.",
@@ -1821,8 +1821,8 @@ function cleanQuestion(v,label,errors,stripped){
       if(geluid) q.geluid=geluid;
       if(wikipedia) q.wikipedia=wikipedia;
       if(liedje) q.liedje=liedje;
-      if(q.wikipedia && !q.foto && fotoCache[q.wikipedia]) q.foto=fotoCache[q.wikipedia];
-      if(q.liedje && !q.geluid && liedjeCache[q.liedje]) q.geluid=liedjeCache[q.liedje];
+      if(q.wikipedia && !q.foto && fotoCache[q.wikipedia]){ q.foto=fotoCache[q.wikipedia]; q.fotoVerified=true; }
+      if(q.liedje && !q.geluid && liedjeCache[q.liedje]){ q.geluid=liedjeCache[q.liedje]; q.geluidVerified=true; }
     }
   }
   return q;
@@ -1842,17 +1842,18 @@ function updateMediaFeedback(busyText){
      geladen en elk fragment echt getest op afspeelbaarheid voor het
      als klaar telt. */
   var status=[];
-  if(c.foto) status.push("Foto's: "+c.fotoReady+" van "+c.foto+" klaar"+
-    (c.fotoFailed?" ("+c.fotoFailed+" niet gevonden)":""));
-  if(c.geluid) status.push("Geluidsfragmenten: "+c.geluidReady+" van "+c.geluid+
-    " klaar en getest"+(c.geluidFailed?" ("+c.geluidFailed+" niet gevonden)":""));
+  if(c.foto) status.push("Foto's gecontroleerd: "+c.fotoReady+" van "+c.foto+
+    " passende foto's beschikbaar"+
+    (c.fotoFailed?" ("+c.fotoFailed+" geen passende foto — die vraag wordt vervangen, er verschijnt nooit een vreemde foto)":""));
+  if(c.geluid) status.push("Geluidsfragmenten gecontroleerd: "+c.geluidReady+" van "+c.geluid+
+    " beschikbaar en getest"+(c.geluidFailed?" ("+c.geluidFailed+" niet gevonden — vervangknop bij die vraag)":""));
   var parts=[];
   if(busyText) parts.push(busyText);
   if(status.length) parts.push(status.join(" · ")+".");
   if(c.failed && !busyText)
-    parts.push("Wat niet gevonden werd, kon niet opgehaald worden via zoekterm, url of antwoord; "+
+    parts.push("Wat niet gevonden werd, had geen passende foto of geen vindbaar fragment; "+
       "controleer de internetverbinding. Bij die vraag probeert de pagina het opnieuw "+
-      "en kan de beheerder ze overslaan.");
+      "en kan de beheerder ze vervangen of overslaan.");
   else if(c.unresolved && !busyText)
     parts.push("Nog "+c.unresolved+" op te halen en te testen via de zoekterm of url uit de JSON.");
   else if((c.foto||c.geluid) && !busyText)
@@ -1914,6 +1915,139 @@ function fotoCandidates(q){
   });
   return out.slice(0,6);
 }
+
+/* ---------- foto-relevantie (zelfde strenge check als De Slimste Mens) ----------
+   Een gevonden foto moet het antwoord zelf tonen. Alleen een treffer in
+   de titel/bestandsnaam telt echt; alleen in de beschrijving is te zwak
+   (zo kon "stemvorken" een straatfoto opleveren en "stekelvarken" een
+   straat). Straten, borden, logo's, kaarten, vlaggen, trofeeën en
+   naamgenoten vallen af, tenzij het antwoord zelf zo'n ding is.
+   Meervoud (stemvorken/stemvork) en NL/EN-zoektermen tellen mee via de
+   stamvorm. Drempel: score >= 12 (minstens één echte titeltreffer). */
+function fotoNorm(t){
+  return String(t||"").toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+function fotoStem(w){
+  if(w.length>5 && /en$/.test(w)) return w.slice(0,-2);
+  if(w.length>4 && /s$/.test(w)) return w.slice(0,-1);
+  return w;
+}
+function fotoTokens(t){
+  var stop={the:1,and:1,van:1,de:1,het:1,een:1,in:1,op:1,te:1,for:1,with:1};
+  return fotoNorm(t).split(" ").filter(function(w){
+    return w.length>=3 && !stop[w];
+  }).map(fotoStem);
+}
+function fotoTokenMatch(a,b){
+  return a===b || (a.length>=5 && b.length>=5 &&
+    (a.indexOf(b)===0 || b.indexOf(a)===0));
+}
+var FOTO_BAD_RE=/\b(street|straat|road|avenue|laan|sign|bord|plaque|gedenkplaat|map|kaart|logo|coat of arms|wapen|flag|vlag|stamp|postzegel|coin|munt|cup|beker|trofee|trophy|stadion|stadium|film|lijst van|album|single|boek|roman|televisie|tv serie|doorverwijs)\b/;
+function fotoBadWordHit(title,terms){
+  var termText=" "+(terms||[]).map(fotoNorm).join(" ")+" ";
+  var m=fotoNorm(title).match(FOTO_BAD_RE);
+  if(m && termText.indexOf(" "+m[1]+" ")<0) return true;
+  /* Ook samenstellingen: "Stekelvarkenstraat" is een straat, geen
+     stekelvarken. Verboden woord als begin/einde van een titelwoord
+     weigert, tenzij zoekterm/antwoord zelf zo'n woord bevat. */
+  var badWords=["street","straat","road","avenue","laan","sign","bord",
+    "plaque","gedenkplaat","map","kaart","logo","wapen","flag","vlag",
+    "stamp","postzegel","coin","munt","trofee","trophy","beker"];
+  function hasBad(text){
+    return text.split(" ").some(function(tok){
+      return badWords.some(function(b){
+        return tok===b || tok.indexOf(b)===0 || tok.slice(-b.length)===b;
+      });
+    });
+  }
+  return hasBad(fotoNorm(title)) && !hasBad(termText.trim());
+}
+function fotoScore(title,desc,terms){
+  var titleNorm=fotoNorm(title), descNorm=fotoNorm(desc);
+  var titleTokens=fotoTokens(title), descTokens=fotoTokens(desc);
+  var termTokens=[];
+  (terms||[]).forEach(function(t){ termTokens=termTokens.concat(fotoTokens(t)); });
+  if(!termTokens.length) return -1;
+  if(fotoBadWordHit(title,terms)) return -1;
+  var score=0, titleHits=0;
+  (terms||[]).forEach(function(t){
+    var phrase=fotoNorm(t);
+    if(phrase.length>=4 && titleNorm.indexOf(phrase)>=0) score+=50;
+    else if(phrase.length>=4 && descNorm.indexOf(phrase)>=0) score+=6;
+  });
+  termTokens.forEach(function(tt){
+    if(titleTokens.some(function(x){ return fotoTokenMatch(x,tt); })){
+      score+=12; titleHits++;
+    }else if(descTokens.some(function(x){ return fotoTokenMatch(x,tt); })){
+      score+=3;
+    }
+  });
+  if(!titleHits) return -1; /* beschrijving-only wordt geweigerd */
+  return score;
+}
+function relevanteFotos(candidates,terms){
+  return (candidates||[]).map(function(c){
+    c.score=fotoScore(c.title,c.desc,terms);
+    return c;
+  }).filter(function(c){ return c.score>=12; })
+    .sort(function(a,b){ return (b.score-a.score)||(a.index-b.index); })
+    .map(function(c){ return c.url; });
+}
+function fotoUrlName(url){
+  var u=String(url||"").split(/[?#]/)[0];
+  var seg=u.split("/").pop()||"";
+  /* Wikimedia-thumbnail: .../thumb/a/ab/Bestandsnaam.jpg/1000px-... */
+  var parts=u.split("/");
+  if(parts.indexOf("thumb")>=0 && parts.length>=2)
+    seg=parts[parts.length-2]||seg;
+  try{ seg=decodeURIComponent(seg); }catch(e){}
+  return seg.replace(/^\d+px-/,"");
+}
+/* Rechtstreekse foto-url uit de JSON: alleen als de bestandsnaam zelf
+   bij het onderwerp past. Een ondoorzichtige of vreemde bestandsnaam
+   (straat.jpg bij stekelvarken) wordt geweigerd; de zoekterm-route
+   hieronder zoekt dan een passende foto. Nooit een vreemde foto. */
+function fotoUrlRelevant(url,terms){
+  return fotoScore(fotoUrlName(url),"",terms)>=12;
+}
+/* Wikimedia Commons zoeken (eerst intitle:, dan gewoon), telkens met
+   relevantiecontrole op bestandstitel + beschrijving. */
+function commonsFoto(term,terms,intitle){
+  var q=(intitle?'intitle:"'+String(term).replace(/"/g,"")+'"':term)+" filetype:bitmap";
+  var url="https://commons.wikimedia.org/w/api.php?action=query&generator=search"+
+    "&gsrsearch="+encodeURIComponent(q)+
+    "&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=1000"+
+    "&format=json&origin=*";
+  return fetchJsonTimeout(url,8000).then(function(data){
+    var pages=data && data.query && data.query.pages
+      ? Object.keys(data.query.pages).map(function(k){ return data.query.pages[k]; }) : [];
+    pages.sort(function(a,b){ return (a.index||99)-(b.index||99); });
+    var candidates=[];
+    pages.forEach(function(pg){
+      var info=pg.imageinfo && pg.imageinfo[0];
+      if(!info) return;
+      if(info.mime && info.mime.indexOf("image/")!==0) return;
+      var u=info.thumburl||info.url;
+      if(!u) return;
+      var desc="";
+      try{
+        desc=String((info.extmetadata&&info.extmetadata.ImageDescription&&
+          info.extmetadata.ImageDescription.value)||"").replace(/<[^>]*>/g," ");
+      }catch(e){}
+      candidates.push({url:u,title:String(pg.title||"").replace(/^File:/i,""),
+        desc:desc,index:pg.index||99});
+    });
+    var urls=relevanteFotos(candidates,terms);
+    function tryNext(i){
+      if(i>=urls.length) return Promise.resolve("");
+      return verifyImage(urls[i]).then(function(ok){
+        return ok ? urls[i] : tryNext(i+1);
+      });
+    }
+    return tryNext(0);
+  }).catch(function(){ return ""; });
+}
 function wikiApiUrl(lang,params){
   var qs=Object.keys(params).map(function(k){
     return encodeURIComponent(k)+"="+encodeURIComponent(params[k]);
@@ -1929,19 +2063,29 @@ function pageFotoUrl(page){
 /* Exacte titel, met doorverwijzingen gevolgd. Een doorverwijspagina
    (bv. "Vrijheidsbeeld" of "Manneken Pis") heeft geen foto: dan geeft
    dit leeg terug en neemt de volgende stap het over. */
-function wikiExactFoto(title,lang){
+function wikiExactFoto(title,lang,terms){
   return fetchJsonTimeout(wikiApiUrl(lang,{
     action:"query",format:"json",formatversion:"2",origin:"*",
     prop:"pageimages",piprop:"thumbnail|original",pithumbsize:"1000",
     redirects:"1",titles:title
   }),7000).then(function(data){
     var pages=data && data.query && data.query.pages;
-    return (pages && pages.length) ? pageFotoUrl(pages[0]) : "";
+    var pg=pages && pages.length ? pages[0] : null;
+    var url=pg ? pageFotoUrl(pg) : "";
+    if(!url) return "";
+    /* Exacte artikeltitel eerst, maar een doorverwijzing naar een
+       ander onderwerp (straat, lijst, naamgenoot) telt niet: de
+       eindtitel moet bij zoekterm/antwoord passen en de
+       bestandsnaam mag geen straat/bord/logo/kaart/vlag zijn. */
+    var alle=(terms&&terms.length)?terms:[title];
+    if(fotoScore(pg.title,"",alle)<12) return "";
+    if(fotoBadWordHit(fotoUrlName(url),alle)) return "";
+    return url;
   }).catch(function(){ return ""; });
 }
 /* Wikidata kent het onderwerp zelf (Vrijheidsbeeld = het beeld in New
    York, Manneken Pis = de fontein in Brussel) en heeft er een foto bij. */
-function wikidataFoto(term,lang){
+function wikidataFoto(term,lang,terms){
   var base="https://www.wikidata.org/w/api.php?";
   function qs(params){
     return Object.keys(params).map(function(k){
@@ -1954,16 +2098,14 @@ function wikidataFoto(term,lang){
   }),7000).then(function(data){
     var hits=(data && data.search) || [];
     if(!hits.length) return "";
-    var termKey=normalize(term);
-    hits.sort(function(a,b){
-      function score(h){
-        var label=normalize(h.label||""), alias=normalize(h.match&&h.match.text||"");
-        if(label===termKey || alias===termKey) return 0;
-        if(label.indexOf(termKey)===0) return 1;
-        return 2;
-      }
-      return score(a)-score(b);
+    /* Alleen een onderwerp dat exact zo heet als de zoekterm: een
+       naamgenoot of verwant onderwerp levert een vreemde foto op. */
+    var termKey=normalize(term.replace(/\s*\([^)]*\)\s*$/,""));
+    hits=hits.filter(function(h){
+      return normalize(h.label||"")===termKey||
+        normalize(h.match&&h.match.text||"")===termKey;
     });
+    if(!hits.length) return "";
     var chain=Promise.resolve("");
     hits.slice(0,3).forEach(function(hit){
       chain=chain.then(function(found){
@@ -1975,8 +2117,10 @@ function wikidataFoto(term,lang){
           var claims=d && d.claims && d.claims.P18;
           var file=claims && claims[0] && claims[0].mainsnak &&
             claims[0].mainsnak.datavalue && claims[0].mainsnak.datavalue.value;
-          return file ? "https://commons.wikimedia.org/wiki/Special:FilePath/"+
-            encodeURIComponent(file)+"?width=1000" : "";
+          if(!file) return "";
+          if(fotoBadWordHit(file,(terms&&terms.length)?terms:[term])) return "";
+          return "https://commons.wikimedia.org/wiki/Special:FilePath/"+
+            encodeURIComponent(file)+"?width=1000";
         }).catch(function(){ return ""; });
       });
     });
@@ -1986,27 +2130,26 @@ function wikidataFoto(term,lang){
 /* Laatste redmiddel: zoeken op Wikipedia. Alleen resultaten waarvan de
    titel echt bij de zoekterm past, zodat bv. een film of lijst niet
    als foto van het monument eindigt. */
-function wikiSearchFoto(term,lang){
+function wikiSearchFoto(term,lang,terms){
   return fetchJsonTimeout(wikiApiUrl(lang,{
     action:"query",format:"json",formatversion:"2",origin:"*",
     generator:"search",gsrsearch:term,gsrlimit:"8",
     prop:"pageimages",piprop:"thumbnail",pithumbsize:"1000"
   }),7000).then(function(data){
     var pages=(data && data.query && data.query.pages) || [];
-    var termKey=normalize(term).replace(/\s*\([^)]*\)\s*$/,"");
-    var bad=/(film|televisie|tv-serie|lijst van|doorverwijs|album|single|boek|roman)/;
+    var alle=(terms&&terms.length)?terms:[term];
+    /* Streng: alleen artikels waarvan de titel echt bij zoekterm/
+       antwoord past (score >= 12). Vroeger kon een resultaat zonder
+       titeltreffer toch winnen op zoekrang — zo verscheen een straat
+       bij een dier. Geen passende titel = geen foto. */
     var scored=pages.filter(function(pg){ return pageFotoUrl(pg); })
       .map(function(pg){
-        var title=normalize(pg.title||"");
-        var score=pg.index||99;
-        if(title===termKey) score-=50;
-        else if(title.indexOf(termKey)===0) score-=30;
-        else if(title.indexOf(termKey)>=0) score-=15;
-        else score+=50;
-        if(bad.test(title)) score+=40;
-        return {url:pageFotoUrl(pg),score:score};
-      }).sort(function(a,b){ return a.score-b.score; });
-    return (scored.length && scored[0].score<60) ? scored[0].url : "";
+        return {url:pageFotoUrl(pg),index:pg.index||99,
+          score:fotoScore(pg.title,"",alle)};
+      }).filter(function(x){
+        return x.score>=12 && !fotoBadWordHit(fotoUrlName(x.url),alle);
+      }).sort(function(a,b){ return (b.score-a.score)||(a.index-b.index); });
+    return scored.length ? scored[0].url : "";
   }).catch(function(){ return ""; });
 }
 /* Alleen een foto die echt laadt telt als gevonden. */
@@ -2050,21 +2193,40 @@ function resolveFoto(q){
   if(q.foto && q.fotoVerified) return Promise.resolve(true);
   return mediaPromise(q,"foto",function(){
     var candidates=fotoCandidates(q);
+    var terms=candidates.length?candidates:[q.antwoord];
     var steps=[];
-    if(q.foto) steps.push(function(){ return Promise.resolve(mediaSrc(q.foto)); });
+    /* Rechtstreekse url alleen als de bestandsnaam bij het onderwerp
+       past; anders zoeken we zelf een passende foto. */
+    if(q.foto && fotoUrlRelevant(q.foto,terms))
+      steps.push(function(){ return Promise.resolve(mediaSrc(q.foto)); });
+    else if(q.foto) q.fotoDirectRejected=true;
+    /* 1. Exacte artikeltitel (NL, dan EN), met titelcontrole. */
     candidates.forEach(function(cand,i){
-      if(i<3) steps.push(function(){ return wikiExactFoto(cand,"nl"); });
+      if(i<3) steps.push(function(){ return wikiExactFoto(cand,"nl",terms); });
     });
     candidates.forEach(function(cand,i){
-      if(i<3) steps.push(function(){ return wikidataFoto(cand,"nl"); });
+      if(i<2) steps.push(function(){ return wikiExactFoto(cand,"en",terms); });
+    });
+    /* 2. Commons op bestandstitel, daarna gewoon zoeken, telkens
+       met relevantiecontrole (beschrijving-only = geweigerd). */
+    candidates.forEach(function(cand,i){
+      if(i<2) steps.push(function(){ return commonsFoto(cand,terms,true); });
     });
     candidates.forEach(function(cand,i){
-      if(i<2) steps.push(function(){ return wikiSearchFoto(cand,"nl"); });
+      if(i<2) steps.push(function(){ return commonsFoto(cand,terms,false); });
     });
-    if(candidates.length){
-      steps.push(function(){ return wikiExactFoto(candidates[0],"en"); });
-      steps.push(function(){ return wikidataFoto(candidates[0],"en"); });
-    }
+    /* 3. Wikidata (exact label, P18-bestandsnaam gecontroleerd). */
+    candidates.forEach(function(cand,i){
+      if(i<3) steps.push(function(){ return wikidataFoto(cand,"nl",terms); });
+    });
+    if(candidates.length)
+      steps.push(function(){ return wikidataFoto(candidates[0],"en",terms); });
+    /* 4. Wikipedia zoeken, alleen met titeltreffer >= 12. */
+    candidates.forEach(function(cand,i){
+      if(i<2) steps.push(function(){ return wikiSearchFoto(cand,"nl",terms); });
+    });
+    if(candidates.length)
+      steps.push(function(){ return wikiSearchFoto(candidates[0],"en",terms); });
     var chain=Promise.resolve("");
     steps.forEach(function(step){
       chain=chain.then(function(found){
@@ -2081,6 +2243,9 @@ function resolveFoto(q){
         if(q.wikipedia) fotoCache[q.wikipedia]=url;
         return true;
       }
+      /* Geen passende foto: leeg laten en markeren. De vraag wordt
+         tijdens het spel vervangen/overgeslagen; er verschijnt
+         nooit een vreemde foto. */
       q.foto=""; q.fotoVerified=false; q.fotoError=true;
       clearMediaPromise(q,"foto");
       return false;
@@ -2115,7 +2280,11 @@ function itunesFragment(term,country){
       if(title && normalize(r.trackName).indexOf(title)>=0) score+=3;
       if(score>bestScore){ bestScore=score; best=r; }
     });
-    return (best && bestScore>0) ? best.previewUrl : "";
+    /* Artiest én titel moeten kloppen als beide gegeven zijn: alleen
+       de artiest (ander liedje) of alleen de titel (andere artiest)
+       is een vreemd fragment. */
+    var need=(artist&&title)?5:(title?3:2);
+    return (best && bestScore>=need) ? best.previewUrl : "";
   }).catch(function(){ return ""; });
 }
 function resolveLiedje(q){
@@ -2186,6 +2355,38 @@ function attachAudio(el,id){
 var fragmentAudio=null, fragmentToken=0, fragmentTimer=null;
 var fragmentPlaying=false, fragmentQuestion=null;
 var fragmentNoteQ=null, fragmentNoteText="", fragmentNotePlaying=false;
+/* fragmentStartedAt/fragmentAudibleQ: pas het "playing"-event van het
+   element bewijst dat het fragment echt hoorbaar gestart is. Daarvoor
+   staat er "Fragment start…" en mogen virtuele spelers nog niet
+   drukken/antwoorden (minimale luistertijd, zie onFragmentAudible). */
+var fragmentStartedAt=0, fragmentAudibleQ=null, fragmentStartTimer=null;
+var FRAGMENT_MIN_LISTEN={zwak:6000,gemiddeld:4500,sterk:3500};
+function ensureFragmentAudio(){
+  if(!fragmentAudio) fragmentAudio=attachAudio(new Audio(),"fragmentAudio");
+  return fragmentAudio;
+}
+/* Element alvast aanmaken zodat de geluid-ontgrendeling het kan
+   "zegenen" (TV Bro ontgrendelt per element: alleen het stem-element
+   zegenen liet het fragment-element geblokkeerd). */
+try{ if(document.body) ensureFragmentAudio(); }catch(e){}
+function fragmentAudibleFor(q){
+  return !!(q && fragmentAudibleQ===q && fragmentStartedAt);
+}
+function fragmentFailedFor(q){
+  return !!(q && (q.fragmentError || q.fragmentBlocked ||
+    q.fragmentStartFailed));
+}
+/* Hoe lang een virtuele speler nog moet luisteren vóór hij mag
+   drukken/antwoorden: minstens FRAGMENT_MIN_LISTEN vanaf het
+   hoorbare startmoment (of vanaf de foutmelding), nooit instant. */
+function fragmentMinWaitMs(level,q){
+  var min=FRAGMENT_MIN_LISTEN[level]||FRAGMENT_MIN_LISTEN.gemiddeld;
+  if(fragmentAudibleFor(q)){
+    var elapsed=Date.now()-fragmentStartedAt;
+    return Math.max(0,min-elapsed);
+  }
+  return min;
+}
 function setFragmentNote(q,text,playing){
   fragmentNoteQ=q; fragmentNoteText=text||""; fragmentNotePlaying=!!playing;
   var note=$("fragmentNote");
@@ -2200,6 +2401,7 @@ function stopFragment(reason){
   fragmentToken++;
   fragmentPlaying=false;
   if(fragmentTimer){ clearTimeout(fragmentTimer); fragmentTimer=null; }
+  if(fragmentStartTimer){ clearTimeout(fragmentStartTimer); fragmentStartTimer=null; }
   if(fragmentAudio){
     try{ fragmentAudio.pause(); fragmentAudio.removeAttribute("src"); fragmentAudio.load(); }catch(e){}
   }
@@ -2208,10 +2410,11 @@ function stopFragment(reason){
   if(reason==="ended" && fragmentQuestion)
     setFragmentNote(fragmentQuestion,"Fragment afgelopen — speel het gerust opnieuw.",false);
   else if(reason==="error" && fragmentQuestion)
-    setFragmentNote(fragmentQuestion,"Fragment kon niet afgespeeld worden.",false);
+    setFragmentNote(fragmentQuestion,"Fragment kon niet afgespeeld worden — speel opnieuw of vervang de vraag.",false);
   else if(fragmentQuestion)
     setFragmentNote(fragmentQuestion,"",false);
   fragmentQuestion=null;
+  fragmentAudibleQ=null; fragmentStartedAt=0;
 }
 function isCurrentMediaQuestion(q){
   if(!G || !q) return false;
@@ -2219,15 +2422,41 @@ function isCurrentMediaQuestion(q){
   if(["buzz","answer","revealed"].indexOf(G.phase)>=0) return currentQuestion()===q;
   return false;
 }
+function fragmentProblem(q,text){
+  /* Concrete melding + vervangknop (via opnieuw renderen), spel
+     blokkeert niet: virtuele spelers worden nu pas vrijgegeven,
+     met minimale luistertijd vanaf deze melding. */
+  setFragmentNote(q,text,false);
+  if(isCurrentMediaQuestion(q)){
+    renderGame(false);
+    if(typeof onFragmentFailed==="function") onFragmentFailed(q);
+  }
+}
 function playFragment(q,maxSec){
   if(!q) return;
+    /* Fragment kapt de presentator niet af: tijdens het voorlezen
+     wachten tot de zin klaar is (de aanroeper start het daarna). */
+  if(G && G.reading && G.phase==="buzz"){
+    setFragmentNote(q,"Fragment start zodra de vraag voorgelezen is…",false);
+    return;
+  }
+  if(!soundOn){
+    q.fragmentBlocked=false;
+    setFragmentNote(q,"Geluid staat uit — zet het geluid aan om het fragment te horen.",false);
+    if(isCurrentMediaQuestion(q) && typeof onFragmentFailed==="function")
+      onFragmentFailed(q);
+    return;
+  }
   var src=q.geluid ? mediaSrc(q.geluid) : "";
   if(!src){
-    q.fragmentError=false;
+    q.fragmentError=false; q.fragmentStartFailed=false;
     setFragmentNote(q,"Fragment wordt opgezocht…",false);
     resolveLiedje(q).then(function(ok){
       if(ok && isCurrentMediaQuestion(q) && G.phase!=="answer") playFragment(q,maxSec);
-      else if(!ok) setFragmentNote(q,"Fragment niet gevonden — controleer internet en probeer opnieuw, of sla over.",false);
+      else if(!ok){
+        q.fragmentError=true;
+        fragmentProblem(q,"Fragment niet gevonden op iTunes — controleer internet, probeer opnieuw of vervang de vraag.");
+      }
     });
     return;
   }
@@ -2235,21 +2464,38 @@ function playFragment(q,maxSec){
   cancelSpeech(); /* stopt stem én een eventueel vorig fragment */
   if(wasReading && G && G.phase==="buzz") renderGame(false);
   var token=++fragmentToken;
-  fragmentQuestion=q; fragmentPlaying=true; q.fragmentError=false;
-  setFragmentNote(q,"Fragment speelt… druk zodra je het weet!",true);
-  /* Gecast via de pagina zelf: het fragment speelt op de tv. */
+  fragmentQuestion=q; fragmentPlaying=false;
+  fragmentAudibleQ=null; fragmentStartedAt=0;
+  q.fragmentError=false; q.fragmentBlocked=false; q.fragmentStartFailed=false;
+  setFragmentNote(q,"Fragment start…",false);
+  /* Gecast via de pagina zelf: het fragment speelt op de tv. Daar
+     bewijst het playing-event van de tv-pagina de start; hier telt
+     het versturen als startmoment voor de luistertijd. */
   if(typeof presentationSend==="function" && presentationConnected() && !isTvReceiver){
     presentationSend({type:"fragment",src:src,maxSec:maxSec||20});
+    fragmentPlaying=true; fragmentAudibleQ=q; fragmentStartedAt=Date.now();
+    setFragmentNote(q,"Fragment speelt… druk zodra je het weet!",true);
+    if(typeof onFragmentAudible==="function") onFragmentAudible(q);
     fragmentTimer=setTimeout(function(){
       if(token===fragmentToken) stopFragment("ended");
     },(maxSec||20)*1000);
     return;
   }
-  if(!fragmentAudio) fragmentAudio=attachAudio(new Audio(),"fragmentAudio");
+  ensureFragmentAudio();
   fragmentAudio.volume=1;
+  try{ fragmentAudio.muted=false; }catch(e){}
+  fragmentAudio.onplaying=function(){
+    if(token!==fragmentToken) return;
+    if(fragmentStartTimer){ clearTimeout(fragmentStartTimer); fragmentStartTimer=null; }
+    fragmentPlaying=true; fragmentAudibleQ=q; fragmentStartedAt=Date.now();
+    q.fragmentBlocked=false; q.fragmentStartFailed=false;
+    setFragmentNote(q,"Fragment speelt… druk zodra je het weet!",true);
+    if(typeof onFragmentAudible==="function") onFragmentAudible(q);
+  };
   fragmentAudio.onended=function(){ if(token===fragmentToken) stopFragment("ended"); };
   fragmentAudio.onerror=function(){
     if(token!==fragmentToken) return;
+    if(fragmentStartTimer){ clearTimeout(fragmentStartTimer); fragmentStartTimer=null; }
     /* Url uit de JSON speelt niet: val één keer terug op de zoekterm. */
     if(!q.fragmentFallbackTried && (q.liedje || q.antwoord)){
       q.fragmentFallbackTried=true; q.geluid=""; q.geluidVerified=false;
@@ -2257,20 +2503,46 @@ function playFragment(q,maxSec){
       setFragmentNote(q,"Fragment wordt opgezocht…",false);
       resolveLiedje(q).then(function(ok){
         if(ok && isCurrentMediaQuestion(q)) playFragment(q,maxSec);
-        else { q.fragmentError=true; stopFragment("error"); }
+        else{
+          q.fragmentError=true;
+          fragmentProblem(q,"Fragment kon niet afgespeeld worden — speel opnieuw of vervang de vraag.");
+        }
       });
       return;
     }
-    q.fragmentError=true; stopFragment("error");
+    q.fragmentError=true;
+    fragmentProblem(q,"Fragment kon niet afgespeeld worden — speel opnieuw of vervang de vraag.");
   };
   fragmentAudio.src=src;
   var p=fragmentAudio.play();
-  if(p && p.catch) p.catch(function(){
-    if(token===fragmentToken && fragmentAudio.onerror) fragmentAudio.onerror();
+  if(p && p.catch) p.catch(function(err){
+    if(token!==fragmentToken) return;
+    if(err && err.name==="NotAllowedError"){
+      /* Autoplay-blokkade van de tv-browser: de url is prima, het
+         geluid op de tv is nog niet ontgrendeld. Niet weggooien,
+         concreet melden; opnieuw spelen na "Geluid aanzetten"
+         (klik op de tv) of de vraag vervangen. */
+      if(fragmentStartTimer){ clearTimeout(fragmentStartTimer); fragmentStartTimer=null; }
+      q.fragmentBlocked=true; fragmentPlaying=false;
+      fragmentProblem(q,"Fragment geblokkeerd door de tv-browser — klik op de tv op “Geluid aanzetten” en speel het fragment opnieuw, of vervang de vraag.");
+      return;
+    }
+    if(err && err.name==="AbortError") return; /* gestopt door drukken */
+    if(fragmentAudio.onerror) fragmentAudio.onerror();
   });
+  /* Geen playing-event binnen 5 seconden = niet hoorbaar gestart
+     (netwerk/autoplay): melden in plaats van stil te blijven. */
+  fragmentStartTimer=setTimeout(function(){
+    if(token!==fragmentToken || fragmentAudibleFor(q)) return;
+    q.fragmentStartFailed=true; fragmentPlaying=false;
+    fragmentProblem(q,"Fragment start niet (netwerk of tv-blokkade) — speel het opnieuw of vervang de vraag.");
+  },5000);
   fragmentTimer=setTimeout(function(){
     if(token===fragmentToken) stopFragment("ended");
   },(maxSec||20)*1000);
+}
+function mediaReplaceBtnHTML(){
+  return ' <button type="button" class="btn media-replace-btn">Vervang deze vraag</button>';
 }
 function fotoHTML(q,cls){
   if(!hasFoto(q)) return "";
@@ -2280,22 +2552,27 @@ function fotoHTML(q,cls){
       '" alt="Foto bij de vraag" /></figure>';
   if(!q.fotoError)
     return '<div class="q-media-note" id="fotoNote">Foto wordt opgezocht…</div>';
-  return '<div class="q-media-note" id="fotoNote">De foto kon niet gevonden worden. '+
-    '<button type="button" class="btn ghost" id="fotoRetryBtn">Probeer opnieuw</button> '+
-    'of de beheerder slaat de vraag over.</div>';
+  return '<div class="q-media-note" id="fotoNote">Geen passende foto gevonden voor deze vraag. '+
+    '<button type="button" class="btn ghost" id="fotoRetryBtn">Probeer opnieuw</button>'+
+    mediaReplaceBtnHTML()+' of de beheerder slaat de vraag over.</div>';
 }
 function fragmentHTML(q){
   if(!hasAudio(q)) return "";
   var note=(fragmentNoteQ===q && fragmentNoteText) ? fragmentNoteText
-    : (q.fragmentError) ? "Fragment kon niet gevonden worden via iTunes — probeer opnieuw of sla de vraag over."
+    : (q.fragmentError) ? "Fragment niet gevonden op iTunes — probeer opnieuw of vervang de vraag."
+    : (q.fragmentBlocked) ? "Fragment geblokkeerd door de tv-browser — klik op de tv op “Geluid aanzetten” en speel het opnieuw, of vervang de vraag."
+    : (q.fragmentStartFailed) ? "Fragment start niet (netwerk of tv-blokkade) — speel het opnieuw of vervang de vraag."
     : (!q.geluid) ? "Fragment wordt opgezocht…"
     : "Luister naar het fragment.";
   var playing=fragmentPlaying && fragmentQuestion===q;
+  var replace=(q.fragmentError||q.fragmentBlocked||q.fragmentStartFailed)
+    ? mediaReplaceBtnHTML() : "";
   return '<div class="fragment-bar">'+
     '<span class="fragment-note'+(playing?" playing":"")+'" id="fragmentNote" role="status">'+
     '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'+esc(note)+'</span>'+
     '<button type="button" class="btn" id="replayBtn">'+
-    (playing?"Fragment opnieuw starten":"Speel fragment opnieuw")+'</button></div>';
+    (playing?"Fragment opnieuw starten":"Speel fragment opnieuw")+'</button>'+
+    replace+'</div>';
 }
 function bindMediaControls(q){
   if(!q) return;
@@ -2303,8 +2580,8 @@ function bindMediaControls(q){
   if(img) img.addEventListener("error",function(){
     /* Url laadt toch niet op dit scherm: zoekterm/antwoord overnemen. */
     if(q.fotoFallbackTried){
-      var fig=img.parentNode;
-      if(fig) fig.outerHTML=fotoHTML(q,"");
+      q.foto=""; q.fotoVerified=false; q.fotoError=true;
+      renderGame(false);
       return;
     }
     q.fotoFallbackTried=true; q.foto=""; q.fotoVerified=false; q.fotoError=false;
@@ -2324,6 +2601,12 @@ function bindMediaControls(q){
       if(isCurrentMediaQuestion(q)) renderGame(false);
     });
   });
+  Array.prototype.forEach.call(
+    document.querySelectorAll(".media-replace-btn"),function(btn){
+      btn.addEventListener("click",function(){
+        if(typeof replaceMediaQuestion==="function") replaceMediaQuestion();
+      });
+    });
   var btn=$("replayBtn");
   if(btn) btn.addEventListener("click",function(){
     playFragment(q, G && G.phase==="finale" ? 10 : 20);
@@ -2336,12 +2619,10 @@ function bindMediaControls(q){
         if(fotoNote) fotoNote.outerHTML=fotoHTML(q,"finale");
         sendMirrorSoon();
       }
-      else if(ok && isCurrentMediaQuestion(q)) renderGame(false);
-      else if(!ok && isCurrentMediaQuestion(q)) renderGame(false);
+      else if(isCurrentMediaQuestion(q)) renderGame(false);
     });
   }
 }
-
 
 
 function validateQuiz(data){
@@ -3054,6 +3335,7 @@ function speakText(text, kind, onDone){
    voorlezen van een vraag niet. */
 function speakPresenter(text){
   if(!speechAvailable() || (G && G.reading)) return;
+  if(fragmentPlaying) return; /* presentator kapt fragment niet af */
   speakText(text, "presenter");
 }
 function announceRoundIntro(){
@@ -3081,7 +3363,15 @@ function speakQuestion(text, serial, after){
 }
 /* Ook de finalevragen worden voorgelezen, terwijl de klok loopt. */
 function speakFinaleQuestion(force){
-  if(!G || G.phase!=="finale" || G.finalePaused || !speechAvailable()) return;
+  if(!G || G.phase!=="finale" || G.finalePaused) return;
+  if(!speechAvailable()){
+    var q0=finaleQuestion();
+    if(q0 && hasAudio(q0) && G.finaleSpokenSerial!==G.finaleSerial){
+      G.finaleSpokenSerial=G.finaleSerial;
+      playFragment(q0,10);
+    }
+    return;
+  }
   if(!force && G.finaleSpokenSerial===G.finaleSerial) return;
   var q=finaleQuestion();
   if(!q) return;
@@ -3095,7 +3385,12 @@ function speakFinaleQuestion(force){
 }
 function startReadingCurrent(){
   if(!G || G.phase!=="buzz") return;
-  if(!speechAvailable()){ G.reading=false; G.readDoneSerial=G.questionSerial; return; }
+  if(!speechAvailable()){
+    G.reading=false; G.readDoneSerial=G.questionSerial;
+    var q0=currentQuestion();
+    if(q0 && hasAudio(q0)) playFragment(q0,20);
+    return;
+  }
   G.reading=true;
   renderGame(false);
   var q=currentQuestion(), serial=G.questionSerial;
@@ -3123,6 +3418,12 @@ function enterBuzz(){
   G.reading=speechAvailable();
   stopFragment();
   renderGame(false);
+  if(!G.reading && hasAudio(q)){
+    /* Geen voorleesstem (geluid uit of stem onbeschikbaar): het
+       fragment moet toch starten, anders hoort niemand iets en
+       drukken virtuele spelers op een onhoorbaar fragment. */
+    playFragment(q,20);
+  }
   if(G.reading){
     var spoken=q.vraag, serial=G.questionSerial;
     if(currentRules().type==="duel3" && G.duelPair)
@@ -3494,18 +3795,37 @@ function clearBotTimers(){
   botTimers=[];
 }
 function botDelay(range){ return range[0]+Math.random()*(range[1]-range[0]); }
-function scheduleBotBuzz(kind){
+function scheduleBotBuzz(kind,force){
   clearBotTimers();
   if(!G) return;
   var phase=kind==="anagram" ? "anagram-buzz" : "buzz";
   if(G.phase!==phase) return;
   var serial=G.questionSerial, round=G.round;
+  var q=kind==="anagram" ? null : currentQuestion();
+  /* Geluidsvraag: virtuele spelers mogen pas drukken als het
+     fragment echt hoorbaar gestart is (playing-event) én de
+     minimale luistertijd per niveau verstreken is. Vroeger liep
+     hun timer vanaf het vraagbegin, terwijl het fragment pas na
+     het voorlezen startte: een sterke virtuele speler drukte dan
+     af vóór er één noot klonk en het fragment werd afgekapt.
+     Bij een fragmentfout geeft onFragmentFailed ze vrij (force),
+     zodat het spel nooit blokkeert. */
+  if(q && hasAudio(q) && !force && !fragmentAudibleFor(q) &&
+     !fragmentFailedFor(q)){
+    G.botBuzzPendingSerial=serial;
+    return;
+  }
+  G.botBuzzPendingSerial=0;
   G.order.slice().forEach(function(name){
     if(!isVirtualName(name) || !canBuzz(name)) return;
-    var lvl=BOT_LEVELS[virtualLevelOf(name)]||BOT_LEVELS.gemiddeld;
+    var level=virtualLevelOf(name);
+    var lvl=BOT_LEVELS[level]||BOT_LEVELS.gemiddeld;
     var press=kind==="anagram" ? lvl.anagramPress : lvl.press;
     if(Math.random()>press) return; /* deze keer weet hij het niet / drukt hij niet */
     var delay=botDelay(kind==="anagram" ? lvl.anagramDelay : lvl.delay);
+    if(q && hasAudio(q))
+      delay=Math.max(delay,
+        fragmentMinWaitMs(level,q)+Math.random()*1200);
     botTimers.push(setTimeout(function(){
       if(!G || G.phase!==phase || G.round!==round) return;
       if(kind!=="anagram" && G.questionSerial!==serial) return;
@@ -3556,21 +3876,126 @@ function botAnswerHTML(name){
   return '<div class="bot-answer"><strong>'+esc(name)+
     '</strong> zegt: <span class="said">“'+esc(G.botAnswer)+'”</span></div>';
 }
-function scheduleBotFinaleAnswer(){
+function scheduleBotFinaleAnswer(force){
   if(!G || G.phase!=="finale" || !isVirtualName(G.order[0])) return;
   if(G.botFinaleSerial===G.finaleSerial) return;
-  G.botFinaleSerial=G.finaleSerial;
   var q=finaleQuestion(); if(!q) return;
+  /* Geluidsvraag in de finale: pas antwoorden na hoorbare start +
+     minimale luistertijd, nooit instant op een onhoorbaar fragment. */
+  if(hasAudio(q) && !force && !fragmentAudibleFor(q) &&
+     !fragmentFailedFor(q)) return;
+  G.botFinaleSerial=G.finaleSerial;
   G.botAnswer=makeBotAnswer("finale",q,G.order[0]);
   G.botSpoken=false;
-  var lvl=BOT_LEVELS[virtualLevelOf(G.order[0])]||BOT_LEVELS.gemiddeld;
+  var level=virtualLevelOf(G.order[0]);
+  var lvl=BOT_LEVELS[level]||BOT_LEVELS.gemiddeld;
   var serial=G.finaleSerial;
+  var delay=botDelay(lvl.finaleDelay);
+  if(hasAudio(q))
+    delay=Math.max(delay,Math.min(fragmentMinWaitMs(level,q),4500)+
+      Math.random()*800);
   botTimers.push(setTimeout(function(){
     if(!G || G.phase!=="finale" || G.finaleSerial!==serial || G.botSpoken) return;
+    stopFragment(); /* antwoord zeggen kapt het fragment af, zoals drukken */
     G.botSpoken=true;
     renderGame(false);
     if(soundOn) speakText(G.botAnswer+".","bot");
-  },botDelay(lvl.finaleDelay)));
+  },delay));
+}
+/* Fragment echt hoorbaar gestart: nu pas mogen virtuele spelers
+   drukken/antwoorden (met minimale luistertijd in de planning). */
+function onFragmentAudible(q){
+  if(!G) return;
+  if(G.phase==="buzz" && currentQuestion()===q) scheduleBotBuzz("question");
+  else if(G.phase==="finale" && finaleQuestion()===q)
+    scheduleBotFinaleAnswer();
+}
+/* Fragment kan niet spelen: melding staat er, vervangknop ook;
+   virtuele spelers vrijgeven met minimale luistertijd vanaf nu,
+   zodat het spel niet blokkeert en niemand instant antwoordt. */
+function onFragmentFailed(q){
+  if(!G) return;
+  if(G.phase==="buzz" && currentQuestion()===q)
+    scheduleBotBuzz("question",true);
+  else if(G.phase==="finale" && finaleQuestion()===q)
+    scheduleBotFinaleAnswer(true);
+}
+/* Mediavraag zonder passende foto/fragment vervangen door een nog
+   niet gestelde vraag, zonder plaatsverschuiving of straf. De
+   kapotte vraag komt nooit terug. */
+function replaceMediaQuestion(){
+  if(!G) return;
+  cancelSpeech(); clearBotTimers();
+  if(G.phase==="finale"){
+    var cur=finaleQuestion(); if(!cur) return;
+    cur.mediaBroken=true; markUsed(cur);
+    var repl=null;
+    for(var i=G.finaleIndex+1;i<G.finaleQuestions.length;i++){
+      if(!isUsed(G.finaleQuestions[i]) &&
+         !G.finaleQuestions[i].fotoError &&
+         !G.finaleQuestions[i].fragmentError){
+        repl=G.finaleQuestions.splice(i,1)[0]; break;
+      }
+    }
+    if(!repl){
+      var pool=buildFinalePool().filter(function(cand){
+        return G.finaleQuestions.indexOf(cand)<0 &&
+          !cand.fotoError && !cand.fragmentError;
+      });
+      repl=pool.length?pool[0]:null;
+    }
+    if(!repl){ finaleStep(false,"Vraag vervangen — geen vragen meer."); return; }
+    G.finaleQuestions[G.finaleIndex]=repl;
+    G.finaleSerial++; G.botFinaleSerial=-1;
+    G.botAnswer=""; G.botSpoken=false;
+    markUsed(repl);
+    renderFinaleStage();
+    speakFinaleQuestion(true);
+    scheduleBotFinaleAnswer();
+    return;
+  }
+  if(G.phase!=="buzz") return;
+  var q=currentQuestion(); if(!q) return;
+  q.mediaBroken=true; markUsed(q);
+  var replacement=null;
+  if(isPushDuel()){
+    for(var j=G.qIndex+1;j<G.pushQueue.length;j++){
+      if(!isUsed(G.pushQueue[j]) && !G.pushQueue[j].fotoError &&
+         !G.pushQueue[j].fragmentError){
+        replacement=G.pushQueue.splice(j,1)[0]; break;
+      }
+    }
+    if(!replacement){
+      var deck=buildFinalePool().filter(function(cand){
+        return G.quiz.finale.indexOf(cand)>=0 &&
+          !cand.fotoError && !cand.fragmentError;
+      });
+      replacement=deck.length?deck[0]:null;
+    }
+    if(!replacement) return;
+    G.pushQueue[G.qIndex]=replacement;
+  }else{
+    var round=currentRound();
+    /* Eerst een ongestelde finalevraag, zodat de ronde even lang
+       blijft; anders een latere rondevraag (ronde één korter). */
+    var pool2=buildFinalePool().filter(function(cand){
+      return G.quiz.finale.indexOf(cand)>=0 &&
+        !cand.fotoError && !cand.fragmentError;
+    });
+    replacement=pool2.length?pool2[0]:null;
+    if(!replacement){
+      for(var k=G.qIndex+1;k<round.vragen.length;k++){
+        if(!isUsed(round.vragen[k]) && !round.vragen[k].fotoError &&
+           !round.vragen[k].fragmentError){
+          replacement=round.vragen.splice(k,1)[0]; break;
+        }
+      }
+    }
+    if(!replacement) return;
+    round.vragen[G.qIndex]=replacement;
+  }
+  G.buzzer=null; G.tried={};
+  enterBuzz();
 }
 
 function startGame(){
@@ -4934,6 +5359,14 @@ function startFinale(){
 }
 function tickFinale(){
   if(!G || G.phase!=="finale" || G.finalePaused) return;
+  var fq=finaleQuestion();
+  if(fq && (fq.fotoError || fq.fragmentError || fq.fragmentBlocked ||
+     fq.fragmentStartFailed)){
+    /* Mediafout: klok stil tot de beheerder vervangt of opnieuw
+       speelt; de finalist verliest geen tijd aan een kapot fragment. */
+    G.finaleEndAt=Date.now()+G.finaleLeft;
+    return;
+  }
   G.finaleLeft=G.finaleEndAt-Date.now();
   if(G.finaleLeft<=0){
     G.finaleLeft=0; endFinale(false); return;
@@ -7524,12 +7957,17 @@ function primeElement(el){
     setTimeout(function(){ fin(false); },2500);
   });
 }
+function fragmentEl(){
+  try{ if(typeof ensureFragmentAudio==="function") return ensureFragmentAudio(); }catch(e){}
+  return window.fragmentAudio||null;
+}
 function prime(fromButton){
   var va=voiceEl();
+  var fe=fragmentEl();
   if(va&&!va.paused&&va.currentSrc&&va.currentSrc.indexOf("responsivevoice")>=0){
     unlocked=true; blocked=false; hide(); return Promise.resolve(true);
   }
-  if(unlocked&&va&&va.__qtBlessed) return Promise.resolve(true);
+  if(unlocked&&va&&va.__qtBlessed&&(!fe||fe.__qtBlessed)) return Promise.resolve(true);
   if(priming) return Promise.resolve(false);
   priming=true;
   beepNow();
@@ -7540,6 +7978,15 @@ function prime(fromButton){
   if(va) jobs.push(primeElement(va).then(function(ok){
     if(ok){ va.__qtBlessed=true;
       try{ va.pause(); va.removeAttribute("src"); va.load(); }catch(e){}
+    }
+    return ok;
+  }));
+  /* Ook het fragment-element zegenen: TV Bro ontgrendelt per
+     element, dus alleen de stem zegenen liet iTunes-fragmenten
+     geblokkeerd (NotAllowedError) terwijl de stem wel klonk. */
+  if(fe&&fe!==va&&!window.fragmentPlaying) jobs.push(primeElement(fe).then(function(ok){
+    if(ok){ fe.__qtBlessed=true;
+      try{ fe.pause(); fe.removeAttribute("src"); fe.load(); }catch(e){}
     }
     return ok;
   }));

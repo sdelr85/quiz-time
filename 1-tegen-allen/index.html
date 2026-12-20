@@ -948,7 +948,9 @@ var loadedQuiz=null, rawQuiz=null, quizSource="", quizQuietCounts=false, quizLoa
    verdwijnen — het ingeladen-scherm meldt het expliciet. */
 var MEDIA_KEYS=["foto","fotos","afbeelding","afbeeldingen","image","images","img",
   "video","videos","filmpje","filmpjes","film","audio","geluid","geluidsfragment",
-  "geluidsfragmenten","fragment","mp3","youtube","media","thumbnail"];
+  "geluidsfragmenten","fragment","mp3","youtube","media","thumbnail",
+  "fotozoekterm","videozoekterm","filmzoekterm","geluidzoekterm","audiozoekterm",
+  "zoekterm","mediaurl","fotourl","videourl","audiourl","geluidurl"];
 function countMediaInQuiz(data){
   var found={foto:0,video:0,geluid:0,overig:0},total=0;
   function kindOf(key,value){

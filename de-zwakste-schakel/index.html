@@ -786,7 +786,7 @@ function refreshPrompt(){var el=$("promptText");if(el)el.value=buildPrompt();}
 
 /* ================= vragen laden ================= */
 var loadedQuiz=null,quizSource="",quizLoadedAt="";
-var mediaCheck={token:0,total:0,ok:0,fail:0,pending:0,failed:[],counts:null,zoekterm:0};
+var mediaCheck={token:0,total:0,ok:0,fail:0,pending:0,failed:[],counts:null,zoekterm:0,rejected:0};
 
 /* Media in de JSON (foto/filmpje/geluid) wordt niet stil weggegooid:
    het wordt bewaard, bij het inladen getest op bereikbaarheid en
@@ -857,11 +857,14 @@ function extractMedia(v){
   });
   return out;
 }
-function hasMediaZoekterm(v){
-  return MEDIA_ZOEKTERM_KEYS.some(function(k){
-    return typeof v[k]==="string"&&v[k].trim();
+function mediaZoektermen(v){
+  var out=[];
+  MEDIA_ZOEKTERM_KEYS.forEach(function(k){
+    if(typeof v[k]==="string"&&v[k].trim()) out.push(v[k].trim());
   });
+  return out;
 }
+function hasMediaZoekterm(v){ return mediaZoektermen(v).length>0; }
 function cleanQuestion(v){
   if(!v||typeof v!=="object")return null;
   var vraag=String(v.vraag||v.question||"").trim();
@@ -875,6 +878,7 @@ function cleanQuestion(v){
     alternatieven:strList(v.alternatieven||v.alternatives),
     verkeerd:strList(v.verkeerd||v.wrong),
     media:extractMedia(v),
+    mediaZoektermen:mediaZoektermen(v),
     mediaZoekterm:hasMediaZoekterm(v)};
 }
 function validateQuiz(data){
@@ -915,6 +919,133 @@ function validateQuiz(data){
   return {errors:errors,warnings:warnings,
     quiz:errors.length?null:{titel:String(data.titel||"Algemene kennis"),vragen:vragen}};
 }
+
+
+/* Foto-relevantie (zelfde strenge controle als De Slimste Mens):
+   een foto moet het onderwerp zelf tonen. Alleen een treffer in de
+   titel/bestandsnaam telt; alleen in de beschrijving is te zwak
+   (zo kon "stemvorken" een straatfoto opleveren). Straten, borden,
+   kaarten, logo's, vlaggen en naamgenoten vallen af, tenzij het
+   antwoord zelf dat is. NL/EN en meervoud worden genormaliseerd. */
+function fotoNorm(t){
+  return String(t||"").toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+function fotoStem(w){
+  if(w.length>5 && /en$/.test(w)) return w.slice(0,-2);
+  if(w.length>4 && /s$/.test(w)) return w.slice(0,-1);
+  return w;
+}
+function fotoTokens(t){
+  var stop={the:1,and:1,van:1,de:1,het:1,een:1,in:1,op:1,te:1,for:1,with:1};
+  return fotoNorm(t).split(" ").filter(function(w){
+    return w.length>=3 && !stop[w];
+  }).map(fotoStem);
+}
+function fotoTokenMatch(a,b){
+  return a===b || (a.length>=5 && b.length>=5 &&
+    (a.indexOf(b)===0 || b.indexOf(a)===0));
+}
+function fotoScore(title,desc,terms){
+  var titleNorm=fotoNorm(title), descNorm=fotoNorm(desc);
+  var titleTokens=fotoTokens(title), descTokens=fotoTokens(desc);
+  var termTokens=[];
+  (terms||[]).forEach(function(t){ termTokens=termTokens.concat(fotoTokens(t)); });
+  if(!termTokens.length) return -1;
+  /* Ook samenstellingen tellen: "Stekelvarkenstraat" is een straat,
+     geen stekelvarken. Een verboden woord als begin/einde van een
+     titelwoord weigert de foto, tenzij de zoekterm/het antwoord
+     zelf zo'n woord bevat (vlag, kaart, border collie, ...). */
+  var badWords=["street","straat","road","avenue","laan","sign","bord",
+    "plaque","gedenkplaat","map","kaart","logo","wapen","flag","vlag",
+    "stamp","postzegel","coin","munt"];
+  var termTokensAll=[];
+  (terms||[]).forEach(function(t){
+    termTokensAll=termTokensAll.concat(fotoNorm(t).split(" "));
+  });
+  function hasBad(tokens){
+    return tokens.some(function(tok){
+      return badWords.some(function(b){
+        return tok===b || tok.indexOf(b)===0 ||
+          tok.slice(-b.length)===b;
+      });
+    });
+  }
+  if(titleNorm.indexOf("coat of arms")>=0 &&
+     termTokensAll.join(" ").indexOf("coat of arms")<0) return -1;
+  if(hasBad(titleNorm.split(" ")) && !hasBad(termTokensAll)) return -1;
+  var score=0, titleHits=0;
+  (terms||[]).forEach(function(t){
+    var phrase=fotoNorm(t);
+    if(phrase.length>=4 && titleNorm.indexOf(phrase)>=0) score+=50;
+    else if(phrase.length>=4 && descNorm.indexOf(phrase)>=0) score+=6;
+  });
+  termTokens.forEach(function(tt){
+    if(titleTokens.some(function(x){ return fotoTokenMatch(x,tt); })){
+      score+=12; titleHits++;
+    }else if(descTokens.some(function(x){ return fotoTokenMatch(x,tt); })){
+      score+=3;
+    }
+  });
+  if(!titleHits) return -1;
+  return score;
+}
+/* Bestandsnaam uit een foto-URL als "titel" voor de controle.
+   Een URL zonder herkenbare bestandsnaam (hash, data-URL) is niet
+   aantoonbaar relevant en wordt dus afgekeurd: liever geen foto
+   dan een vreemde foto. */
+function fotoUrlTitle(url){
+  var s=String(url||"").split(/[?#]/)[0];
+  if(/^data:/i.test(s)) return "";
+  var parts=s.split("/").filter(Boolean);
+  var last=parts.length?parts[parts.length-1]:"";
+  try{ last=decodeURIComponent(last); }catch(e){}
+  return last.replace(/\.[a-z0-9]+$/i,"").replace(/^\d+px-/i,"");
+}
+function fotoUrlRelevant(url,terms){
+  var title=fotoUrlTitle(url);
+  return !!title && fotoScore(title,"",terms)>=12;
+}
+
+/* Geluidsfragment als vast paginageluid (niet als <audio> in de
+   vraag-HTML): het tv-scherm wordt bij elke render opnieuw
+   opgebouwd, een element in de HTML zou dan telkens herstarten.
+   Eén speler buiten het scherm, zoals playSong in De Slimste Mens;
+   hij start automatisch zodra de presentator uitgesproken is
+   (tv-autoplay loopt via dezelfde geluid-ontgrendeling als de stem)
+   en stopt zodra er gedrukt/geoordeeld wordt of de fase wisselt. */
+var fragmentAudio=null,fragmentUrl="",fragmentStartedAt=0;
+var FRAGMENT_MIN_LUISTER_MS=4500;
+function stopFragment(){
+  if(fragmentAudio){ try{ fragmentAudio.pause(); }catch(e){} fragmentAudio=null; }
+  fragmentUrl="";
+}
+function playFragment(url){
+  stopFragment();
+  if(!url||!soundOn) return;
+  fragmentUrl=url; fragmentStartedAt=Date.now();
+  fragmentAudio=new Audio(url);
+  fragmentAudio.onerror=function(){ markFragmentBroken(url); };
+  var p=fragmentAudio.play();
+  if(p&&p.catch) p.catch(function(){});
+}
+function markFragmentBroken(url){
+  if(fragmentUrl===url) stopFragment();
+  if(typeof G!=="undefined"&&G&&G.question&&(G.question.media||[]).some(function(m){
+       return m.type==="geluid"&&m.url===url; })){
+    G.question.media.forEach(function(m){
+      if(m.type==="geluid"&&m.url===url) m.ok=false;
+    });
+    renderGame();
+  }
+}
+function questionGeluidUrl(q){
+  var m=((q&&q.media)||[]).filter(function(x){
+    return x.type==="geluid"&&x.url&&x.ok!==false;
+  })[0];
+  return m?m.url:"";
+}
+function vraagHeeftGeluid(q){ return !!questionGeluidUrl(q); }
 
 /* ---------- media echt testen op bereikbaarheid ---------- */
 function testMediaItem(m){
@@ -961,7 +1092,7 @@ function startMediaCheck(quiz){
     });
   });
   mediaCheck={token:token,total:items.length,ok:0,fail:0,pending:items.length,
-    failed:[],counts:mediaCounts(quiz),
+    failed:[],counts:mediaCounts(quiz),rejected:0,
     zoekterm:quiz.vragen.filter(function(q){return q.mediaZoekterm;}).length};
   updateMediaLine();
   var next=0,running=0;
@@ -969,12 +1100,18 @@ function startMediaCheck(quiz){
     while(running<4&&next<items.length){
       (function(item){
         running++;
-        testMediaItem(item.media).then(function(ok){
+        var fotoOk=item.media.type!=="foto"||fotoUrlRelevant(item.media.url,
+          [item.q.antwoord].concat(item.q.alternatieven||[],
+            item.q.mediaZoektermen||[]));
+        if(!fotoOk) item.media.rejected=true;
+        (fotoOk?testMediaItem(item.media):Promise.resolve(false))
+          .then(function(ok){
           if(mediaCheck.token!==token)return;
           item.media.ok=ok;
           mediaCheck.pending--;
           if(ok)mediaCheck.ok++;
-          else{mediaCheck.fail++;mediaCheck.failed.push(item.index);}
+          else{mediaCheck.fail++;mediaCheck.failed.push(item.index);
+            if(item.media.rejected)mediaCheck.rejected++;}
           running--;updateMediaLine();pump();
         });
       })(items[next++]);
@@ -1000,8 +1137,11 @@ function mediaCheckHTML(){
     return "✓ Media: "+parts+" — alles bereikbaar.";
   var failed=mediaCheck.failed.slice().sort(function(a,b){return a-b;});
   return "Media: "+parts+" — "+mediaCheck.ok+" van "+mediaCheck.total+
-    ' bereikbaar. <span class="bad">✗ Niet bereikbaar bij vraag '+
-    esc(failed.join(", "))+".</span>";
+    ' bereikbaar. <span class="bad">✗ Niet bereikbaar of afgekeurd bij vraag '+
+    esc(failed.join(", "))+".</span>"+
+    (mediaCheck.rejected?" "+mediaCheck.rejected+" foto('s) afgekeurd: de "+
+      "bestandsnaam toont het antwoord niet aantoonbaar (geen straat, bord "+
+      "of naamgenoot); die vragen spelen zonder foto.":"");
 }
 function updateMediaLine(){
   var el=$("mediaCheckLine");
@@ -1445,7 +1585,7 @@ function startGame(){
   broadcastState();
 }
 function stopGame(){
-  clearGameTimers();cancelSpeech();
+  clearGameTimers();cancelSpeech();stopFragment();
   if(tickTimer){clearInterval(tickTimer);tickTimer=null;}
   G=null;
   document.body.classList.remove("playing");
@@ -1516,7 +1656,12 @@ function askQuestion(){
   renderGame();broadcastState();sendJudgeUpdate();
   var next=G.questions[G.qIndex];
   if(next)prefetchVoice(next.vraag);
-  speakText(G.question.vraag,"question");
+  var serial=G.serial;
+  speakText(G.question.vraag,"question",function(){
+    if(G&&G.serial===serial&&
+       (G.phase==="question"||G.phase==="finale-question"))
+      playFragment(questionGeluidUrl(G.question));
+  });
   if(isVirtualPlayer(G.current)){
     /* Alle mogelijke antwoorden alvast klaarzetten, zodat de virtuele
        speler meteen kan antwoorden als hij uitgedacht is. */
@@ -1576,6 +1721,7 @@ function judgeAnswer(good,isPass){
   if(isVirtualPlayer(G.current)&&(!G.virtualAnswer||!G.virtualAnswerSpoken))return;
   if(isVirtualPlayer(G.current)&&G.virtualAnswer==="Pas")isPass=true;
   if(virtualTimer){clearTimeout(virtualTimer);virtualTimer=null;}
+  stopFragment();
   cancelSpeech();
   var p=playerByName(G.current),q=G.question;
   var inFinale=G.phase==="finale-question";
@@ -1850,6 +1996,11 @@ function wrongVirtualAnswer(q){
 function scheduleVirtualAnswer(){
   var prof=SKILL_PROFILE[skillOf(G.current)];
   var delay=prof.thinkMin+Math.random()*(prof.thinkMax-prof.thinkMin);
+  /* Geluidsfragment: eerst echt luisteren. De presentator leest de
+     vraag voor, daarna start het fragment; de virtuele speler
+     antwoordt nooit instant, pas na enkele seconden fragment. */
+  if(vraagHeeftGeluid(G.question))
+    delay=Math.max(delay,8000+Math.random()*2000);
   var name=G.current,serial=G.serial;
   virtualTimer=setTimeout(function(){
     if(!G||G.current!==name||G.serial!==serial)return;
@@ -1927,7 +2078,7 @@ function pauseGame(){
   if(!G||PAUSABLE.indexOf(G.phase)<0)return;
   G.pausedFrom=G.phase;
   if(G.deadline)G.remainingMs=Math.max(0,G.deadline-Date.now());
-  clearGameTimers();cancelSpeech();
+  clearGameTimers();cancelSpeech();stopFragment();
   G.phase="paused";
   renderGame();broadcastState();
 }
@@ -2044,8 +2195,12 @@ function questionMediaHTML(q){
   return q.media.map(function(m){
     if(!m.url||m.ok===false)
       return '<div class="q-media"><div class="media-broken">✗ '+
-        (m.type==="foto"?"De foto":m.type==="video"?"Het filmpje":"Het geluidsfragment")+
-        " bij deze vraag is niet bereikbaar.</div></div>";
+        (m.rejected
+          ? "De foto bij deze vraag is afgekeurd: hij toont het antwoord "+
+            "niet aantoonbaar. De vraag speelt zonder foto."
+          : (m.type==="foto"?"De foto":m.type==="video"?"Het filmpje":
+             "Het geluidsfragment")+
+            " bij deze vraag is niet bereikbaar.")+"</div></div>";
     if(m.type==="foto")
       return '<div class="q-media"><img src="'+esc(m.url)+
         '" alt="Foto bij de vraag" data-media-fallback="foto" /></div>';
@@ -2056,8 +2211,8 @@ function questionMediaHTML(q){
     if(m.type==="video")
       return '<div class="q-media"><video src="'+esc(m.url)+
         '" controls playsinline preload="metadata" data-media-fallback="video"></video></div>';
-    return '<div class="q-media"><audio src="'+esc(m.url)+
-      '" controls preload="metadata" data-media-fallback="geluid"></audio></div>';
+    return '<div class="q-media"><button type="button" class="btn ghost" '+
+      'data-fragment-play="1">▶ Geluidsfragment opnieuw spelen</button></div>';
   }).join("");
 }
 function sideHTML(){
@@ -2251,6 +2406,11 @@ function renderGame(){
   var pq=$("pauseQr");
   if(pq)drawQrInto(pq,joinUrlWithCode());
   bindStageButtons();
+  $("stage").querySelectorAll("[data-fragment-play]").forEach(function(el){
+    el.addEventListener("click",function(){
+      if(G)playFragment(questionGeluidUrl(G.question));
+    });
+  });
   $("stage").querySelectorAll("[data-media-fallback]").forEach(function(el){
     el.addEventListener("error",function(){
       var kind=el.getAttribute("data-media-fallback");
@@ -2274,7 +2434,7 @@ function bindStageButtons(){
       else if(act==="pause")pauseGame();
       else if(act==="resume")resumeGame();
       else if(act==="stop")stopGame();
-      else if(act==="sound"){soundOn=!soundOn;if(!soundOn){cancelSpeech();
+      else if(act==="sound"){soundOn=!soundOn;if(!soundOn){cancelSpeech();stopFragment();
         if(G&&G.virtualAnswer&&!G.virtualAnswerSpoken){G.virtualAnswerSpoken=true;broadcastState();}}
         renderGame();renderSoundBtn2();}
       else if(act==="fullscreen"){
@@ -3192,7 +3352,7 @@ function init(){
     speakPresenter("Welkom bij De Zwakste Schakel. Bank op tijd, of de ketting breekt.");
   });
   $("soundBtn2").addEventListener("click",function(){
-    soundOn=!soundOn;if(!soundOn)cancelSpeech();renderSoundBtn2();
+    soundOn=!soundOn;if(!soundOn){cancelSpeech();stopFragment();}renderSoundBtn2();
   });
   $("quizFile").addEventListener("change",function(){
     var file=this.files&&this.files[0];if(!file)return;

@@ -12,7 +12,9 @@ Multiplayer quiz in de stijl van De Slimste Mens, voor maximaal 12 spelers. Iede
 ## Kenmerken
 - Aanvullen met virtuele spelers tot maximaal 6 (altijd minstens 2 echte spelers)
 - Telefoons via QR-code en spelcode, beheerder speelt mee en is jury, met vervanger tijdens zijn eigen vraag of aanvullen
-- Vragen genereren via kopieerbare AI-prompt, voorbeeldquiz ingebouwd; bij het inladen worden foto's en geluidsfragmenten echt gecontroleerd; een foto telt alleen als de bestandstitel echt bij het antwoord past (geen straat, bord of naamgenoot), anders wordt de vraag vervangen
+- Vragen genereren via kopieerbare AI-prompt, voorbeeldquiz ingebouwd; bij het inladen worden foto's en geluidsfragmenten echt gecontroleerd
+- Foto's tonen degelijk het onderwerp: de zoekterm in de prompt is alleen het onderwerp zelf, en een foto telt alleen als dat onderwerp echt in de bestandstitel staat (stekelvarken is geen straat, stemvork is geen vork). Bij Waar ben ik moet de titel de stad zelf herkenbaar maken (stad + landmark/stadsbeeld, of een uniek landmark zoals de Eiffeltoren); een generieke straat of een landmark van een andere stad wordt geweigerd. Anders wordt de vraag vervangen
+- Geluidsfragment speelt op een vast, mee ontgrendeld element op de tv; speelt het niet, dan staat dat concreet op tv en beheerdertelefoon met een vervangknop, en het spel loopt gewoon door. Een virtuele speler luistert eerst enkele seconden naar het fragment voor hij antwoordt of past
 
 ## Starten
 Open `index.html` op tv of laptop, stel spelers en rondes in, laad vragen of gebruik de voorbeeldquiz, maak een spelkamer en laat spelers de QR-code scannen.

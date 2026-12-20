@@ -902,7 +902,9 @@ function renderNames(){
 /* ================= JSON met vooraf gemaakte beurten (optioneel) ================= */
 var loadedSets=null,setsSource="",setsLoadedAt="";
 var MEDIA_KEYS=["foto","video","film","geluid","audio","afbeelding","image","media",
-  "fotoZoekterm","videoZoekterm","filmZoekterm","geluidZoekterm","zoekterm"];
+  "fotoZoekterm","videoZoekterm","filmZoekterm","geluidZoekterm","zoekterm",
+  "audioZoekterm","mediaUrl","fotoUrl","videoUrl","audioUrl","geluidUrl",
+  "afbeeldingUrl","imageUrl","filmpje","geluidsfragment","youtube","thumbnail"];
 function countMediaFields(data){
   var n=0;
   (function walk(v){
@@ -968,7 +970,8 @@ function showSetsFeedback(result,sourceLabel){
     result.letters.length+' letterbeurten · '+result.cijfers.length+' cijferbeurten'+
     (result.skipped?' · '+result.skipped+' ongeldige beurten overgeslagen':'')+'</p>'+
     (result.media?'<p>Let op: het bestand bevat '+result.media+
-      ' media-velden worden genegeerd.</p>':'')+
+      ' media-veld(en); die worden genegeerd — dit spel speelt alleen '+
+      'met letters en cijfers.</p>':'')+
     '<p>Deze beurten komen eerst.</p></div>';
   updateStartBar();
 }
@@ -1002,7 +1005,8 @@ function buildPrompt(){
   "- Elke letterset: exact 9 letters, 3 of 4 klinkers, minstens één Nederlands woord van 7+ letters mogelijk.\n"+
   "- Elke cijferset: exact 6 getallen — 1 of 2 grote (25, 50, 75, 100), de rest 1 tot 10.\n"+
   "- Doelgetal 101–999, exact te maken met de 6 getallen en + - x : ; tussenresultaten positief en geheel.\n"+
-  "- Alleen letters en cijfers, geen media.";
+  "- Alleen letters en cijfers: geen foto's, filmpjes of geluidsfragmenten, "+
+  "geen links en geen zoektermen voor media.";
 }
 function refreshPrompt(){var el=$("promptText");if(el)el.value=buildPrompt();}
 
