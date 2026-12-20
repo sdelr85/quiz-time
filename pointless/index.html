@@ -5695,5 +5695,452 @@ window.__qtSound={
 };
 })();
 </script>
+<!-- qt-start-module -->
+<script>
+/* ================= startkeuze: laptop / telefoon / meespelen =================
+   Drie opties op het startscherm van elk spel:
+   1. Instellen via laptop (default): het bestaande hostscherm.
+   2. Instellen via telefoon: op tv/laptop alleen "Maak speelkamer";
+      de eerste telefoon die toetreedt vult zijn naam in en wordt
+      automatisch eerste speler en beheerder, met alle instellingen
+      op die telefoon (beheerdermodule).
+   3. Ik speel mee: wachten tot de speelkamer open is, dan toetreden
+      via QR-code of spelcode.
+   Wisselen tussen de opties vóór de start verliest geen kamer of
+   spelers. Een latere deelnemer wordt nooit automatisch beheerder
+   als er al een beheerder is. */
+(function(){
+"use strict";
+function $(id){ return document.getElementById(id); }
+var setupWrap=$("setupWrap");
+if(!setupWrap) return;
+var hostBtn=$("modeHostBtn")||$("modeHost");
+var joinBtn=$("modeJoinBtn")||$("modePhone");
+var modeSwitch=setupWrap.querySelector(".mode-switch");
+if(!hostBtn||!joinBtn||!modeSwitch) return;
+
+var mode="laptop";           /* laptop | phone | join */
+var phoneSub="tv";           /* tv | explain */
+var internalClick=false;
+var intent=false;            /* deze telefoon wil eerste beheerder worden */
+var intentName="";
+var firstAdminSentFor="";
+var typedName="";
+try{
+  var params=new URLSearchParams(location.search);
+  if(params.get("beheer")==="1") intent=true;
+  var savedIntent=sessionStorage.getItem("qt-first-admin");
+  if(savedIntent){ intent=true; intentName=savedIntent; }
+}catch(e){}
+
+var style=document.createElement("style");
+style.textContent=
+  ".qt-start-panel{max-width:640px;margin:26px auto;padding:28px 22px;text-align:center;"+
+  "background:rgba(10,18,38,.92);border:1px solid rgba(255,255,255,.25);"+
+  "border-radius:18px;color:#fff}"+
+  ".qt-start-panel h2{margin:0 0 8px;font-size:1.5rem}"+
+  ".qt-start-panel p{opacity:.9;margin:8px 0}"+
+  ".qt-start-big{display:block;width:100%;box-sizing:border-box;margin:16px 0;padding:18px;"+
+  "border:0;border-radius:14px;background:#ffd75e;color:#14213d;font-weight:800;"+
+  "font-size:1.25rem;cursor:pointer}"+
+  ".qt-start-big:disabled{opacity:.5;cursor:default}"+
+  ".qt-start-code{font-size:2.6rem;font-weight:900;letter-spacing:.18em;margin:10px 0}"+
+  ".qt-start-qr{display:flex;justify-content:center;margin:14px auto;max-width:260px}"+
+  ".qt-start-qr svg,.qt-start-qr img,.qt-start-qr canvas{width:240px;height:240px;background:#fff;border-radius:12px}"+
+  ".qt-start-status{margin:10px 0;min-height:1.4em}"+
+  ".qt-start-roster{margin:10px 0;line-height:1.9}"+
+  ".qt-start-link{background:none;border:0;color:#9fd8ff;text-decoration:underline;"+
+  "cursor:pointer;font-size:.95rem;padding:8px}"+
+  ".qt-start-field{display:block;text-align:left;margin:12px 0;font-weight:700}"+
+  ".qt-start-field input{display:block;width:100%;box-sizing:border-box;margin-top:6px;"+
+  "padding:13px;border-radius:10px;border:1px solid rgba(255,255,255,.4);font-size:1.1rem}"+
+  ".qt-start-note{max-width:560px;margin:0 auto 14px;padding:12px 14px;border-radius:12px;"+
+  "background:rgba(10,18,38,.92);border:1px solid rgba(255,255,255,.25);color:#fff;text-align:center}"+
+  ".qt-start-note .qt-start-field{color:#fff}"+
+  "#setupWrap.qt-minimal .steps,#setupWrap.qt-minimal section.panel,#setupWrap.qt-minimal section.card,#setupWrap.qt-minimal .rules,#setupWrap.qt-minimal .game-rules,#setupWrap.qt-minimal .rules-top,#setupWrap.qt-minimal .rules-short,"+
+  "#setupWrap.qt-minimal .startbar,#setupWrap.qt-minimal #hostSetup{display:none!important}";
+document.head.appendChild(style);
+
+/* ---- knoppen: laptop (default) / telefoon / ik speel mee ---- */
+function relabel(btn,text){
+  var svg=btn.querySelector("svg");
+  btn.textContent="";
+  if(svg) btn.appendChild(svg);
+  btn.appendChild(document.createTextNode(" "+text));
+}
+relabel(hostBtn,"Instellen via laptop");
+relabel(joinBtn,"Ik speel mee");
+var phoneBtn=document.createElement("button");
+phoneBtn.type="button"; phoneBtn.className="mode-btn"; phoneBtn.id="modePhoneSetupBtn";
+phoneBtn.setAttribute("aria-pressed","false");
+phoneBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '+
+  'stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/>'+
+  '<path d="M12 18h.01"/></svg> Instellen via telefoon';
+modeSwitch.insertBefore(phoneBtn,joinBtn);
+
+function setActive(){
+  [[hostBtn,mode==="laptop"],[phoneBtn,mode==="phone"],[joinBtn,mode==="join"]]
+  .forEach(function(pair){
+    pair[0].classList.toggle("active",pair[1]);
+    pair[0].setAttribute("aria-pressed",String(pair[1]));
+  });
+  window.__qtSetupMode=mode;
+}
+
+/* ---- panelen ---- */
+var tvPanel=document.createElement("section");
+tvPanel.className="qt-start-panel"; tvPanel.id="qtPhoneHostPanel"; tvPanel.style.display="none";
+tvPanel.innerHTML=
+  "<h2>Instellen via telefoon</h2>"+
+  "<p>Maak de speelkamer. De beheerder verbindt daarna met zijn telefoon "+
+  "en stelt alles daar in.</p>"+
+  '<button type="button" class="qt-start-big" id="qtMakeRoomBtn">Maak speelkamer</button>'+
+  '<div id="qtTvRoom" style="display:none">'+
+  '<div class="qt-start-qr" id="qtTvQr" aria-label="QR-code voor de beheerder"></div>'+
+  "<p>Scan de QR-code met de telefoon van de beheerder, of vul deze code in:</p>"+
+  '<div class="qt-start-code" id="qtTvCode">······</div>'+
+  '<p class="qt-start-status" id="qtTvStatus" aria-live="polite"></p>'+
+  '<div class="qt-start-roster" id="qtTvRoster"></div>'+
+  "</div>"+
+  '<button type="button" class="qt-start-link" id="qtNotTvBtn">Dit is mijn telefoon, geen tv</button>';
+var header=setupWrap.querySelector("header");
+if(header&&header.nextSibling) setupWrap.insertBefore(tvPanel,header.nextSibling);
+else setupWrap.appendChild(tvPanel);
+
+var explainPanel=document.createElement("section");
+explainPanel.className="qt-start-panel"; explainPanel.id="qtPhoneExplainPanel";
+explainPanel.style.display="none";
+explainPanel.innerHTML=
+  "<h2>Instellen via telefoon</h2>"+
+  "<p>Open dit spel eerst op de tv of laptop en kies daar "+
+  "“Instellen via telefoon”. Maak daar de speelkamer.</p>"+
+  "<p>Scan daarna de QR-code op de tv, of vul hier de spelcode en je naam in. "+
+  "Je wordt dan automatisch de eerste speler en beheerder.</p>"+
+  '<label class="qt-start-field">Spelcode'+
+  '<input type="text" id="qtExplainCode" maxlength="6" autocomplete="off" '+
+  'autocapitalize="characters" placeholder="ABC123"></label>'+
+  '<label class="qt-start-field">Je naam'+
+  '<input type="text" id="qtExplainName" maxlength="24" autocomplete="name" '+
+  'placeholder="Je naam"></label>'+
+  '<button type="button" class="qt-start-big" id="qtExplainJoinBtn">Verbind als beheerder</button>'+
+  '<p class="qt-start-status" id="qtExplainStatus" aria-live="polite"></p>'+
+  '<button type="button" class="qt-start-link" id="qtIsTvBtn">Dit is toch de tv of laptop</button>';
+setupWrap.insertBefore(explainPanel,tvPanel.nextSibling);
+
+function showPanels(){
+  var minimal=(mode==="phone");
+  setupWrap.classList.toggle("qt-minimal",minimal);
+  tvPanel.style.display=(minimal&&phoneSub==="tv")?"block":"none";
+  explainPanel.style.display=(minimal&&phoneSub==="explain")?"block":"none";
+  setActive();
+  if(typeof updateJoinQr==="function") updateJoinQr();
+}
+function ensureHostView(){
+  var joinWrap=$("joinWrap");
+  var joinVisible=joinWrap&&!joinWrap.classList.contains("hidden")&&
+    document.body.classList.contains("join-mode")!==true;
+  if(document.body.classList.contains("join-mode")||
+     document.body.classList.contains("phone-mode")||joinVisible){
+    internalClick=true;
+    try{ hostBtn.click(); }catch(e){}
+    internalClick=false;
+  }
+  setupWrap.classList.remove("hidden");
+  var hs=$("hostSetup"); if(hs&&mode!=="phone") hs.classList.remove("hidden");
+}
+function chooseLaptop(){
+  mode="laptop"; intent=false;
+  try{ sessionStorage.removeItem("qt-first-admin"); }catch(e){}
+  showPanels();
+}
+function choosePhone(sub){
+  mode="phone";
+  if(sub) phoneSub=sub;
+  else if(window.playerState||window.playerName) phoneSub="explain";
+  else if(window.innerWidth<=820&&window.matchMedia&&
+          matchMedia("(pointer:coarse)").matches) phoneSub="explain";
+  else phoneSub="tv";
+  ensureHostView();
+  showPanels();
+  var btn=$("qtMakeRoomBtn");
+  if(phoneSub==="tv"&&btn&&!window.hostCode) btn.focus();
+}
+function chooseJoin(){
+  mode="join";
+  setupWrap.classList.remove("qt-minimal");
+  tvPanel.style.display="none"; explainPanel.style.display="none";
+  setActive();
+}
+hostBtn.addEventListener("click",function(){ if(!internalClick) chooseLaptop(); });
+joinBtn.addEventListener("click",function(){ if(!internalClick) chooseJoin(); });
+phoneBtn.addEventListener("click",function(){ choosePhone(); });
+$("qtNotTvBtn").addEventListener("click",function(){ choosePhone("explain"); });
+$("qtIsTvBtn").addEventListener("click",function(){ choosePhone("tv"); });
+$("qtMakeRoomBtn").addEventListener("click",function(){
+  var roomBtn=$("roomBtn");
+  if(roomBtn) roomBtn.click();
+});
+$("qtExplainJoinBtn").addEventListener("click",function(){
+  var code=($("qtExplainCode").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  var name=($("qtExplainName").value||"").trim();
+  var st=$("qtExplainStatus");
+  if(code.length!==6){ st.textContent="Vul de spelcode van 6 tekens in die op de tv staat."; return; }
+  if(!name){ st.textContent="Vul je naam in."; return; }
+  intent=true; intentName=name; typedName=name; firstAdminSentFor="";
+  try{ sessionStorage.setItem("qt-first-admin",name); }catch(e){}
+  mode="join"; setActive();
+  internalClick=true;
+  try{ joinBtn.click(); }catch(e){}
+  internalClick=false;
+  var fn=window.connectAsPlayer||window.joinRoom;
+  if(typeof fn==="function") fn(code);
+});
+
+/* QR in telefoonmodus draagt de beheerder-intentie mee. */
+if(typeof joinUrlWithCode==="function"){
+  var origJoinUrl=joinUrlWithCode;
+  window.joinUrlWithCode=function(){
+    var url=origJoinUrl();
+    if(mode==="phone"&&phoneSub==="tv"&&window.hostCode)
+      url+=(url.indexOf("?")>=0?"&":"?")+"beheer=1";
+    return url;
+  };
+}
+
+/* ---- tv-paneel spiegelen ---- */
+var lastQrKey="";
+function mirrorTv(){
+  if(mode!=="phone"||phoneSub!=="tv") return;
+  var code=window.hostCode||"";
+  var roomBtn=$("roomBtn");
+  var makeBtn=$("qtMakeRoomBtn");
+  if(makeBtn){
+    makeBtn.textContent=code?"Sluit speelkamer":"Maak speelkamer";
+  }
+  $("qtTvRoom").style.display=code?"block":"none";
+  if(!code) return;
+  $("qtTvCode").textContent=code;
+  var admin=window.hostAdminName||"";
+  var status=$("roomStatus")?$("roomStatus").textContent:"";
+  $("qtTvStatus").textContent=admin
+    ? "Beheerder verbonden: "+admin+". Instellen gebeurt op die telefoon."
+    : (status||"Wacht op de beheerder…");
+  var roster=$("lobbyRoster");
+  $("qtTvRoster").innerHTML=roster?roster.innerHTML:"";
+  var key=code+":"+mode;
+  if(key!==lastQrKey&&typeof drawQrInto==="function"&&
+     typeof joinUrlWithCode==="function"){
+    lastQrKey=key;
+    drawQrInto($("qtTvQr"),joinUrlWithCode());
+  }
+}
+
+/* ---- eerste beheerder: hostkant ---- */
+function sendToCid(cid,msg){
+  if(window.hostConns&&hostConns[cid]&&typeof sendTo==="function")
+    sendTo(hostConns[cid].conn,msg);
+}
+function rejectFirst(cid,reason){
+  sendToCid(cid,{type:"qt-first-admin-result",ok:false,reason:reason});
+  if(typeof publicState==="function")
+    sendToCid(cid,{type:"state",state:publicState()});
+}
+function handleFirstAdmin(cid,msg){
+  var name=String(msg.name||"").trim().slice(0,24);
+  if(!name){ rejectFirst(cid,"Vul je naam in."); return; }
+  if(window.G){ rejectFirst(cid,"Het spel is al gestart."); return; }
+  if(window.hostAdminName){
+    rejectFirst(cid,"Er is al een beheerder ("+hostAdminName+"). Kies hieronder je naam om mee te spelen.");
+    return;
+  }
+  var claimNames=window.hostClaims?Object.keys(hostClaims):[];
+  var staleOwnClaim=claimNames.length===1&&claimNames[0]===name;
+  if(claimNames.length&&!staleOwnClaim){
+    rejectFirst(cid,"Er zijn al spelers verbonden. Kies hieronder je naam om mee te spelen.");
+    return;
+  }
+  var roster=(typeof rosterNames==="function")?rosterNames():[];
+  var idx=roster.indexOf(name);
+  if(idx>=0&&typeof isVirtualName==="function"&&isVirtualName(name)){
+    rejectFirst(cid,name+" is een virtuele speler. Kies een andere naam.");
+    return;
+  }
+  if(idx<0){
+    /* Eerste speler: naam op plaats 1 zetten, als echte speler. */
+    var input=setupWrap.querySelector(
+      '#nameList input[type="text"],#namesList input[type="text"],'+
+      '#nameRows input[type="text"],#nameList input,#namesList input,#nameRows input');
+    if(input){
+      var li=input.closest?input.closest("li,.name-row,div"):null;
+      var kind=li?li.querySelector("select"):null;
+      if(kind&&kind.value){ kind.value="";
+        kind.dispatchEvent(new Event("change",{bubbles:true})); }
+      input.value=name;
+      input.dispatchEvent(new Event("input",{bubbles:true}));
+      input.dispatchEvent(new Event("change",{bubbles:true}));
+    }
+    if(window.config){
+      if(config.names) config.names[0]=name;
+      if(config.virtual) config.virtual[0]="";
+      if(config.types) config.types[0]="echt";
+    }
+    if(typeof renderNames==="function") renderNames();
+    if(typeof refreshPrompt==="function") refreshPrompt();
+    if(typeof onRosterChanged==="function") onRosterChanged();
+    roster=(typeof rosterNames==="function")?rosterNames():[];
+    if(roster.indexOf(name)<0){
+      rejectFirst(cid,"Naam instellen lukte niet. Kies hieronder je naam.");
+      return;
+    }
+  }
+  if(!window.hostClaims) window.hostClaims={};
+  hostClaims[name]=cid;
+  if(window.hostConns&&hostConns[cid]) hostConns[cid].name=name;
+  window.hostAdminName=name;
+  if(typeof updateLobbyUI==="function") updateLobbyUI();
+  if(typeof broadcastState==="function") broadcastState();
+  if(typeof updateStartBar==="function") updateStartBar();
+  sendToCid(cid,{type:"claim-result",ok:true,name:name});
+  sendToCid(cid,{type:"qt-first-admin-result",ok:true,name:name});
+  if(typeof publicState==="function")
+    sendToCid(cid,{type:"state",state:publicState()});
+}
+var hookedHost=null, hookedPlayer=null;
+function hookClients(){
+  var hc=window.hostPeer;
+  if(hc&&hc!==hookedHost){
+    hookedHost=hc;
+    hc.on("message",function(topic,payload){
+      if(window.hostPeer!==hc||!window.hostCrypto||
+         typeof decryptPayload!=="function") return;
+      decryptPayload(hostCrypto,payload.toString()).then(function(msg){
+        if(!msg||msg.type!=="qt-first-admin") return;
+        handleFirstAdmin(String(msg.from||""),msg);
+      }).catch(function(){});
+    });
+  }
+  var pc=window.playerPeer;
+  if(pc&&pc!==hookedPlayer){
+    hookedPlayer=pc;
+    pc.on("message",function(topic,payload){
+      if(window.playerPeer!==pc||!window.playerCrypto||
+         typeof decryptPayload!=="function") return;
+      var text=payload.toString(); if(!text) return;
+      decryptPayload(playerCrypto,text).then(function(msg){
+        if(!msg||msg.type!=="qt-first-admin-result") return;
+        if(msg.to&&msg.to!==window.playerCid) return;
+        if(msg.ok){
+          intent=false;
+          try{ sessionStorage.removeItem("qt-first-admin"); }catch(e){}
+        } else {
+          intent=false; firstAdminSentFor="";
+          try{ sessionStorage.removeItem("qt-first-admin"); }catch(e){}
+          window.__qtFirstAdminError=msg.reason||"";
+          if(typeof renderPhone==="function") renderPhone();
+        }
+      }).catch(function(){});
+    });
+  }
+}
+function sendFirstAdmin(name){
+  var key=(window.playerCode||"")+":"+name;
+  if(firstAdminSentFor===key) return;
+  var fn=(typeof sendPhone==="function")?sendPhone
+    :(typeof playerSend==="function")?playerSend
+    :(typeof phoneSend==="function")?phoneSend:null;
+  if(!fn) return;
+  firstAdminSentFor=key;
+  fn({type:"qt-first-admin",name:name});
+}
+
+/* ---- telefoon: wachten / naam voor eerste beheerder ---- */
+function phoneApp(){ return $("phoneApp")||$("phoneCard")||$("phoneSetup"); }
+function injectPhoneNote(){
+  var app=phoneApp(); if(!app) return;
+  var joinVisible=mode==="join"||intent||
+    (document.body.classList.contains("join-mode"))||
+    (document.body.classList.contains("phone-mode"));
+  if(!joinVisible) return;
+  var st=window.playerState;
+  /* Optie 3 zonder kamer: wachten tot de speelkamer open is. */
+  if(!st&&!intent&&app.querySelector("#joinCode")&&!$("qtWaitNote")){
+    var note=document.createElement("div");
+    note.className="qt-start-note"; note.id="qtWaitNote";
+    note.innerHTML="<strong>Wacht tot de speelkamer is aangemaakt</strong> op de tv of laptop. "+
+      "Scan daarna de QR-code, of vul hieronder de spelcode in.";
+    app.insertBefore(note,app.firstChild);
+  }
+  if(!st||window.playerName||st.phase!=="lobby") return;
+  if(intent&&!st.adminName){
+    if(intentName){
+      /* Herladen als beheerder: laat het bestaande herstel (claim +
+         beheerderrol) zijn werk doen in plaats van opnieuw aan te melden. */
+      var saved=null;
+      try{ saved=JSON.parse(localStorage.getItem(
+        "qt-admin-"+((window.__QT_ADMIN_CFG||{}).game||""))||"null"); }catch(e){}
+      if(saved&&saved.code===window.playerCode&&saved.name===intentName){
+        intent=false;
+        try{ sessionStorage.removeItem("qt-first-admin"); }catch(e){}
+        return;
+      }
+      sendFirstAdmin(intentName); return;
+    }
+    if($("qtFirstAdminForm")) return;
+    var form=document.createElement("div");
+    form.className="qt-start-note"; form.id="qtFirstAdminForm";
+    form.innerHTML="<strong>Jij stelt het spel in</strong>"+
+      '<label class="qt-start-field">Je naam'+
+      '<input type="text" id="qtFirstName" maxlength="24" autocomplete="name" '+
+      'placeholder="Je naam"></label>'+
+      '<button type="button" class="qt-start-big" id="qtFirstBtn">'+
+      "Start als eerste speler en beheerder</button>"+
+      '<p class="qt-start-status" id="qtFirstStatus" aria-live="polite"></p>';
+    app.insertBefore(form,app.firstChild);
+    var inp=$("qtFirstName");
+    if(typedName) inp.value=typedName;
+    inp.addEventListener("input",function(){ typedName=inp.value; });
+    $("qtFirstBtn").addEventListener("click",function(){
+      var name=(inp.value||"").trim();
+      if(!name){ $("qtFirstStatus").textContent="Vul je naam in."; return; }
+      typedName=name; intentName=name;
+      try{ sessionStorage.setItem("qt-first-admin",name); }catch(e){}
+      $("qtFirstStatus").textContent="Verbinden als beheerder…";
+      sendFirstAdmin(name);
+    });
+    return;
+  }
+  if(intent&&st.adminName&&!$("qtAdminTakenNote")){
+    var taken=document.createElement("div");
+    taken.className="qt-start-note"; taken.id="qtAdminTakenNote";
+    taken.textContent="Er is al een beheerder ("+st.adminName+"). Kies hieronder je naam om mee te spelen.";
+    app.insertBefore(taken,app.firstChild);
+  }
+  if(window.__qtFirstAdminError&&!$("qtFirstErrorNote")){
+    var err=document.createElement("div");
+    err.className="qt-start-note"; err.id="qtFirstErrorNote";
+    err.textContent=window.__qtFirstAdminError;
+    app.insertBefore(err,app.firstChild);
+  }
+}
+
+/* QR met beheer=1: meteen naar meespelen, naamformulier volgt. */
+if(intent&&params.get("code")){
+  mode="join"; setActive();
+}
+setActive();
+showPanels();
+setInterval(function(){
+  hookClients();
+  mirrorTv();
+  injectPhoneNote();
+  /* Beheerder verbonden: tv-status bijwerken. */
+  if(mode==="phone") mirrorTv();
+},400);
+window.__qtStart={mode:function(){return mode;},
+  choosePhone:choosePhone,chooseLaptop:chooseLaptop,chooseJoin:chooseJoin};
+})();
+
+</script>
+<!-- /qt-start-module -->
 </body>
 </html>

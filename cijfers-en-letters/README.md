@@ -2,6 +2,16 @@
 
 Multiplayer Cijfers en Letters voor 1 tot 12 spelers (alleen kan ook, tegen virtuele spelers), iedereen tegelijk op de telefoon, telkens valt de laagste af. Online: https://sdelr85.github.io/quiz-time/cijfers-en-letters
 
+## Startkeuze
+Bij elk spel kies je bovenaan hoe je start:
+1. **Instellen via laptop** (standaard): alle instellingen op het hostscherm.
+2. **Instellen via telefoon**: op de tv/laptop maak je alleen de speelkamer;
+   de eerste telefoon die via QR-code of spelcode toetreedt, vult zijn naam in
+   en wordt automatisch eerste speler en beheerder, met alle instellingen op
+   die telefoon.
+3. **Ik speel mee**: wacht tot de speelkamer is aangemaakt en treed toe via
+   de QR-code of door de spelcode in te typen.
+
 ## Beheerdertelefoon of laptop
 Instellingen, prompt kopiëren en het JSON-bestand toevoegen kan op twee manieren,
 en beide blijven synchroon: op de laptop/tv-pagina zelf, of op de telefoon van de

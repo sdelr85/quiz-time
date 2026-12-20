@@ -17,6 +17,16 @@ Multiplayer quiz in de stijl van De Slimste Mens, voor maximaal 12 spelers. Iede
 ## Starten
 Open `index.html` op tv of laptop, stel spelers en rondes in, laad vragen of gebruik de voorbeeldquiz, maak een spelkamer en laat spelers de QR-code scannen.
 
+## Startkeuze
+Bij elk spel kies je bovenaan hoe je start:
+1. **Instellen via laptop** (standaard): alle instellingen op het hostscherm.
+2. **Instellen via telefoon**: op de tv/laptop maak je alleen de speelkamer;
+   de eerste telefoon die via QR-code of spelcode toetreedt, vult zijn naam in
+   en wordt automatisch eerste speler en beheerder, met alle instellingen op
+   die telefoon.
+3. **Ik speel mee**: wacht tot de speelkamer is aangemaakt en treed toe via
+   de QR-code of door de spelcode in te typen.
+
 ## Beheerdertelefoon of laptop
 Instellingen, prompt kopiëren en het JSON-bestand toevoegen kan op twee manieren,
 en beide blijven synchroon: op de laptop/tv-pagina zelf, of op de telefoon van de

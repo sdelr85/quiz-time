@@ -30,6 +30,16 @@ De QR-codes in de spellen wijzen naar deze adressen. Heet de repository anders, 
 ## Spelen
 Open het spel op tv of laptop als host, maak een spelkamer en laat spelers de QR-code scannen met hun telefoon. Het host-tabblad moet open blijven tijdens het spel.
 
+## Startkeuze
+Bij elk spel kies je bovenaan hoe je start:
+1. **Instellen via laptop** (standaard): alle instellingen op het hostscherm.
+2. **Instellen via telefoon**: op de tv/laptop maak je alleen de speelkamer;
+   de eerste telefoon die via QR-code of spelcode toetreedt, vult zijn naam in
+   en wordt automatisch eerste speler en beheerder, met alle instellingen op
+   die telefoon.
+3. **Ik speel mee**: wacht tot de speelkamer is aangemaakt en treed toe via
+   de QR-code of door de spelcode in te typen.
+
 ## Beheerdertelefoon of laptop
 Instellingen, prompt kopiëren en het JSON-bestand toevoegen kan op twee manieren,
 en beide blijven synchroon: op de laptop/tv-pagina zelf, of op de telefoon van de
