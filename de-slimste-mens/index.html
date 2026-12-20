@@ -1015,7 +1015,7 @@ function buildPrompt(){
     "- ingredienten: een bekend gerecht met precies de 4 hoofdingrediënten.",
     "- krantenkop: per vraag 4 VLAAMSE krantenkoppen, recent en uit het verleden, over actualiteit en sport. Laat telkens precies 1 cruciaal woord weg (nooit een lidwoord of voorzetsel), aangeduid met ___. Geef bij ELKE kop verplicht het veld jaartal mee: het jaar waarin de kop verscheen (de gebeurtenis plaatsvond), exact 4 cijfers als tekst, bv. \"2018\". Het jaartal wordt bij de kop op het scherm getoond als hint, dus zet het jaartal zelf niet in de koptekst en kies alleen koppen waarvan het jaar eenduidig vaststaat. Spreid de jaartallen binnen een vraag (recent en ouder door elkaar). Geef alternatieven mee die ook juist gerekend mogen worden.",
     "- puzzel: 12 woorden in 3 verbanden van 4. Het veld verband is alleen de korte naam van de link tussen de 4 woorden: 1 tot hoogstens 3 woorden, bv. 'Fruit', 'Belgische steden' of 'Beroepen'. Nooit een volledige zin en geen uitleg waarom de woorden bij elkaar horen, dus niet 'Allemaal soorten fruit die aan een boom groeien' maar gewoon 'Fruit'. Het verband is concreet en controleerbaar, geen vaag thema. Alle 4 woorden passen echt in dat korte verband en geen woord past ook in een ander verband van dezelfde puzzel.",
-    "- foto: per vraag PRECIES 10 foto's uit één eenvoudige, duidelijke categorie; de speler benoemt telkens wat hij ziet en elk juist antwoord is 10 seconden. Het veld verband is alleen de korte naam van die categorie: 1 tot hoogstens 3 woorden, bv. 'Dieren', 'Belgische steden', 'Muziekinstrumenten' of 'Groenten'. Geen subtiele of slimme link (dus niet allemaal gaststeden van de Olympische Spelen, allemaal vernoemd naar een persoon of allemaal uit dezelfde eeuw): iedereen moet meteen zien dat de 10 foto's bij elkaar horen. Alle 10 antwoorden zijn verschillend, passen echt in de categorie en zijn concrete dingen die je op een foto kunt herkennen. De foto moet het antwoord zelf tonen (bv. vraag niet naar een chipsmerk met een foto van een beker) en mag het antwoord niet verraden via tekst of logo in beeld. Geef de zoekterm in het Engels en zo concreet mogelijk (bv. antwoord 'Koala' met zoekterm 'koala', antwoord 'Eiffeltoren' met zoekterm 'Eiffel Tower Paris'), want de fotodatabank is Engelstalig. Kies alleen antwoorden waarvan zeker een duidelijke foto bestaat; geen abstracte begrippen en geen obscure onderwerpen.",
+    "- foto: per vraag PRECIES 10 foto's uit één eenvoudige, duidelijke categorie; de speler benoemt telkens wat hij ziet en elk juist antwoord is 10 seconden. Het veld verband is alleen de korte naam van die categorie: 1 tot hoogstens 3 woorden, bv. 'Dieren', 'Belgische steden', 'Muziekinstrumenten' of 'Groenten'. Geen subtiele of slimme link (dus niet allemaal gaststeden van de Olympische Spelen, allemaal vernoemd naar een persoon of allemaal uit dezelfde eeuw): iedereen moet meteen zien dat de 10 foto's bij elkaar horen. Alle 10 antwoorden zijn verschillend, passen echt in de categorie en zijn concrete dingen die je op een foto kunt herkennen. De foto moet het antwoord zelf tonen (bv. vraag niet naar een chipsmerk met een foto van een beker) en mag het antwoord niet verraden via tekst of logo in beeld. Geef de zoekterm in het Engels en zo concreet mogelijk: alleen het voorwerp/dier/gebouw zelf, geen categorie, straat, plaats of gerelateerde scène (bv. antwoord 'Stemvorken' met zoekterm 'tuning fork', antwoord 'Koala' met zoekterm 'koala', antwoord 'Eiffeltoren' met zoekterm 'Eiffel Tower Paris'), want de fotodatabank is Engelstalig en de app controleert of de gevonden foto echt bij het antwoord past. Kies alleen antwoorden waarvan zeker een duidelijke foto bestaat; geen abstracte begrippen en geen obscure onderwerpen.",
     "- collectief: een moment uit het collectieve geheugen, getoond als één foto met een korte beschrijving, met 5 trefwoorden die de kern raken. Dat hoeft geen historisch feit te zijn: een beroemde film, een sportmoment, een muziekoptreden, een natuurverschijnsel of een historisch moment kan allemaal. De tekst is een korte beschrijving van hoogstens 2-3 zinnen die het moment schetst, zonder dat de 5 trefwoorden er letterlijk in voorkomen. Geef een zoekterm in het Engels waarmee een passende, herkenbare foto te vinden is (bv. 'Berlin Wall 1989' of 'Apollo 11 moon landing'), want de fotodatabank is Engelstalig: kies alleen onderwerpen waarvan zeker zo'n foto bestaat, zoals een bekend gebouw, een beroemd moment of een herkenbaar natuurverschijnsel. Geen filmpje nodig.",
     "- finale: lever PRECIES "+FINALE_QUESTIONS+" finale vragen, nooit minder. De finale gaat om beurten door tot de klok van een finalist op nul staat, dus één vraag per finalist is veel te weinig: met "+FINALE_QUESTIONS+" vragen kan de volledige finale gevuld worden zonder dat een vraag herhaald wordt. Elke finale vraag is een open vraag (\"Wat weet je over ...?\") met PRECIES 5 verschillende kernwoorden (trefwoorden) die een kenner zeker zou noemen: geen vraag met 4 of 6 kernwoorden, geen dubbele onderwerpen en geen kernwoord dat letterlijk in de vraag staat. Varieer de onderwerpen breed (sport, geschiedenis, aardrijkskunde, wetenschap, cultuur, eten, muziek) en spreid makkelijk en moeilijk.",
     "",
@@ -1738,10 +1738,65 @@ function firstLoadable(urls){
   }
   return tryNext(0);
 }
+/* Foto-relevantie: een gevonden foto moet het antwoord zelf tonen.
+   Vroeger werd de eerste Commons-treffer genomen zonder controle;
+   de zoekdienst zoekt ook in beschrijvingen, dus bv. "stemvorken"
+   kon een straatfoto opleveren waarin het woord alleen in de
+   beschrijving stond. Nu telt alleen een kandidaat waarvan de
+   bestandstitel echt bij de zoekterm/het antwoord past, en vallen
+   straten, borden, kaarten, logo's en naamgenoten af. */
+function fotoNorm(t){
+  return String(t||"").toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+function fotoStem(w){
+  if(w.length>5 && /en$/.test(w)) return w.slice(0,-2);
+  if(w.length>4 && /s$/.test(w)) return w.slice(0,-1);
+  return w;
+}
+function fotoTokens(t){
+  var stop={the:1,and:1,van:1,de:1,het:1,een:1,in:1,op:1,te:1,for:1,with:1};
+  return fotoNorm(t).split(" ").filter(function(w){
+    return w.length>=3 && !stop[w];
+  }).map(fotoStem);
+}
+function fotoTokenMatch(a,b){
+  return a===b || (a.length>=5 && b.length>=5 &&
+    (a.indexOf(b)===0 || b.indexOf(a)===0));
+}
+/* Score een kandidaat-foto tegen zoekterm + antwoord. Alleen een
+   treffer in de titel telt echt; alleen in de beschrijving is te
+   zwak (dat was de straatfoto bij "stemvorken"). */
+function fotoScore(title,desc,terms){
+  var titleNorm=fotoNorm(title), descNorm=fotoNorm(desc);
+  var titleTokens=fotoTokens(title), descTokens=fotoTokens(desc);
+  var termTokens=[];
+  (terms||[]).forEach(function(t){ termTokens=termTokens.concat(fotoTokens(t)); });
+  if(!termTokens.length) return -1;
+  var bad=/\b(street|straat|road|avenue|laan|sign|bord|plaque|gedenkplaat|map|kaart|logo|coat of arms|wapen|flag|vlag|stamp|postzegel|coin|munt)\b/;
+  var termText=" "+(terms||[]).map(fotoNorm).join(" ")+" ";
+  var badHit=titleNorm.match(bad);
+  if(badHit && termText.indexOf(" "+badHit[1]+" ")<0) return -1;
+  var score=0, titleHits=0;
+  (terms||[]).forEach(function(t){
+    var phrase=fotoNorm(t);
+    if(phrase.length>=4 && titleNorm.indexOf(phrase)>=0) score+=50;
+    else if(phrase.length>=4 && descNorm.indexOf(phrase)>=0) score+=6;
+  });
+  termTokens.forEach(function(tt){
+    if(titleTokens.some(function(x){ return fotoTokenMatch(x,tt); })){
+      score+=12; titleHits++;
+    }else if(descTokens.some(function(x){ return fotoTokenMatch(x,tt); })){
+      score+=3;
+    }
+  });
+  if(!titleHits) return -1;
+  return score;
+}
 function commonsSearch(zoekterm,suffix,retry){
   var url="https://commons.wikimedia.org/w/api.php?action=query&generator=search"+
     "&gsrsearch="+encodeURIComponent(zoekterm+suffix)+
-    "&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|mime&iiurlwidth=900"+
+    "&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=900"+
     "&format=json&origin=*";
   return fetch(url).then(function(r){ return r.json(); }).then(function(data){
     /* Commons weigert soms met "search too busy": even wachten en
@@ -1753,61 +1808,113 @@ function commonsSearch(zoekterm,suffix,retry){
       ? Object.keys(data.query.pages).map(function(k){ return data.query.pages[k]; }) : [];
     pages.sort(function(a,b){ return (a.index||99)-(b.index||99); });
     var candidates=[];
-    pages.forEach(function(p){
-      var info=p.imageinfo && p.imageinfo[0];
+    pages.forEach(function(pg){
+      var info=pg.imageinfo && pg.imageinfo[0];
       if(!info) return;
       if(info.mime && info.mime.indexOf("image/")!==0) return;
       var u=info.thumburl||info.url;
-      if(u) candidates.push(u);
+      if(!u) return;
+      var desc="";
+      try{
+        desc=String((info.extmetadata&&info.extmetadata.ImageDescription&&
+          info.extmetadata.ImageDescription.value)||"").replace(/<[^>]*>/g," ");
+      }catch(e){}
+      candidates.push({url:u,title:String(pg.title||"").replace(/^File:/i,""),
+        desc:desc,index:pg.index||99});
     });
     return candidates;
   }).catch(function(){ return []; });
 }
-/* Foto zoeken op Wikimedia Commons. Alleen een gevonden foto wordt
-   bewaard: een mislukte poging (netwerk, trage server) mag niet
-   betekenen dat de foto voor de rest van het spel ontbreekt. */
-function fetchPhoto(zoekterm){
-  if(!zoekterm) return Promise.resolve("");
-  if(mediaCache["p:"+zoekterm]) return Promise.resolve(mediaCache["p:"+zoekterm]);
-  return commonsSearch(zoekterm," filetype:bitmap").then(function(candidates){
-    return candidates.length ? candidates
-      : commonsSearch(zoekterm,"");
-  }).then(firstLoadable).then(function(u){
-    if(u) mediaCache["p:"+zoekterm]=u;
-    return u;
-  });
+/* Alleen kandidaten die de relevantiecontrole halen, beste eerst. */
+function relevanteFotos(candidates,terms){
+  return (candidates||[]).map(function(c){
+    c.score=fotoScore(c.title,c.desc,terms);
+    return c;
+  }).filter(function(c){ return c.score>=12; })
+    .sort(function(a,b){ return (b.score-a.score)||(a.index-b.index); })
+    .map(function(c){ return c.url; });
 }
-/* Terugval: de hoofdfoto van het Wikipedia-artikel (Nederlands en
-   Engels). Voor bekende gebouwen, dieren en momenten is dat bijna
-   altijd een herkenbare foto. */
-function wikiPhoto(term){
+/* Foto zoeken op Wikimedia Commons: eerst op bestandstitel
+   (intitle:), daarna gewone zoekopdracht, telkens met
+   relevantiecontrole tegen zoekterm + antwoord. Alleen een
+   gevonden foto wordt bewaard: een mislukte poging mag niet
+   betekenen dat de foto voor de rest van het spel ontbreekt. */
+function fetchPhoto(zoekterm,terms){
+  if(!zoekterm) return Promise.resolve("");
+  var alle=(terms&&terms.length)?terms:[zoekterm];
+  var cacheKey="p:"+alle.join("|").toLowerCase();
+  if(mediaCache[cacheKey]) return Promise.resolve(mediaCache[cacheKey]);
+  var phrase=String(zoekterm).replace(/"/g,"");
+  return commonsSearch('intitle:"'+phrase+'"'," filetype:bitmap")
+    .then(function(c){ return relevanteFotos(c,alle); })
+    .then(function(urls){
+      return urls.length ? urls
+        : commonsSearch(zoekterm," filetype:bitmap")
+            .then(function(c){ return relevanteFotos(c,alle); });
+    }).then(firstLoadable).then(function(u){
+      if(u) mediaCache[cacheKey]=u;
+      return u;
+    });
+}
+/* Terugval: Wikipedia, maar alleen als de artikeltitel echt bij de
+   zoekterm/het antwoord past (exacte titel eerst, daarna zoeken met
+   titelcontrole). Zo eindigt een straat, lijst of film nooit als
+   foto van het antwoord. */
+function wikiPhoto(term,terms){
   if(!term) return Promise.resolve("");
-  if(mediaCache["w:"+term]) return Promise.resolve(mediaCache["w:"+term]);
-  function search(lang){
-    var url="https://"+lang+".wikipedia.org/w/api.php?action=query&generator=search"+
-      "&gsrsearch="+encodeURIComponent(term)+
-      "&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=900"+
-      "&format=json&origin=*";
-    return fetch(url).then(function(r){ return r.json(); }).then(function(data){
-      var pages=data && data.query && data.query.pages
-        ? Object.keys(data.query.pages).map(function(k){ return data.query.pages[k]; }) : [];
-      pages.sort(function(a,b){ return (a.index||99)-(b.index||99); });
-      return pages.map(function(p){
-        return p.thumbnail && p.thumbnail.source;
-      }).filter(function(u){ return !!u; });
-    }).catch(function(){ return []; });
+  var alle=(terms&&terms.length)?terms:[term];
+  var cacheKey="w:"+alle.join("|").toLowerCase();
+  if(mediaCache[cacheKey]) return Promise.resolve(mediaCache[cacheKey]);
+  function api(lang,params){
+    var qs=Object.keys(params).map(function(k){
+      return encodeURIComponent(k)+"="+encodeURIComponent(params[k]);
+    }).join("&");
+    return fetch("https://"+lang+".wikipedia.org/w/api.php?"+qs)
+      .then(function(r){ return r.json(); }).catch(function(){ return null; });
   }
-  return search("nl").then(function(nl){
-    return nl.length ? nl : search("en");
-  }).then(firstLoadable).then(function(u){
-    if(u) mediaCache["w:"+term]=u;
-    return u;
-  });
+  function pagesOf(data){
+    var pages=data && data.query && data.query.pages;
+    if(!pages) return [];
+    var list=Array.isArray(pages)?pages:Object.keys(pages).map(function(k){ return pages[k]; });
+    return list.sort(function(a,b){ return (a.index||99)-(b.index||99); });
+  }
+  function thumb(pg){ return pg && pg.thumbnail && pg.thumbnail.source; }
+  function exact(lang){
+    return api(lang,{action:"query",format:"json",formatversion:"2",origin:"*",
+      prop:"pageimages",piprop:"thumbnail",pithumbsize:"900",
+      redirects:"1",titles:term}).then(function(data){
+      var pg=pagesOf(data)[0];
+      if(!pg || pg.missing!=null || !thumb(pg)) return [];
+      /* Doorverwijzing gevolgd: de eindtitel moet nog bij de
+         zoekterm/het antwoord passen. */
+      return fotoScore(pg.title,"",alle)>=12 ? [thumb(pg)] : [];
+    });
+  }
+  function search(lang){
+    return api(lang,{action:"query",format:"json",formatversion:"2",origin:"*",
+      generator:"search",gsrsearch:term,gsrlimit:"8",
+      prop:"pageimages",piprop:"thumbnail",pithumbsize:"900"})
+    .then(function(data){
+      var bad=/(film|televisie|tv-serie|lijst van|doorverwijs|album|single|boek|roman)/;
+      return pagesOf(data).filter(function(pg){
+        return thumb(pg) && !bad.test(fotoNorm(pg.title)) &&
+          fotoScore(pg.title,"",alle)>=12;
+      }).map(thumb);
+    });
+  }
+  return exact("nl").then(function(u){ return u.length?u:exact("en"); })
+    .then(function(u){ return u.length?u:search("nl"); })
+    .then(function(u){ return u.length?u:search("en"); })
+    .then(firstLoadable).then(function(u){
+      if(u) mediaCache[cacheKey]=u;
+      return u;
+    });
 }
 /* Zoek een foto met meerdere zoektermen (eerst de Engelse zoekterm
-   uit de vragenlijst, dan het antwoord zelf) en daarna via
-   Wikipedia. Een foto mag niet ontbreken, dus pas als alles faalt
-   komt er een lege string terug. */
+   uit de vragenlijst, dan het antwoord zelf), telkens met
+   relevantiecontrole, en daarna via Wikipedia. Een foto mag niet
+   ontbreken, maar een irrelevante foto is erger: pas als alles
+   faalt komt er een lege string terug en wordt de vraag vervangen. */
 function photoTerms(zoekterm,label){
   var seen={}, out=[];
   [zoekterm,label].forEach(function(t){
@@ -1820,13 +1927,13 @@ function findPhoto(terms){
   var list=(terms||[]).filter(function(t){ return !!t; });
   function tryCommons(i){
     if(i>=list.length) return tryWiki(0);
-    return fetchPhoto(list[i]).then(function(u){
+    return fetchPhoto(list[i],list).then(function(u){
       return u || tryCommons(i+1);
     });
   }
   function tryWiki(i){
     if(i>=list.length) return Promise.resolve("");
-    return wikiPhoto(list[i]).then(function(u){
+    return wikiPhoto(list[i],list).then(function(u){
       return u || tryWiki(i+1);
     });
   }
@@ -1990,9 +2097,9 @@ function fotoCheckHTML(){
   if(!fotoCheck.done) return "";
   if(fotoCheck.ok>=fotoCheck.total)
     return '<p style="margin-top:10px;color:#d9ffe6;font-weight:700">✓ Foto\'s: alle '+
-      fotoCheck.total+" beschikbaar.</p>";
+      fotoCheck.total+" gecontroleerd en beschikbaar.</p>";
   return '<p class="warnline">Foto\'s: maar '+fotoCheck.ok+" van "+
-    fotoCheck.total+" gevonden. Genereer opnieuw met de prompt, of vervang "+
+    fotoCheck.total+" passende foto's gevonden. Genereer opnieuw met de prompt, of vervang "+
     "tijdens het spel een vraag met ontbrekende foto's.</p>";
 }
 var songAudio=null;
@@ -2900,7 +3007,9 @@ function publicPrompt(){
   if(type==="krantenkop") return "Vul het ontbrekende woord in";
   if(type==="samengesteld") return "Samengestelde woorden met: "+q.woord;
   if(type==="puzzel") return "Vind de drie verbanden";
-  if(type==="foto") return "Wat zie je op de foto?";
+  if(type==="foto") return G.current.mode==="supplement"
+    ? "Aanvullen uit geheugen: welke foto's ontbreken nog?"
+    : "Wat zie je op de foto?";
   if(type==="collectief") return q.titel;
   if(type==="finale") return q.vraag;
   return "";
@@ -2986,6 +3095,17 @@ function questionHTML(preview){
               ? '<figcaption>'+esc(it.label)+' <small>gemist</small></figcaption>' : "")+
           '</figure>';
       }).join("")+"</div>";
+  }
+  else if(isMediaType(type) && type==="foto" && cur.mode==="supplement" && !isReveal()){
+    /* Aanvullen in de Foto-ronde gebeurt uit geheugen: de foto's
+       worden niet opnieuw getoond, ook niet als thumbnail. Alleen
+       de vakjes met gevonden/gemiste antwoorden blijven zichtbaar.
+       In de onthulling daarna mag de foto weer verschijnen. */
+    var foundS=cur.items.filter(function(x){ return x.foundBy; }).length;
+    html+='<div class="kicker">Aanvullen uit geheugen · '+foundS+' van '+
+      cur.items.length+' gevonden · foto\'s blijven verborgen</div>'+
+      '<div class="photo-fallback">Welke foto\'s ontbreken nog?</div>'+
+      slotsHTML();
   }
   else if(isMediaType(type)){
     var it=cur.items[cur.mediaIdx];
@@ -3245,7 +3365,9 @@ function renderGame(){
               ". "+esc(cur.player)+" vult aan tot "+roundTarget(currentType(),cur)+
               ". Klok loopt af; elk juist woord +20 sec."
             : esc(cur.player)+" vult aan wat "+esc(cur.mainPlayer)+
-              " miste. Klok loopt af; elk juist antwoord levert seconden op.")
+              " miste."+(currentType()==="foto"
+                ? " De foto's worden niet opnieuw getoond: aanvullen uit geheugen."
+                : "")+" Klok loopt af; elk juist antwoord levert seconden op.")
         : (currentType()==="samengesteld"
             ? "Noem samenstellingen met het basiswoord. Vind er 5 van 10; elk juist woord +20 sec. Klok loopt af."
             : currentType()==="collectief"
@@ -3274,7 +3396,9 @@ function renderGame(){
         (botTurn
           ? '<span class="badge">'+esc(cur.player)+
             ' zegt zijn antwoorden hardop</span>'
-          : '<button type="button" class="btn big" data-action="pas">Pas / klaar</button>'+
+          : (currentType()==="foto"
+              ? '<button type="button" class="btn big" data-action="pas">Pas / klaar (beheerder)</button>'
+              : '<button type="button" class="btn big" data-action="pas">Pas / klaar</button>')+
             (isMediaType(currentType())&&currentType()!=="waarbenik"
               ? '<button type="button" class="btn" data-action="volgende-media">Volgende foto</button>' : ""))+
         (juryHasPhone
@@ -3415,9 +3539,13 @@ function doAction(action,actor,data){
   else if(action==="replace-geluid") replaceGeluidQuestion();
   else if(action==="replace-foto") replaceFotoQuestion();
   else if(action==="pas"){
-    if(actor==="__tv" || actor===answererName() || isJuryActor(actor)){
-      if(G.phase==="turn") endTurn("pas");
-    }
+    /* Foto-ronde: passen voor één foto is "Volgende foto" bij de
+       deelnemer; de hele beurt beëindigen kan alleen jury/beheerder
+       (of het tv-scherm), zodat één tik nooit de ronde weggooit. */
+    var magPassen=currentType()==="foto"
+      ? (actor==="__tv" || isJuryActor(actor) || isAdminActor(actor))
+      : (actor==="__tv" || actor===answererName() || isJuryActor(actor));
+    if(magPassen && G.phase==="turn") endTurn("pas");
   }
   else if(action==="volgende-media"){
     if((actor==="__tv"||actor===answererName()||isJuryActor(actor)) &&
@@ -4273,10 +4401,10 @@ function renderPhone(){
               ? '<p>'+(st.audioStatus==="beschikbaar"?"✓ Fragment beschikbaar.":
                  st.audioStatus==="niet-beschikbaar"?"✗ Geen fragment; jury geeft een hint.":
                  "Fragment wordt getest…")+'</p>' : "")+
-            '<div class="btnrow"><button type="button" class="btn big" data-paction="pas">Pas / klaar</button>'+
             (st.type==="foto"
-              ? '<button type="button" class="btn" data-paction="volgende-media">Volgende foto</button>' : "")+
-            '</div>'
+              ? '<div class="btnrow"><button type="button" class="btn big" data-paction="volgende-media">Volgende foto</button></div>'+
+                '<p>Weet je deze foto niet? Tik op Volgende foto. Passen voor de hele beurt doet de jury/beheerder.</p>'
+              : '<div class="btnrow"><button type="button" class="btn big" data-paction="pas">Pas / klaar</button></div>')
           : '<p>'+(st.type==="collectief"
               ? "Bekijk de foto en beschrijving op tv; daarna start je beurt."
               : st.mode==="finale"
@@ -4337,6 +4465,11 @@ function renderPhone(){
     if(st.phase==="turn-intro" && st.mediaMissing>0)
       btns.push('<button type="button" class="btn accent" data-paction="replace-foto">'+
         'Vervang door een vraag met alle foto\'s</button>');
+    /* In de Foto-ronde beëindigt alleen jury/beheerder de beurt;
+       de deelnemer heeft alleen "Volgende foto". */
+    if(st.type==="foto" && st.phase==="turn" && !isJury &&
+        !(st.virtual && st.virtual[st.answerer]))
+      btns.push('<button type="button" class="btn" data-paction="pas">Pas / klaar</button>');
     if(st.paused)
       btns.push('<button type="button" class="btn primary big" data-paction="resume">Hervat het spel</button>');
     else if(st.phase!=="lobby"&&st.phase!=="winner")
