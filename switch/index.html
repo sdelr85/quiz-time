@@ -1384,7 +1384,7 @@ function roundTitle(r){
   if(r.type==="duel2") return "Duwen";
   if(r.up===3) return "Sprong";
   if(r.up===2 && r.down===2) return "Alles of niets";
-  if(r.up===2 && r.down===1) return "Risico";
+  if(r.up===2 && r.down===1) return r.fase===4 ? "Risico" : "Klimmen";
   if(r.up===2) return "Klimmen";
   return "Stap";
 }
@@ -4104,11 +4104,18 @@ function setupPushDuel(){
   G.pushRoundCount=G.pushQueue.length;
   var seen={};
   G.pushQueue.forEach(function(q){ seen[qKey(q)]=true; });
-  G.pushFinaleDeck=shuffle(G.quiz.finale).filter(function(q){
+  var finaleDeck=shuffle(G.quiz.finale).filter(function(q){
     var k=qKey(q);
     if(seen[k] || isUsed(q)) return false;
     seen[k]=true; return true;
   });
+  /* Reserveer altijd finalevragen voor de finale zelf: een heel lang
+     duwduel mag de hele voorraad niet opeten, anders start de finale
+     daarna met nul vragen. Het duwduel krijgt de rest; raakt die op,
+     dan kiest de beheerder de finalist (push-exhausted) en blijft er
+     nog een speelbare finale over. */
+  var reserve=Math.min(20,finaleDeck.length);
+  G.pushFinaleDeck=finaleDeck.slice(0,Math.max(0,finaleDeck.length-reserve));
   G.pushUsedFinale={};
   G.duelPair=[G.pushA,G.pushB]; G.duelLabel="Duwduel";
 }
