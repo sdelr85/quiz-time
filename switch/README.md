@@ -4,6 +4,7 @@ Multiplayer quiz in de stijl van het tv-programma Switch. Spelers staan in een r
 
 ## Kenmerken
 - 2 tot 20 spelers, aanvullen met virtuele spelers tot maximaal 6 (altijd minstens 2 echte spelers)
+- Fout antwoord kost vanaf ronde 1 altijd 1 plaats (+3/-1, +2/-1, +1/-1, +2/-1 in de opvulfases); bij de laatste 3 spelers blijft het: 4 spelers +2/-2, 3 spelers duels, 2 spelers duwduel
 - Telefoons als drukknoppen via QR-code en spelcode, beheerder speelt mee
 - Vragen genereren via kopieerbare AI-prompt (JSON, neutrale naam switch.json), voorbeeldquiz ingebouwd
 - Foto- en geluidsvragen, Vlaamse presentatorstem, pauzeren en hervatten
