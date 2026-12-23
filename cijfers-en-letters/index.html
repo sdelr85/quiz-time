@@ -1342,7 +1342,7 @@ function shuffleBankOrderNoWord(order,letters){
 /* Veilige parser voor + - x : en haakjes. Tussenresultaten moeten
    positieve gehele getallen zijn; delen moet exact uitkomen. */
 function parseExpression(src){
-  var s=String(src||"").replace(/[×xX]/g,"*").replace(/[÷:]/g,"/").replace(/,/g,".").trim();
+  var s=String(src||"").replace(/[×xX]/g,"*").replace(/[÷:]/g,"/").replace(/[−–]/g,"-").replace(/,/g,".").trim();
   if(!s)return {error:"Lege berekening."};
   var pos=0,used=[];
   function peek(){return s[pos]||"";}
@@ -1988,6 +1988,85 @@ function resumeRevealSpeech(){
   speakVirtualAnswersThen(pending.turn,pending.virtualResults,pending.index,
     ++revealSpeechSerial,pending.summary);
 }
+/* Onthulling overlopen: eerst het beste van de spelers, daarna de
+   correcte oplossing. Bij exact/langste-al-gevonden geen dubbele
+   herhaling van dezelfde oplossing. lines gaat naar tv en telefoon,
+   speech naar de presentator (berekeningen zonder haakjes). */
+function buildRevealInfo(turn){
+  var lines=[],speech="";
+  if(turn.type==="L"){
+    var valid=turn.results.filter(function(r){return r.valid;});
+    var bestLen=valid.length?Math.max.apply(null,valid.map(function(r){
+      return r.word.length;})):0;
+    var best=valid.filter(function(r){return r.word.length===bestLen;})
+      .sort(function(a,b){return a.atMs-b.atMs;})[0];
+    var found=bestWordsFor(turn.letters);
+    var lengths=Object.keys(found).map(Number).sort(function(a,b){return b-a;});
+    var maxWord=lengths.length?found[lengths[0]][0]:"";
+    var maxLen=lengths.length?lengths[0]:0;
+    if(best){
+      speech="Het langste woord van de spelers is "+best.word.toUpperCase()+
+        " van "+best.name+", goed voor "+best.points+" punten.";
+      lines.push({label:"Beste woord",text:best.word.toUpperCase()+
+        " van "+best.name+" ("+bestLen+" letters)"});
+    }else{
+      speech="Niemand had een geldig woord.";
+    }
+    if(maxWord&&maxLen>bestLen){
+      speech+=" Er kon nog langer: "+maxWord.toUpperCase()+", "+
+        maxLen+" letters.";
+      lines.push({label:"Langste woord dat kon",
+        text:maxWord.toUpperCase()+" ("+maxLen+" letters)"});
+    }else if(best&&maxLen===bestLen){
+      speech+=" Dat was ook het langste woord dat kon.";
+    }
+  }else{
+    var validC=turn.results.filter(function(r){return r.valid&&r.diff!=null;});
+    var bestDiff=validC.length?Math.min.apply(null,validC.map(function(r){
+      return r.diff;})):null;
+    var bestC=validC.filter(function(r){return r.diff===bestDiff;})
+      .sort(function(a,b){return a.atMs-b.atMs;})[0];
+    var solParsed=turn.solution?parseExpression(turn.solution):{error:"geen"};
+    var solValue=!solParsed.error?solParsed.value:null;
+    var solExact=solValue===turn.target;
+    if(bestC&&bestDiff===0){
+      var exactNames=validC.filter(function(r){return r.diff===0;})
+        .map(function(r){return r.name;});
+      speech=exactNames.join(" en ")+
+        (exactNames.length===1?" heeft":" hebben")+
+        " het doelgetal exact. De berekening van "+bestC.name+": "+
+        spokenExpression(bestC.expr)+" is "+turn.target+". 10 punten.";
+      lines.push({label:"Exact gehaald",text:bestC.name+": "+
+        bestC.expr+" = "+turn.target});
+    }else{
+      if(bestC){
+        speech="De beste berekening is van "+bestC.name+": "+
+          spokenExpression(bestC.expr)+" is "+bestC.value+", "+
+          bestDiff+" vanaf "+turn.target+", goed voor "+
+          bestC.points+" punten.";
+        lines.push({label:"Beste berekening",text:bestC.name+": "+
+          bestC.expr+" = "+bestC.value+" ("+bestDiff+" vanaf "+
+          turn.target+")"});
+      }else{
+        speech="Niemand had een geldige berekening.";
+      }
+      if(turn.solution&&solValue!=null){
+        if(solExact){
+          speech+=" De correcte oplossing was: "+
+            spokenExpression(turn.solution)+" is "+turn.target+".";
+          lines.push({label:"Correcte oplossing",
+            text:turn.solution+" = "+turn.target});
+        }else{
+          speech+=" Exact kon niet. Het dichtst mogelijke was: "+
+            spokenExpression(turn.solution)+" is "+solValue+".";
+          lines.push({label:"Dichtst mogelijke",
+            text:turn.solution+" = "+solValue});
+        }
+      }
+    }
+  }
+  return {speech:speech,lines:lines};
+}
 function revealTurn(){
   var turn=G.turn;
   turn.results=computeResults();
@@ -2001,19 +2080,8 @@ function revealTurn(){
       else{p.scoreRound+=r.points;p.scoreTotal+=r.points;}
     });
   }
-  var top=turn.results[0];
-  var speech;
-  if(turn.type==="L"){
-    speech=top&&top.valid
-      ?"Het langste woord is "+top.word.toUpperCase()+" van "+top.name+", goed voor "+top.points+" punten."
-      :"Niemand had een geldig woord.";
-  }else{
-    var exact=turn.results.filter(function(r){return r.diff===0;});
-    speech=exact.length
-      ?exact.map(function(r){return r.name;}).join(" en ")+
-        (exact.length===1?" heeft":" hebben")+" het doelgetal exact: 10 punten."
-      :"Niemand haalde het doelgetal exact.";
-  }
+  turn.revealInfo=buildRevealInfo(turn);
+  var speech=turn.revealInfo.speech;
   /* Elke virtuele speler zegt eerst zelf zijn antwoord; de onthulling
      blijft lang genoeg staan tot iedereen uitgesproken is. */
   var virtualResults=turn.results.filter(function(r){return isVirtualPlayer(r.name);});
@@ -2024,7 +2092,9 @@ function revealTurn(){
     prefetchVoice(text,virtualVoiceStyle(r.name));
   });
   prefetchVoice(speech,"presenter");
-  setDeadline(soundOn&&virtualResults.length
+  /* Ook zonder virtuele spelers blijft de onthulling staan tot de
+     presentator de beste berekening en de oplossing heeft overlopen. */
+  setDeadline(soundOn
     ?clamp(Math.ceil(spokenChars/12)+3,9,60)
     :9);
   sync();
@@ -2284,17 +2354,11 @@ function resultsHTML(turn){
       (r.bonus?' <span class="bonus">+'+r.bonus+" bonus</span>":"")+
       '</td><td class="pts">'+r.points+" pt</td></tr>";
   }).join("");
-  var extra="";
-  if(turn.type==="C"&&turn.solution)
-    extra='<p class="solution-line">Mogelijk: <strong>'+
-      esc(turn.solution)+" = "+turn.target+"</strong></p>";
-  if(turn.type==="L"){
-    var found=bestWordsFor(turn.letters);
-    var lengths=Object.keys(found).map(Number).sort(function(a,b){return b-a;});
-    if(lengths.length)
-      extra='<p class="solution-line">Langste woord: <strong>'+
-        esc(found[lengths[0]][0].toUpperCase())+"</strong> ("+lengths[0]+" letters)</p>";
-  }
+  var info=turn.revealInfo||buildRevealInfo(turn);
+  var extra=info.lines.map(function(l){
+    return '<p class="solution-line">'+esc(l.label)+': <strong>'+
+      esc(l.text)+"</strong></p>";
+  }).join("");
   return '<div class="results"><table><tr><th>Speler</th><th>'+
     (turn.type==="L"?"Woord":"Berekening")+'</th><th style="text-align:right">Punten</th></tr>'+
     rows+"</table></div>"+extra;
@@ -2707,6 +2771,8 @@ function publicState(){
       return {name:name,word:(turn.submissions[name]||{}).text||"",jury:juryFor(name)};
     }):[],
     results:turn&&G.phase==="reveal"?turn.results:null,
+    revealLines:turn&&G.phase==="reveal"&&turn.revealInfo
+      ?turn.revealInfo.lines:null,
     deadline:G.deadline||0,durationMs:G.durationMs||0,
     clockRemaining:timerRemainingMs(),serverNow:Date.now(),
     winner:G.winner,eliminatedName:G.eliminatedName,tied:G.tied.slice()
@@ -3526,7 +3592,10 @@ function renderPhone(){
     var my=st.results.filter(function(r){return r.name===me;})[0];
     status=my?("+"+my.points+" punten"):"De punten zijn verdeeld";
     sub=my?esc(my.reason)+(my.bonus?" · +"+my.bonus+" bonus":""):"Kijk naar de tv.";
-    extra=phoneTilesHTML(st);
+    extra=phoneTilesHTML(st)+(st.revealLines||[]).map(function(l){
+      return '<p class="phone-sub" style="margin-top:8px">'+esc(l.label)+
+        ": <strong>"+esc(l.text)+"</strong></p>";
+    }).join("");
   }else if(st.phase==="elimination"){
     status=st.eliminatedName===me?"Je valt af":st.eliminatedName+" valt af";
     sub=st.eliminatedName===me?"Je kijkt mee en kan nog jury zijn.":"Kijk naar de tv.";

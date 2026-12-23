@@ -51,3 +51,17 @@ Boodschapfases (ronde-intro, "Letters", "Cijfers") hebben een veiligheids-
 deadline: als de presentatorstem-callback verloren gaat (bv. door een
 herhaling na "Geluid aanzetten"), gaat het spel toch verder in plaats van
 vast te lopen, en de beheerder heeft altijd een "Verder"-knop.
+
+## Onthulling overlopen
+Bij cijfers loopt de presentator bij de onthulling eerst de beste
+berekening van de spelers over (naam, berekening natuurlijk voorgelezen
+zonder haakjes, uitkomst en afstand tot het doelgetal) en daarna de
+correcte oplossing. Haalde iemand het doelgetal exact, dan wordt alleen
+die berekening overlopen en gezegd dat het exact was, zonder de oplossing
+nog eens te herhalen. Kan het doelgetal niet exact (alleen bij een
+aangeleverde set), dan zegt hij wat het dichtst mogelijke was.
+Bij letters zegt de presentator het langste woord van de spelers en
+daarna het langste woord dat met de letters kon, als dat langer is dan
+wat de spelers vonden; vonden zij al het langste, dan zegt hij dat erbij
+zonder een ander woord te herhalen. Dezelfde regels staan op tv en op de
+telefoons. De onthulling blijft staan tot de presentator uitgesproken is.
