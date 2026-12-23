@@ -404,10 +404,11 @@
   .tl-row .ev{flex:1}
   .tl-row .yr{color:var(--cyan);font-weight:900}
   .tl-row.found{border-color:var(--green);background:rgba(92,201,138,.13)}
-  .tl-move{display:flex;gap:6px}
-  .tl-move button{width:42px;height:42px;border-radius:10px;border:1px solid var(--line);
-    background:rgba(245,185,33,.12);color:var(--ink);font-size:1.15rem;font-weight:900}
-  .tl-move button:disabled{opacity:.3}
+  .tl-nums{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .tl-nums button{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);
+    background:rgba(245,185,33,.10);color:var(--ink);font-size:1.1rem;font-weight:900;cursor:pointer}
+  .tl-nums button.sel{background:var(--gold);border-color:var(--gold);color:#1a1405}
+  .tl-nums button:disabled{opacity:.3}
   .omschr{max-width:900px;margin:16px auto;border:1px solid var(--line);border-radius:18px;
     padding:26px 28px;background:rgba(8,18,52,.78);font-size:clamp(1.25rem,3.6vh,1.9rem);
     font-weight:800;line-height:1.35}
@@ -686,7 +687,7 @@ var ROUND_DEFS={
   samengesteld:{title:"Samengestelde woorden",per:20,
     uitleg:"Noem samenstellingen met het basiswoord. Vind er 5 van de 10 op de jurylijst; elk juist woord: +20 sec."},
   tijdlijn:{title:"De tijdlijn",per:20,
-    uitleg:"Zet 5 gebeurtenissen op volgorde, oud naar nieuw. Eén poging per kandidaat; de app zegt alleen hoeveel er juist staan. Elk nieuw juist geplaatst item: +20 sec."},
+    uitleg:"Geef elke gebeurtenis een nummer van 1 tot 5, 1 is de oudste. Eén poging per kandidaat; de app zegt alleen hoeveel er juist staan. Elk nieuw juist geplaatst item: +20 sec."},
   geluid:{title:"Geluidsfragment",per:20,
     uitleg:"Noem titel, artiest, jaartal en nationaliteit. Elk deel: +20 sec. Jaartal: twee gokken."},
   waarbenik:{title:"Waar ben ik?",per:20,
@@ -696,9 +697,9 @@ var ROUND_DEFS={
   krantenkop:{title:"Krantenkop",per:20,
     uitleg:"Vier krantenkoppen met jaartal, telkens één woord weg. Elk juist woord: +20 sec."},
   puzzel:{title:"Puzzel",per:30,
-    uitleg:"Twaalf woorden, drie verbanden van vier. Elk verband: +30 sec."},
+    uitleg:"Twaalf woorden, drie verbanden van vier — vaak cryptisch of out of the box. Elk verband: +30 sec."},
   omschrijving:{title:"De omschrijving",per:10,
-    uitleg:"Tien bijzondere omschrijvingen uit één categorie. Noem telkens het deelantwoord; elk juist antwoord: +10 sec."},
+    uitleg:"Tien bijzondere omschrijvingen, elk één keer getoond. Aanvullen gebeurt uit geheugen, zonder de omschrijvingen opnieuw te zien. Elk juist antwoord: +10 sec."},
   collectief:{title:"Collectief Geheugen",per:20,
     uitleg:"Bekijk de foto en lees de korte beschrijving. Noem daarna de vijf trefwoorden. Elk trefwoord: +20 sec."},
   finale:{title:"Finale",per:20,
@@ -1030,8 +1031,8 @@ function buildPrompt(){
     "- waarbenik: per vraag 4 foto's die tegelijk op het scherm komen; de speler zegt telkens de stad. De zoekterm is alleen het onderwerp: het bekendste herkenbare landmark of stadsbeeld van die stad plus de Engelse stadsnaam, niets anders (bv. 'Eiffel Tower Paris' of 'Belfry of Bruges'); geen straat, wijk, scène of sfeerwoord erbij. De foto moet die stad zelf herkenbaar tonen (landmark of stadsgezicht van die stad), nooit een andere stad, een generieke straat, een naamgenoot, beker of verwijzing. Geef de zoekterm in het Engels, want de fotodatabank is Engelstalig, en geef bij alternatieven de Engelse stadsnaam mee als die van de Nederlandse verschilt (bv. stad 'Brugge', alternatieven ['Bruges']). Kies alleen steden met een wereldberoemd gebouw of stadsgezicht waarvan zeker een foto bestaat.",
     "- ingredienten: een bekend gerecht met precies de 4 hoofdingrediënten.",
     "- krantenkop: per vraag 4 VLAAMSE krantenkoppen, recent en uit het verleden, over actualiteit en sport. Laat telkens precies 1 cruciaal woord weg (nooit een lidwoord of voorzetsel), aangeduid met ___. Geef bij ELKE kop verplicht het veld jaartal mee: het jaar waarin de kop verscheen (de gebeurtenis plaatsvond), exact 4 cijfers als tekst, bv. \"2018\". Het jaartal wordt bij de kop op het scherm getoond als hint, dus zet het jaartal zelf niet in de koptekst en kies alleen koppen waarvan het jaar eenduidig vaststaat. Spreid de jaartallen binnen een vraag (recent en ouder door elkaar). Geef alternatieven mee die ook juist gerekend mogen worden.",
-    "- puzzel: 12 woorden in 3 verbanden van 4. Het veld verband is alleen de korte naam van de link tussen de 4 woorden: 1 tot hoogstens 3 woorden, bv. 'Fruit', 'Belgische steden' of 'Beroepen'. Nooit een volledige zin en geen uitleg waarom de woorden bij elkaar horen, dus niet 'Allemaal soorten fruit die aan een boom groeien' maar gewoon 'Fruit'. Het verband is concreet en controleerbaar, geen vaag thema. Alle 4 woorden passen echt in dat korte verband en geen woord past ook in een ander verband van dezelfde puzzel.",
-    "- omschrijving: per vraag PRECIES 10 korte omschrijvingen die allemaal naar deelantwoorden uit één categorie verwijzen; elk juist antwoord is 10 seconden. Het veld verband is alleen de korte naam van die categorie: 1 tot hoogstens 3 woorden, bv. 'Dieren', 'Belgische steden' of 'Muziekinstrumenten'. De omschrijvingen zelf mogen speciaal en out of the box zijn, zoals in de echte Slimste Mens: verrassend, indirect, met een twist of een knipoog, niet rechttoe rechtaan. Omschrijf dus niet letterlijk wat het is, maar via een eigenschap, een beroemd moment, een woordspeling of een onverwachte invalshoek (bv. voor Brugge: 'Stad die haar reien liever ziet dan haar snelwegen', voor een koala: 'Australische slaapkop die alleen eucalyptus lust'). Het antwoord zelf, een deel ervan of een synoniem dat het weggeeft mag nooit letterlijk in de omschrijving staan. Alle 10 antwoorden zijn verschillend en passen echt in de categorie. Geen fotos nodig.",
+    "- puzzel: 12 woorden in 3 verbanden van 4, zoals in de echte Slimste Mens: de verbanden zijn verrassend, cryptisch en out of the box, NIET voor de hand liggend. Minstens 2 van de 3 verbanden zijn van dit type: een werkwoord of eigenschap die onverwacht bij alle 4 woorden past (bv. 'Kunnen breken': glas, hart, been, record; 'Hebben een kroon': koning, tand, boom, bierfles; 'Hebben tanden': kam, zaag, mond, rits), een dubbele betekenis, een woordspeling of een onverwachte gemeenschappelijke eigenschap. De 4 woorden mogen op het eerste gezicht niets met elkaar te maken hebben; pas als je het verband ziet, klopt het helemaal. Simpele categorieën zoals 'Fruit', 'Kleuren', 'Dieren' of 'Belgische steden' zijn te makkelijk: hoogstens 1 van de 3 verbanden mag zo'n gewone categorie zijn, en liever geen enkele. Neem de voorbeelden hierboven niet letterlijk over. Het veld verband is alleen de korte naam van de link: 1 tot hoogstens 3 woorden, nooit een volledige zin en geen uitleg. Het verband blijft eerlijk te vinden en ondubbelzinnig controleerbaar voor de jury: alle 4 woorden passen echt en aantoonbaar in het verband, en geen woord past ook in een ander verband van dezelfde puzzel. Controleer dat laatste woord per woord; past een woord in twee verbanden, vervang het.",
+    "- omschrijving: per vraag PRECIES 10 korte omschrijvingen die allemaal naar deelantwoorden uit één categorie verwijzen; elk juist antwoord is 10 seconden. Het veld verband is alleen de korte naam van die categorie: 1 tot hoogstens 3 woorden, bv. 'Dieren', 'Belgische steden' of 'Muziekinstrumenten'. De omschrijvingen zelf mogen speciaal en out of the box zijn, zoals in de echte Slimste Mens: verrassend, indirect, met een twist of een knipoog, niet rechttoe rechtaan. Omschrijf dus niet letterlijk wat het is, maar via een eigenschap, een beroemd moment, een woordspeling of een onverwachte invalshoek (bv. voor Brugge: 'Stad die haar reien liever ziet dan haar snelwegen', voor een koala: 'Australische slaapkop die alleen eucalyptus lust'). Het antwoord zelf, een deel ervan of een synoniem dat het weggeeft mag nooit letterlijk in de omschrijving staan. Alle 10 antwoorden zijn verschillend en passen echt in de categorie. Elke omschrijving wordt maar één keer getoond en aanvullen gebeurt uit geheugen, dus maak ze herkenbaar genoeg om te onthouden. Geen fotos nodig.",
     "- collectief: een moment uit het collectieve geheugen, getoond als één foto met een korte beschrijving, met 5 trefwoorden die de kern raken. Dat hoeft geen historisch feit te zijn: een beroemde film, een sportmoment, een muziekoptreden, een natuurverschijnsel of een historisch moment kan allemaal. De tekst is een korte beschrijving van hoogstens 2-3 zinnen die het moment schetst. ABSOLUUT VERBODEN: geen enkel van de 5 trefwoorden mag in de tekst voorkomen, ook niet als deel van een ander woord, in een andere vorm of als synoniem dat het antwoord weggeeft. Controleer elk trefwoord apart tegen de tekst en herschrijf de tekst tot geen enkel trefwoord er nog in zit. De app controleert dit bij het inladen en markeert vragen waarin toch een trefwoord in de tekst staat. Geef een zoekterm in het Engels die alleen het onderwerp zelf is (bv. 'Berlin Wall' of 'Apollo 11'), geen jaar, plaats of scène erbij, want de fotodatabank is Engelstalig en de app controleert of de gevonden foto echt dat onderwerp toont: kies alleen onderwerpen waarvan zeker zo'n foto bestaat, zoals een bekend gebouw, een beroemd moment of een herkenbaar natuurverschijnsel. Geen filmpje nodig.",
     "- finale: lever PRECIES "+FINALE_QUESTIONS+" finale vragen, nooit minder. De finale gaat om beurten door tot de klok van een finalist op nul staat, dus één vraag per finalist is veel te weinig: met "+FINALE_QUESTIONS+" vragen kan de volledige finale gevuld worden zonder dat een vraag herhaald wordt. Elke finale vraag is een open vraag (\"Wat weet je over ...?\") met PRECIES 5 verschillende kernwoorden (trefwoorden) die een kenner zeker zou noemen: geen vraag met 4 of 6 kernwoorden, geen dubbele onderwerpen en geen kernwoord dat letterlijk in de vraag staat. Varieer de onderwerpen breed (sport, geschiedenis, aardrijkskunde, wetenschap, cultuur, eten, muziek) en spreid makkelijk en moeilijk.",
     "",
@@ -1493,12 +1494,24 @@ function demoQuiz(){
     samen("hond",["Hondenriem","Hondenmand","Hondenvoer","Hondenras","Hondenpoep",
       "Hondenoppas","Hondenjas","Hondentraining","Hondenbezitter","Hondenkennel"])
   ];
+  /* Voorbeeldpuzzels: cryptische verbanden zoals in de echte
+     Slimste Mens, geen simpele categorieën. */
   q.puzzel=[
-    [["Fruit",["Appel","Peer","Banaan","Druif"]],["Kleuren",["Rood","Blauw","Groen","Geel"]],["Dieren",["Hond","Kat","Paard","Koe"]]],
-    [["Planeten",["Mars","Venus","Jupiter","Saturnus"]],["Metalen",["IJzer","Koper","Zink","Lood"]],["Instrumenten",["Piano","Gitaar","Viool","Trompet"]]],
-    [["Belgische steden",["Gent","Brugge","Leuven","Hasselt"]],["Rivieren",["Maas","Schelde","Rijn","Donau"]],["Bergen",["Alpen","Pyreneeën","Andes","Atlas"]]],
-    [["Beroepen",["Bakker","Slager","Dokter","Leraar"]],["Voertuigen",["Fiets","Trein","Boot","Vliegtuig"]],["Groenten",["Wortel","Prei","Bloemkool","Spinazie"]]],
-    [["Sporten",["Voetbal","Tennis","Judo","Boksen"]],["Seizoenen",["Lente","Zomer","Herfst","Winter"]],["Zintuigen",["Zicht","Gehoor","Reuk","Smaak"]]]
+    [["Hebben een kroon",["Koning","Tand","Boom","Bierfles"]],
+     ["Kunnen breken",["Glas","Hart","Been","Record"]],
+     ["Hebben een staart",["Kat","Komeet","Vliegtuig","Muis"]]],
+    [["Kunnen vallen",["Regen","Avond","Beslissing","Blad"]],
+     ["Hebben tanden",["Kam","Zaag","Mond","Rits"]],
+     ["Worden getrokken",["Lijn","Foto","Conclusie","Lot"]]],
+    [["Kunnen stromen",["Rivier","Bloed","Verkeer","Tranen"]],
+     ["Hebben een punt",["Potlood","Verhaal","Schoen","Mes"]],
+     ["Worden geslagen",["Drum","Record","Alarm","Deur"]]],
+    [["Hebben een blad",["Boom","Boek","Zaag","Tafel"]],
+     ["Kunnen draaien",["Film","Hoofd","Wind","Molen"]],
+     ["Zijn te kraken",["Noot","Code","Kluis","Raadsel"]]],
+    [["Hebben een hals",["Fles","Gitaar","Zwaan","Viool"]],
+     ["Kunnen rijzen",["Deeg","Zon","Temperatuur","Ster"]],
+     ["Worden geopend",["Deur","Rekening","Brief","Vergadering"]]]
   ].map(function(vb){ return {items:vb.map(function(v){
     return {label:v[0],alt:[],woorden:v[1]}; })}; });
   /* De omschrijving: 10 bijzondere omschrijvingen per categorie. */
@@ -3074,7 +3087,37 @@ function collectiefStatusHTML(){
     '<div class="btnrow"><button type="button" class="btn accent" data-action="replace-collectief">'+
     'Vervang door een vraag zonder antwoord in de beschrijving</button></div>';
 }
+/* ---- De omschrijving: één keer tonen, aanvullen uit geheugen ---- */
+/* Elke omschrijving wordt hoogstens één keer getoond, alleen tijdens
+   de hoofbeurt. Bij aanvullen (en nadat alle 10 geweest zijn) ziet
+   niemand de omschrijvingen opnieuw: alleen de antwoordvakjes en wat
+   al gevonden is, uit geheugen. De jury ziet de antwoorden apart. */
+function omsMemoryMode(cur){
+  return !!(cur && currentType()==="omschrijving" &&
+    (cur.mode==="supplement" || cur.omsMemory));
+}
+function omsMarkSeen(cur,idx){
+  if(!cur.omsSeen) cur.omsSeen=[];
+  if(cur.omsSeen.indexOf(idx)<0) cur.omsSeen.push(idx);
+}
+/* Volgende nog niet getoonde, nog niet gevonden omschrijving.
+   Geen tweede doorloop: is er geen meer, dan gaat het verder
+   uit geheugen. Geeft true als er een nieuwe getoond wordt. */
+function omsNext(cur){
+  omsMarkSeen(cur,cur.mediaIdx);
+  for(var i=0;i<cur.items.length;i++){
+    if(cur.omsSeen.indexOf(i)<0 && !cur.items[i].foundBy && !cur.items[i].closed){
+      cur.mediaIdx=i; omsMarkSeen(cur,i); return true;
+    }
+  }
+  cur.omsMemory=true;
+  return false;
+}
 /* ---- De tijdlijn ---- */
+/* tlOrder is de vaste toonvolgorde van de gebeurtenissen;
+   tlPicks[itemIdx] is het nummer (0-4, oudste eerst) dat de speler
+   aan die gebeurtenis gaf, of null. Aanvuller start met de laatste
+   poging als beginstand. */
 function ensureTimelineOrder(cur){
   if(cur.tlOrder && cur.tlOrder.length===cur.items.length) return cur.tlOrder;
   var order=cur.items.map(function(_,i){ return i; }), tries=0;
@@ -3083,15 +3126,32 @@ function ensureTimelineOrder(cur){
   cur.tlOrder=order;
   return order;
 }
-function timelineMove(from,to,actor){
+function ensureTimelinePicks(cur){
+  if(!cur.tlPicks || cur.tlPicks.length!==cur.items.length)
+    cur.tlPicks=cur.items.map(function(){ return null; });
+  return cur.tlPicks;
+}
+function timelinePick(row,num,actor){
   var cur=G && G.current;
   if(!cur || currentType()!=="tijdlijn" || G.phase!=="turn") return;
   if(actor!=="__tv" && actor!==cur.player) return;
   if(G.virtual[cur.player]) return;
-  var order=ensureTimelineOrder(cur);
-  if(from<0||from>=order.length||to<0||to>=order.length||from===to) return;
-  var v=order.splice(from,1)[0]; order.splice(to,0,v);
+  var order=ensureTimelineOrder(cur), picks=ensureTimelinePicks(cur);
+  if(row<0||row>=order.length||num<0||num>=order.length) return;
+  var itemIdx=order[row], old=picks[itemIdx];
+  if(old===num){ return; }
+  else{
+    /* Nummer al gebruikt door een andere gebeurtenis: ruilen,
+       zodat elk nummer hoogstens één keer voorkomt. */
+    var other=picks.indexOf(num);
+    if(other>=0) picks[other]=old;
+    picks[itemIdx]=num;
+  }
   renderGame(); broadcastState();
+}
+function timelineComplete(cur){
+  var picks=ensureTimelinePicks(cur);
+  return picks.every(function(v){ return v!=null; });
 }
 /* Eén poging: app zegt alleen hoeveel er juist staan. Seconden
    alleen voor items die nu juist staan en nog niet eerder juist
@@ -3100,7 +3160,16 @@ function timelineSubmit(actor){
   var cur=G && G.current;
   if(!cur || currentType()!=="tijdlijn" || G.phase!=="turn") return;
   if(actor!=="__tv" && actor!==cur.player) return;
-  var order=ensureTimelineOrder(cur), juist=0, nieuw=0;
+  if(!timelineComplete(cur)){
+    if(actor==="__tv" || actor===cur.player){
+      G.saying="Geef elke gebeurtenis eerst een nummer van 1 tot "+cur.items.length+".";
+      renderGame(); broadcastState();
+    }
+    return;
+  }
+  var picks=ensureTimelinePicks(cur), order=[], juist=0, nieuw=0;
+  picks.forEach(function(pos,itemIdx){ order[pos]=itemIdx; });
+  cur.tlLastOrder=order.slice();
   order.forEach(function(itemIdx,pos){
     if(itemIdx===pos){
       juist++;
@@ -3123,7 +3192,9 @@ function beginTurn(){
   if(G.phase!=="turn-intro") return;
   cancelSpeech();
   G.phase="turn";
-  if(currentType()==="tijdlijn") ensureTimelineOrder(G.current);
+  if(currentType()==="tijdlijn"){ ensureTimelineOrder(G.current); ensureTimelinePicks(G.current); }
+  if(currentType()==="omschrijving" && G.current.mode==="main" && !G.current.omsMemory)
+    omsMarkSeen(G.current,G.current.mediaIdx);
   G.current.started=true;
   G.current.turnStartedAt=Date.now();
   lastTickAt=Date.now();
@@ -3222,6 +3293,11 @@ function endTurn(reason){
       cur.mode="supplement";
       cur.player=supplementer;
       cur.mediaIdx=firstUnfoundIdx(cur);
+      if(currentType()==="omschrijving") cur.omsMemory=true;
+      if(currentType()==="tijdlijn" && cur.tlLastOrder){
+        cur.tlPicks=cur.items.map(function(){ return null; });
+        cur.tlLastOrder.forEach(function(itemIdx,pos){ cur.tlPicks[itemIdx]=pos; });
+      }
       cur.started=false;
       cur.botKnows=null; cur.botKnowsFor="";
       G.phase="turn-intro"; G.saying="";
@@ -3312,7 +3388,9 @@ function markItem(idx){
     G.seconds[cur.player]+=per;
     sndGood();
   }
-  if(isMediaType(currentType())||currentType()==="omschrijving") cur.mediaIdx=nextMediaIdx(cur);
+  if(isMediaType(currentType())) cur.mediaIdx=nextMediaIdx(cur);
+  else if(currentType()==="omschrijving" && cur.mode==="main" && !cur.omsMemory &&
+          idx===cur.mediaIdx) omsNext(cur);
   renderGame(); broadcastState();
   if(foundCount(cur)>=roundTarget(currentType(),cur) || !openItems(cur).length){
     setTimeout(function(){
@@ -3373,7 +3451,7 @@ function scheduleVirtualTurn(){
     if(currentType()==="tijdlijn"){
       if(cur.botFirstStepDone) return;
       cur.botFirstStepDone=true;
-      var order=ensureTimelineOrder(cur).slice();
+      var order=cur.items.map(function(_,i){ return i; });
       /* Met kans acc per plaats het juiste item neerzetten. */
       for(var pos=0;pos<order.length;pos++){
         if(Math.random()<acc){
@@ -3381,7 +3459,8 @@ function scheduleVirtualTurn(){
           var tmp=order[pos]; order[pos]=order[at]; order[at]=tmp;
         }
       }
-      cur.tlOrder=order;
+      cur.tlPicks=cur.items.map(function(){ return null; });
+      order.forEach(function(itemIdx,p){ cur.tlPicks[itemIdx]=p; });
       renderGame(); broadcastState();
       botSay(name,"Zo zet ik ze.").then(function(){
         if(alive()) botLater("vturn",600,function(){
@@ -3412,6 +3491,12 @@ function scheduleVirtualTurn(){
         if(!cur.items[w].foundBy && !cur.items[w].closed && cur.botKnows[w]){ idx=w; break; }
       }
       if(idx<0){ pas(); return; }
+    }else if(currentType()==="omschrijving" && omsMemoryMode(cur)){
+      /* Aanvullen uit geheugen: hij noemt wat hij nog weet. */
+      for(var m=0;m<cur.items.length;m++){
+        if(!cur.items[m].foundBy && !cur.items[m].closed && cur.botKnows[m]){ idx=m; break; }
+      }
+      if(idx<0){ pas(); return; }
     }else if(isMediaType(currentType())||currentType()==="omschrijving"){
       idx=cur.mediaIdx;
       if(cur.items[idx] && cur.items[idx].foundBy){ endTurn("all"); return; }
@@ -3422,10 +3507,12 @@ function scheduleVirtualTurn(){
     }
     if(idx<0 || !cur.botKnows[idx]){
       if((isMediaType(currentType())||currentType()==="omschrijving") && idx>=0 &&
+         !omsMemoryMode(cur) &&
          cur.items.some(function(it,i2){ return !it.foundBy && !it.closed && cur.botKnows[i2]; })){
         botSay(name,"Die weet ik niet.").then(function(){
           if(!alive()) return;
-          cur.mediaIdx=nextMediaIdx(cur);
+          if(currentType()==="omschrijving") omsNext(cur);
+          else cur.mediaIdx=nextMediaIdx(cur);
           renderGame(); broadcastState();
           botLater("vturn",botDelay(level)*0.7,step);
         });
@@ -3619,12 +3706,14 @@ function publicPrompt(){
   if(type==="lijst") return "Categorie: "+q.categorie;
   if(type==="geluid") return "Welk liedje hoor je?";
   if(type==="waarbenik") return "In welke stad ben ik?";
-  if(type==="tijdlijn") return "Zet de gebeurtenissen op volgorde, oud naar nieuw";
+  if(type==="tijdlijn") return "Geef elke gebeurtenis een nummer: 1 is de oudste";
   if(type==="ingredienten") return q.gerecht;
   if(type==="krantenkop") return "Vul het ontbrekende woord in";
   if(type==="samengesteld") return "Samengestelde woorden met: "+q.woord;
   if(type==="puzzel") return "Vind de drie verbanden";
-  if(type==="omschrijving") return "Welk deelantwoord hoort bij deze omschrijving?";
+  if(type==="omschrijving") return omsMemoryMode(G.current)
+    ? "Aanvullen uit geheugen"
+    : "Welk deelantwoord hoort bij deze omschrijving?";
   if(type==="collectief") return q.titel;
   if(type==="finale") return q.vraag;
   return "";
@@ -3732,33 +3821,49 @@ function questionHTML(preview){
       html+='<p class="verband-note">Het verband: '+esc(q.verband)+'</p>';
   }
   else if(type==="tijdlijn"){
-    var order=ensureTimelineOrder(cur);
-    var canMove=G.phase==="turn" && !G.virtual[cur.player] && !isReveal();
-    html+='<div class="kicker">De tijdlijn · oud naar nieuw · één poging'+
+    var order=ensureTimelineOrder(cur), picks=ensureTimelinePicks(cur);
+    var canPick=G.phase==="turn" && !G.virtual[cur.player] && !isReveal();
+    html+='<div class="kicker">De tijdlijn · tik per gebeurtenis een nummer aan, 1 is de oudste · één poging'+
       (cur.tlFeedback?' · laatst: '+cur.tlFeedback.juist+' van '+cur.items.length+' juist':'')+
-      '</div><div class="tl-list">'+order.map(function(itemIdx,pos){
-        var it=cur.items[itemIdx];
+      '</div><div class="tl-list">'+order.map(function(itemIdx,row){
+        var it=cur.items[itemIdx], gekozen=picks[itemIdx];
+        var nums="";
+        if(canPick){
+          nums='<span class="tl-nums">'+order.map(function(_,n){
+            return '<button type="button" data-tlpick="'+row+':'+n+'"'+
+              (gekozen===n?' class="sel"':"")+
+              ' aria-label="Nummer '+(n+1)+'">'+(n+1)+'</button>';
+          }).join("")+'</span>';
+        }else if(gekozen!=null){
+          nums='<span class="pos">'+(gekozen+1)+'</span>';
+        }
         return '<div class="tl-row'+(it.foundBy&&isReveal()?" found":"")+'">'+
-          '<span class="pos">'+(pos+1)+'</span><span class="ev">'+esc(it.label)+
+          '<span class="ev">'+esc(it.label)+
           (isReveal()?' <span class="yr">'+esc(it.jaar)+'</span>':"")+
           (it.foundBy?' <small>door '+esc(it.foundBy)+'</small>':"")+'</span>'+
-          (canMove?'<span class="tl-move">'+
-            '<button type="button" data-tlmove="'+pos+':'+(pos-1)+'"'+(pos===0?" disabled":"")+' aria-label="Omhoog">↑</button>'+
-            '<button type="button" data-tlmove="'+pos+':'+(pos+1)+'"'+(pos===order.length-1?" disabled":"")+' aria-label="Omlaag">↓</button></span>':"")+
-          '</div>';
+          nums+'</div>';
       }).join("")+"</div>"+
       (G.phase==="turn"&&!G.virtual[cur.player]
-        ? '<div class="btnrow"><button type="button" class="btn primary big" data-action="timeline-submit">Controleer mijn volgorde</button></div>'
+        ? '<div class="btnrow"><button type="button" class="btn primary big" data-action="timeline-submit"'+
+          (timelineComplete(cur)?"":" disabled")+'>Controleer mijn volgorde</button></div>'
         : "");
   }
   else if(type==="omschrijving"){
     var oit=cur.items[cur.mediaIdx];
     var ofound=cur.items.filter(function(x){ return x.foundBy; }).length;
-    html+='<div class="kicker">De omschrijving · '+(cur.mediaIdx+1)+' van '+
-      cur.items.length+' · '+ofound+' gevonden</div>'+
-      (oit?'<div class="omschr">'+esc(oit.omschrijving)+'</div>':"")+
-      slotsHTML()+
-      (isReveal()&&q.verband?'<p class="verband-note">Het verband: '+esc(q.verband)+'</p>':"");
+    if(omsMemoryMode(cur) || isReveal()){
+      /* Aanvullen uit geheugen: omschrijvingen komen niet terug,
+         alleen de antwoordvakjes en wat al gevonden is. */
+      html+='<div class="kicker">De omschrijving · aanvullen uit geheugen · '+
+        ofound+' van '+cur.items.length+' gevonden</div>'+
+        slotsHTML()+
+        (isReveal()&&q.verband?'<p class="verband-note">Het verband: '+esc(q.verband)+'</p>':"");
+    }else{
+      html+='<div class="kicker">De omschrijving · '+(cur.mediaIdx+1)+' van '+
+        cur.items.length+' · '+ofound+' gevonden</div>'+
+        (oit?'<div class="omschr">'+esc(oit.omschrijving)+'</div>':"")+
+        slotsHTML();
+    }
   }
   else if(type==="samengesteld"){
     /* Basiswoord groot op het scherm, 5 vakjes voor de gevonden
@@ -4033,7 +4138,7 @@ function renderGame(){
               : currentType()==="tijdlijn"
                 ? '<span class="badge">Eén poging: controleer je volgorde</span>'
                 : '<button type="button" class="btn big" data-action="pas">Pas / klaar</button>')+
-            (currentType()==="omschrijving"
+            (currentType()==="omschrijving" && !omsMemoryMode(cur)
               ? '<button type="button" class="btn" data-action="volgende-media">Volgende omschrijving</button>' : ""))+
         (juryHasPhone
           ? '<span class="badge">Jury: '+esc(cur.jury)+
@@ -4109,10 +4214,10 @@ function bindStageButtons(){
       doAction("eliminate","__tv",{name:el.getAttribute("data-eliminate")});
     });
   });
-  Array.prototype.forEach.call(document.querySelectorAll("#stage [data-tlmove]"),function(el){
+  Array.prototype.forEach.call(document.querySelectorAll("#stage [data-tlpick]"),function(el){
     el.addEventListener("click",function(){
-      var parts=el.getAttribute("data-tlmove").split(":");
-      timelineMove(+parts[0],+parts[1],"__tv");
+      var parts=el.getAttribute("data-tlpick").split(":");
+      timelinePick(+parts[0],+parts[1],"__tv");
     });
   });
   var play=$("playSongBtn");
@@ -4172,7 +4277,7 @@ function doAction(action,actor,data){
      Voortijdig aanvinken, passen of doorspoelen kan dus niet. */
   if(G.phase==="turn" && G.current && G.virtual[G.current.player] &&
      (action==="mark"||action==="jaar-fout"||action==="pas"||
-      action==="volgende-media"||action==="timeline-submit"||action==="timeline-move")) return;
+      action==="volgende-media"||action==="timeline-submit"||action==="timeline-pick")) return;
   if(action==="start-round" && G.phase==="intro") beginRound();
   else if(action==="start-turn" && G.phase==="turn-intro") beginTurn();
   else if(action==="next-round" && G.phase==="round-end") nextRound();
@@ -4186,7 +4291,7 @@ function doAction(action,actor,data){
   else if(action==="replace-foto") replaceFotoQuestion();
   else if(action==="replace-collectief") replaceCollectiefQuestion();
   else if(action==="timeline-submit") timelineSubmit(actor);
-  else if(action==="timeline-move") timelineMove(data.from,data.to,actor);
+  else if(action==="timeline-pick") timelinePick(data.row,data.num,actor);
   else if(action==="pas"){
     /* Foto-ronde: passen voor één foto is "Volgende foto" bij de
        deelnemer; de hele beurt beëindigen kan alleen jury/beheerder
@@ -4200,8 +4305,11 @@ function doAction(action,actor,data){
   }
   else if(action==="volgende-media"){
     if((actor==="__tv"||actor===answererName()||isJuryActor(actor)) &&
-       G.phase==="turn" && G.current && currentType()!=="waarbenik"){
-      G.current.mediaIdx=nextMediaIdx(G.current);
+       G.phase==="turn" && G.current && currentType()==="omschrijving" &&
+       !omsMemoryMode(G.current)){
+      /* Elke omschrijving één keer; na de laatste gaat het verder
+         uit geheugen, zonder herhaling. */
+      omsNext(G.current);
       renderGame(); broadcastState();
     }
   }
@@ -4443,8 +4551,14 @@ function publicState(){
     mainPlayer:G.current?G.current.mainPlayer:"",
     tlOrder:(G.current&&currentType()==="tijdlijn")
       ? ensureTimelineOrder(G.current).map(function(i){ return G.current.items[i].label; }) : null,
+    tlPicks:(G.current&&currentType()==="tijdlijn")
+      ? ensureTimelineOrder(G.current).map(function(i){
+          return ensureTimelinePicks(G.current)[i]; }) : null,
     tlFeedback:G.current?(G.current.tlFeedback||null):null,
-    omschrijving:(G.current&&currentType()==="omschrijving"&&G.current.items[G.current.mediaIdx])
+    omsMemory:!!(G.current&&omsMemoryMode(G.current)),
+    omschrijving:(G.current&&currentType()==="omschrijving"&&
+        G.phase==="turn"&&!omsMemoryMode(G.current)&&
+        G.current.items[G.current.mediaIdx])
       ? G.current.items[G.current.mediaIdx].omschrijving : "",
     collectiefFout:!!(G.current&&canReplaceCollectief()),
     prompt:publicPrompt(),found:found,
@@ -4988,7 +5102,7 @@ function renderPhone(){
   var key=JSON.stringify([st.phase,st.paused,st.answerer,st.juryName,st.adminName,st.q369,
     st.buzzer,st.lockedOut,st.found,st.saying,st.botSpeaking,st.tieCandidates,st.winner,
     st.adminAction,juryState,playerName,st.type,st.audioStatus,st.audioCanReplace,st.mediaMissing,
-    st.eliminated,st.alive,st.prompt,st.startReady,st.startProblems,st.turnOrder,st.tlOrder,st.tlFeedback,st.omschrijving,st.collectiefFout]);
+    st.eliminated,st.alive,st.prompt,st.startReady,st.startProblems,st.turnOrder,st.tlOrder,st.tlPicks,st.tlFeedback,st.omschrijving,st.omsMemory,st.collectiefFout]);
   if(key===lastPhoneKey){
     Array.prototype.forEach.call(app.querySelectorAll("[data-phonesec]"),function(el){
       var n=el.getAttribute("data-phonesec");
@@ -5083,18 +5197,31 @@ function renderPhone(){
                  st.audioStatus==="niet-beschikbaar"?"✗ Geen fragment gevonden; jury geeft een hint of vervang de vraag.":
                  "Fragment wordt opgezocht…")+'</p>' : "")+
             (st.type==="tijdlijn"
-              ? '<div class="tl-list">'+(st.tlOrder||[]).map(function(ev,pos){
-                  return '<div class="tl-row"><span class="pos">'+(pos+1)+'</span><span class="ev">'+esc(ev)+'</span>'+
-                    '<span class="tl-move"><button type="button" data-ptlmove="'+pos+':'+(pos-1)+'"'+(pos===0?" disabled":"")+' aria-label="Omhoog">↑</button>'+
-                    '<button type="button" data-ptlmove="'+pos+':'+(pos+1)+'"'+(pos===(st.tlOrder.length-1)?" disabled":"")+' aria-label="Omlaag">↓</button></span></div>';
+              ? '<p>Tik per gebeurtenis een nummer aan: 1 is de oudste, '+(st.tlOrder||[]).length+' de nieuwste.</p>'+
+                '<div class="tl-list">'+(st.tlOrder||[]).map(function(ev,row){
+                  var gekozen=(st.tlPicks||[])[row];
+                  return '<div class="tl-row"><span class="ev">'+esc(ev)+'</span>'+
+                    '<span class="tl-nums">'+(st.tlOrder||[]).map(function(_,n){
+                      return '<button type="button" data-ptlpick="'+row+':'+n+'"'+
+                        (gekozen===n?' class="sel"':"")+
+                        ' aria-label="Nummer '+(n+1)+'">'+(n+1)+'</button>';
+                    }).join("")+'</span></div>';
                 }).join("")+'</div>'+
                 (st.tlFeedback?'<p>Laatste poging: '+st.tlFeedback.juist+' van 5 juist.</p>':"")+
-                '<div class="btnrow"><button type="button" class="btn primary big" data-paction="timeline-submit">Controleer mijn volgorde</button></div>'+
+                '<div class="btnrow"><button type="button" class="btn primary big" data-paction="timeline-submit"'+
+                ((st.tlPicks||[]).every(function(v){ return v!=null; })?"":" disabled")+
+                '>Controleer mijn volgorde</button></div>'+
                 '<p>Eén poging. De app zegt alleen hoeveel er juist staan.</p>'
               : st.type==="omschrijving"
-                ? '<div class="omschr">'+esc(st.omschrijving||"")+'</div>'+
-                  '<div class="btnrow"><button type="button" class="btn big" data-paction="volgende-media">Volgende omschrijving</button></div>'+
-                  '<p>Weet je deze niet? Tik op Volgende omschrijving. Passen voor de hele beurt doet de jury/beheerder.</p>'
+                ? (st.omsMemory
+                  ? '<p><strong>Aanvullen uit geheugen.</strong> De omschrijvingen komen niet opnieuw; noem wat je nog weet.</p>'+
+                    '<div class="chips">'+(st.found||[]).map(function(f){
+                      return f?'<span class="chip found">'+esc(f.label)+'</span>'
+                               :'<span class="chip">?</span>'; }).join("")+'</div>'+
+                    '<p>Passen voor de hele beurt doet de jury/beheerder.</p>'
+                  : '<div class="omschr">'+esc(st.omschrijving||"")+'</div>'+
+                    '<div class="btnrow"><button type="button" class="btn big" data-paction="volgende-media">Volgende omschrijving</button></div>'+
+                    '<p>Weet je deze niet? Tik op Volgende omschrijving; ze komt niet opnieuw. Passen voor de hele beurt doet de jury/beheerder.</p>')
                 : '<div class="btnrow"><button type="button" class="btn big" data-paction="pas">Pas / klaar</button></div>')
           : '<p>'+(st.type==="collectief"
               ? "Bekijk de foto en beschrijving op tv; daarna start je beurt."
@@ -5121,7 +5248,7 @@ function renderPhone(){
         (st.phase==="turn" && !botTurnPhone
           ? '<div class="btnrow" style="margin-top:12px">'+
             '<button type="button" class="btn" data-paction="pas">Pas / beurt klaar</button>'+
-            (st.type==="omschrijving"
+            (st.type==="omschrijving" && !st.omsMemory
               ? '<button type="button" class="btn" data-paction="volgende-media">Volgende omschrijving</button>' : "")+
             '</div>' : "")+'</div>';
     }
@@ -5189,10 +5316,10 @@ function renderPhone(){
   Array.prototype.forEach.call(app.querySelectorAll("[data-paction]"),function(btn){
     btn.addEventListener("click",function(){ phoneAction(btn.getAttribute("data-paction")); });
   });
-  Array.prototype.forEach.call(app.querySelectorAll("[data-ptlmove]"),function(btn){
+  Array.prototype.forEach.call(app.querySelectorAll("[data-ptlpick]"),function(btn){
     btn.addEventListener("click",function(){
-      var parts=btn.getAttribute("data-ptlmove").split(":");
-      phoneAction("timeline-move",{from:+parts[0],to:+parts[1]});
+      var parts=btn.getAttribute("data-ptlpick").split(":");
+      phoneAction("timeline-pick",{row:+parts[0],num:+parts[1]});
     });
   });
   Array.prototype.forEach.call(app.querySelectorAll("[data-pmark]"),function(btn){
