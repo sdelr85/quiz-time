@@ -1,6 +1,6 @@
 # Pointless
 
-Multiplayer Pointless voor 1 tot 12 spelers (alleen kan ook, tegen virtuele spelers): zoek het juiste antwoord dat bijna niemand geeft, laagste score wint, telkens valt de hoogste af, finale met pointless antwoord. Online: https://sdelr85.github.io/quiz-time/pointless
+Multiplayer Pointless voor 1 tot 12 spelers (alleen kan ook, tegen virtuele spelers): zoek het juiste antwoord dat bijna niemand geeft, laagste score wint, telkens valt de hoogste af, finale met pointless antwoord. Alleen antwoorden uit de vaste, zo volledig mogelijke lijst bij elke vraag tellen: staat een antwoord er niet in, dan is het fout (100 punten), zonder jury en zonder online opzoeken. Spelfouten worden tegen de lijst herkend. Online: https://sdelr85.github.io/quiz-time/pointless
 
 ## Startkeuze
 Bij elk spel kies je bovenaan hoe je start:
