@@ -947,7 +947,7 @@
         <li><strong>2 tot 20 spelers, geen punten:</strong> je plaats in de rij is je stand.
             Virtueel aanvullen kan tot 6 spelers (minstens 2 echt).</li>
         <li><strong>Elke ronde een thema:</strong> raad eerst het anagram (+1 plaats),
-            daarna de vragen. Drukken mag tijdens het voorlezen; 5 seconden om te antwoorden.</li>
+            daarna de vragen. De vraag staat pas op het scherm als ze voorgelezen is; wie eerder drukt, antwoordt op wat hij hoorde. 5 seconden om te antwoorden.</li>
         <li><strong>Schuiven:</strong> juist = plaatsen vooruit, fout = 1 plaats terug
             vanaf ronde 1 (zie tabel bij stap 1). Na de laatste vraag valt de laatste af.</li>
         <li><strong>Eindrondes:</strong> met 3 spelers duels tussen de plaatsen, met 2 een
@@ -3096,7 +3096,7 @@ function cancelSpeech(){
 }
 function finishReading(serial){
   if(G && G.questionSerial===serial && G.phase==="buzz" && G.reading){
-    G.reading=false; G.readDoneSerial=serial;
+    G.reading=false; G.readDoneSerial=serial; G.questionShown=true;
     renderGame(false);
   }
 }
@@ -3388,12 +3388,12 @@ function speakFinaleQuestion(force){
 function startReadingCurrent(){
   if(!G || G.phase!=="buzz") return;
   if(!speechAvailable()){
-    G.reading=false; G.readDoneSerial=G.questionSerial;
+    G.reading=false; G.readDoneSerial=G.questionSerial; G.questionShown=true;
     var q0=currentQuestion();
     if(q0 && hasAudio(q0)) playFragment(q0,20);
     return;
   }
-  G.reading=true;
+  G.reading=true; G.questionShown=false;
   renderGame(false);
   var q=currentQuestion(), serial=G.questionSerial;
   speakQuestion(q.vraag, serial, function(){
@@ -3418,6 +3418,9 @@ function enterBuzz(){
   markUsed(q);
   G.answerTimeUp=false;
   G.reading=speechAvailable();
+  /* Vraagtekst pas tonen als ze helemaal voorgelezen is en niemand
+     drukte. Zonder stem meteen tonen, anders ziet niemand iets. */
+  G.questionShown=!G.reading;
   stopFragment();
   renderGame(false);
   if(!G.reading && hasAudio(q)){
@@ -4035,7 +4038,7 @@ function startGame(){
     eliminated:[],
     round:0, qIndex:0,
     phase:"round-intro",
-    usedQuestions:{}, questionSerial:0, reading:false, readDoneSerial:0,
+    usedQuestions:{}, questionSerial:0, reading:false, readDoneSerial:0, questionShown:true,
     answerDeadline:0, answerTimeUp:false, resumePhase:"",
     tried:{}, buzzer:null,
     duelPair:null, duelLabel:"",
@@ -4460,7 +4463,7 @@ function renderGame(animateStandings){
       '<p class="big-name">'+esc(roundTitle(rule))+'</p>'+
       '<p class="move-note" style="max-width:820px">'+uitleg+'</p>'+
       '<div class="intro-points">'+punten+'</div>'+
-      '<p class="hint">Drukken mag tijdens het voorlezen. Wie drukt, heeft 5 seconden.'+mediaHint+
+      '<p class="hint">De vraag komt pas op het scherm na het voorlezen. Wie eerder drukt, heeft 5 seconden.'+mediaHint+
       (G.order.some(isVirtualName)
         ? " Virtuele spelers drukken en antwoorden vanzelf."
         : "")+'</p>'+
@@ -4563,12 +4566,14 @@ function renderGame(animateStandings){
     var bq=currentQuestion();
     html=questionCounterHTML()+
       (G.duelLabel?'<p class="kicker">'+esc(G.duelLabel)+': '+esc(G.duelPair[0])+' tegen '+esc(G.duelPair[1])+'</p>':"")+
-      '<p class="question'+(hasFoto(bq)?" with-foto":"")+'">'+esc(bq.vraag)+'</p>'+
+      (G.questionShown
+        ? '<p class="question'+(hasFoto(bq)?" with-foto":"")+'">'+esc(bq.vraag)+'</p>'
+        : '<p class="question">Luister…</p>')+
       fotoHTML(bq,hasAudio(bq)?"small":"")+fragmentHTML(bq)+progressDots()+
       (G.reading
         ? '<div><span class="reading-note"><span class="pulse-dot"></span>'+
-          (hasAudio(bq)?"De vraag wordt voorgelezen — daarna start het fragment. Drukken mag al!"
-                       :"De vraag wordt voorgelezen — drukken mag al!")+'</span></div>'
+          (hasAudio(bq)?"De vraag wordt voorgelezen — daarna start het fragment en komt ze op het scherm."
+                       :"De vraag wordt voorgelezen — ze komt daarna op het scherm. Wie nu drukt, antwoordt op wat hij hoorde.")+'</span></div>'
         : "")+
       '<p class="hint">'+(G.phoneHint?esc(G.phoneHint):
         (G.duelPair
@@ -4588,7 +4593,9 @@ function renderGame(animateStandings){
     var botAnswering=isVirtualName(G.buzzer);
     html=questionCounterHTML()+
       '<p class="kicker">'+esc(G.buzzer)+' drukt!</p>'+
-      '<p class="question'+(hasFoto(aq)?" with-foto":"")+'">'+esc(aq.vraag)+'</p>'+
+      (G.questionShown
+        ? '<p class="question'+(hasFoto(aq)?" with-foto":"")+'">'+esc(aq.vraag)+'</p>'
+        : '<p class="question">Gedrukt tijdens het voorlezen!</p>')+
       fotoHTML(aq,"small")+
       answerTimerHTML()+
       (botAnswering ? botAnswerHTML(G.buzzer) : "")+
@@ -5172,7 +5179,7 @@ function loadSaveData(data){
     qIndex:gm.qIndex||0,
     phase:"paused", resumePhase:gm.phase||"round-intro",
     usedQuestions:gm.usedQuestions||{}, questionSerial:gm.questionSerial||0,
-    reading:false, readDoneSerial:0, answerDeadline:0, answerTimeUp:false,
+    reading:false, readDoneSerial:0, questionShown:true, answerDeadline:0, answerTimeUp:false,
     tried:gm.tried||{}, buzzer:gm.buzzer||null,
     duelPair:gm.duelPair||null, duelLabel:gm.duelLabel||"",
     pushA:gm.pushA||null, pushB:gm.pushB||null, pushOffset:gm.pushOffset||0,
@@ -5699,7 +5706,7 @@ function publicState(){
     theme:((G.phase.indexOf("anagram")===0 && G.phase!=="anagram-result") ||
       G.phase==="round-intro") ? "" : currentRound().thema,
     anagram:G.phase.indexOf("anagram")===0 ? currentRound().anagram : "",
-    question:["buzz","answer","revealed"].indexOf(G.phase)>=0 ? currentQuestion().vraag : "",
+    question:(["buzz","answer"].indexOf(G.phase)>=0 && G.questionShown) || G.phase==="revealed" ? currentQuestion().vraag : "",
     mediaKind:mediaKind(mediaQ), hasFoto:hasFoto(mediaQ), hasAudio:hasAudio(mediaQ),
     buzzer:G.buzzer, tried:Object.keys(G.tried),
     reading:!!G.reading, answerDeadline:G.answerDeadline||0,
@@ -5933,6 +5940,19 @@ function hostConnGone(peerId){
   }
   updateLobbyUI(); broadcastState(); updateStartBar();
 }
+var hostClaimTokens={};
+function claimFreeFor(name,peerId,msg){
+  var old=hostClaims[name];
+  if(!old||old===peerId) return true;
+  /* Herverbinden na pauze: dezelfde telefoon (toesteltoken) mag zijn
+     naam meteen terugnemen, ook als de oude verbinding nog als bezet
+     staat. Een oude verbinding die al even niets laat horen is dood
+     (scherm uit, tabblad weg) en houdt de naam niet langer vast. */
+  if(msg&&msg.qtToken&&hostClaimTokens[name]&&hostClaimTokens[name]===msg.qtToken) return true;
+  var oldConn=hostConns[old];
+  if(!oldConn||Date.now()-(oldConn.lastSeen||0)>8000) return true;
+  return false;
+}
 function claimedNameOf(peerId){
   var found="";
   Object.keys(hostClaims).forEach(function(n){ if(hostClaims[n]===peerId) found=n; });
@@ -5951,11 +5971,11 @@ function handleHostData(peerId,msg){
         reason:name+" is een virtuele speler en speelt vanzelf mee. Kies je eigen naam."});
       sendTo(conn,{type:"state",state:publicState()});
     }
-    else if(rosterNames().indexOf(name)>=0 && (!hostClaims[name] || hostClaims[name]===peerId)){
+    else if(rosterNames().indexOf(name)>=0 && claimFreeFor(name,peerId,msg)){
       Object.keys(hostClaims).forEach(function(n){
         if(hostClaims[n]===peerId) delete hostClaims[n];
       });
-      hostClaims[name]=peerId;
+      hostClaims[name]=peerId; if(msg.qtToken) hostClaimTokens[name]=msg.qtToken;
       if(hostConns[peerId]) hostConns[peerId].name=name;
       hostStartingWarned=false;
       sendTo(conn,{type:"claim-result",ok:true,name:name});
@@ -6565,16 +6585,17 @@ function renderPhone(){
       connBanner+
       "<h2 style='margin-top:14px'>Wie ben jij?</h2>"+
       '<p class="sub">Tik je eigen naam aan.</p>'+
+      (playerPendingClaim?'<div class="phone-error">Verbinden als '+esc(playerPendingClaim)+"… even geduld.</div>":"")+
       (playerClaimError?'<div class="phone-error">'+esc(playerClaimError)+"</div>":"")+
       '<div class="claim-list">'+roster.map(function(name){
         var taken=st.claims[name] && st.claims[name]!==playerCid;
         var isOut=st.eliminated && st.eliminated.indexOf(name)>=0;
         var isBot=st.virtual && st.virtual[name];
         return '<button type="button" class="phone-name" data-claim="'+esc(name)+'"'+
-          (taken||isBot||playerPendingClaim?" disabled":"")+">"+esc(name)+
+          (isBot||playerPendingClaim?" disabled":"")+">"+esc(name)+
           (isBot?' <small style="font-size:.85rem;color:var(--teal)">virtueel · '+esc(isBot)+' — speelt vanzelf mee</small>':"")+
           (isOut?' <small style="font-size:.85rem;color:var(--red)">afgevallen</small>':"")+
-          (taken?' <small style="font-size:.85rem;color:var(--muted)">bezet</small>':"")+"</button>";
+          (taken?' <small style="font-size:.85rem;color:var(--muted)">bezet · tik als jij het bent</small>':"")+"</button>";
       }).join("")+"</div>";
     Array.prototype.forEach.call(app.querySelectorAll("[data-claim]"),function(btn){
       btn.addEventListener("click",function(){
@@ -6785,7 +6806,7 @@ function toggleSound(){
     var wasReading=!!(G && G.reading);
     cancelSpeech();
     if(wasReading && G && G.phase==="buzz"){
-      G.readDoneSerial=G.questionSerial;
+      G.readDoneSerial=G.questionSerial; G.questionShown=true;
       renderGame(false);
     }
   } else if(G && G.phase==="buzz" && !G.buzzer &&
@@ -7743,6 +7764,10 @@ function restoreIdentity(){
   if(!window.playerName&&saved.name&&
      (playerState.roster||[]).indexOf(saved.name)>=0&&
      !(playerState.claims&&playerState.claims[saved.name])){
+    /* Naam nog bezet door de oude verbinding? Niet automatisch
+       terugclaimen (dat pingpongt met het oude tabblad): de speler
+       tikt zijn naam aan en de host geeft ze dan meteen terug aan
+       hetzelfde toestel. */
     restoreAttemptAt=Date.now();
     if(typeof sendClaim==="function") sendClaim(saved.name);
     else sendPhone({type:"claim",name:saved.name});

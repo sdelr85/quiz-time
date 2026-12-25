@@ -3760,6 +3760,19 @@ function hostConnGone(peerId){
   updateLobbyUI();broadcastState();updateStartBar();
   if(G)renderGame();
 }
+var hostClaimTokens={};
+function claimFreeFor(name,peerId,msg){
+  var old=hostClaims[name];
+  if(!old||old===peerId) return true;
+  /* Herverbinden na pauze: dezelfde telefoon (toesteltoken) mag zijn
+     naam meteen terugnemen, ook als de oude verbinding nog als bezet
+     staat. Een oude verbinding die al even niets laat horen is dood
+     (scherm uit, tabblad weg) en houdt de naam niet langer vast. */
+  if(msg&&msg.qtToken&&hostClaimTokens[name]&&hostClaimTokens[name]===msg.qtToken) return true;
+  var oldConn=hostConns[old];
+  if(!oldConn||Date.now()-(oldConn.lastSeen||0)>8000) return true;
+  return false;
+}
 function claimedNameOf(peerId){
   var found="";
   Object.keys(hostClaims).forEach(function(n){if(hostClaims[n]===peerId)found=n;});
@@ -3988,11 +4001,11 @@ function handleHostData(peerId,msg){
   else if(msg.type==="claim"){
     var name=String(msg.name||"");
     if(rosterNames().indexOf(name)>=0&&!isRosterVirtual(name)&&
-       (!hostClaims[name]||hostClaims[name]===peerId)){
+       claimFreeFor(name,peerId,msg)){
       Object.keys(hostClaims).forEach(function(n){
         if(hostClaims[n]===peerId)delete hostClaims[n];
       });
-      hostClaims[name]=peerId;
+      hostClaims[name]=peerId; if(msg.qtToken) hostClaimTokens[name]=msg.qtToken;
       if(hostConns[peerId])hostConns[peerId].name=name;
       startWarned=false;judgeSentSerial=-1;
       sendTo(conn,{type:"claim-result",ok:true,name:name});
@@ -4308,7 +4321,7 @@ function renderPhone(){
       }).map(function(n){
         var taken=!!claims[n];
         return '<button type="button" class="name-btn" data-claim="'+esc(n)+'"'+
-          (taken?" disabled":"")+">"+esc(n)+(taken?" · bezet":"")+
+          ""+">"+esc(n)+(taken?" · bezet, tik als jij het bent":"")+
           (st.adminName===n?" · beheerder":"")+"</button>";
       }).join("")+"</div>"+
       '<div class="bottom-row"><button type="button" class="btn ghost" id="leaveBtn">Andere spelcode</button></div>';
@@ -5528,6 +5541,10 @@ function restoreIdentity(){
   if(!window.playerName&&saved.name&&
      (playerState.roster||[]).indexOf(saved.name)>=0&&
      !(playerState.claims&&playerState.claims[saved.name])){
+    /* Naam nog bezet door de oude verbinding? Niet automatisch
+       terugclaimen (dat pingpongt met het oude tabblad): de speler
+       tikt zijn naam aan en de host geeft ze dan meteen terug aan
+       hetzelfde toestel. */
     restoreAttemptAt=Date.now();
     if(typeof sendClaim==="function") sendClaim(saved.name);
     else sendPhone({type:"claim",name:saved.name});
