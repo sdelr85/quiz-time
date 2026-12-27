@@ -1691,7 +1691,7 @@ themeList,
 "- De vraagtekst mag het antwoord nooit verraden of bevatten.",
 "",
 "DE ZES VRAAGSOORTEN (veld \"soort\" per thema, exact één van deze waarden; \"foto\" is de standaardkeuze, de andere vijf alleen als uitzondering voor een thema dat zich echt niet leent tot foto's)",
-"1. \"foto\" — foto benoemen, de standaard voor vrijwel elk thema. De vraagtekst past bij het thema en benoemt de categorie, zodat duidelijk is wat er te zien is: \"Welke chips zie je hier?\" bij chips, \"Welk dier zie je hier?\" bij dieren, \"Wie herken je op deze foto?\" alleen als het antwoord echt een persoon is. Gebruik geen algemene \"Wat zie je hier?\" als de categorie in de vraag kan staan, en verraad het antwoord niet. Voeg per vraag \"wikipedia\" toe: alleen het onderwerp zelf, niets erbij — de exacte titel van het Nederlandstalige Wikipedia-artikel over het antwoord zelf, zodat de app zelf een herkenbare foto ophaalt (bv. \"Eddy Merckx\", \"Atomium\", \"Stekelvarken\"). Zet er geen plaats, straat, context of beschrijving bij (nooit \"straat met stekelvarken\"): de app controleert streng of de foto het antwoord zelf toont en weigert straten, borden, logo's, kaarten, vlaggen, trofeeën en naamgenoten, tenzij het antwoord zelf zo'n ding is — bij het thema vlaggen is de vlag juist vereist (zie de uitzondering hierboven). De hoofdfoto van dat artikel moet het antwoord zelf tonen: controleer dat in je hoofd voor elk antwoord. Toont de hoofdfoto een trofee, een toernooi, een persoon die naar het antwoord genoemd is, een gebouw of alleen een logo, dan is dat artikel fout en kies je een ander artikel over het antwoord zelf of een ander antwoord. De titel in \"wikipedia\" is dus nooit een toernooi, beker of naamgenoot van het antwoord. Vermijd doorverwijspagina's: zet er zo nodig een toevoeging tussen haakjes bij. Kies alleen antwoorden die op een foto echt herkenbaar en van elkaar te onderscheiden zijn: smaken of varianten die je aan het losse product niet kan zien (bv. welke smaak chips er in een schaaltje ligt) zijn geen goede antwoorden, tenzij vorm of herkenbare verpakking het echt verraadt. Een \"foto\"-veld met een rechtstreekse https-url mag alleen als je die url exact en zeker weet; verzin nooit een url.",
+"1. \"foto\" — foto benoemen, de standaard voor vrijwel elk thema. De vraagtekst past bij het thema en benoemt de categorie, zodat duidelijk is wat er te zien is: \"Welke chips zie je hier?\" bij chips, \"Welk dier zie je hier?\" bij dieren, \"Wie herken je op deze foto?\" alleen als het antwoord echt een persoon is. Gebruik geen algemene \"Wat zie je hier?\" als de categorie in de vraag kan staan, en verraad het antwoord niet. Voeg per vraag \"wikipedia\" toe: alleen het onderwerp zelf, niets erbij — de exacte titel van het Nederlandstalige Wikipedia-artikel over het antwoord zelf, zodat de app zelf een herkenbare foto ophaalt (bv. \"Eddy Merckx\", \"Atomium\", \"Stekelvarken\"). Zet er geen plaats, straat, context of beschrijving bij (nooit \"straat met stekelvarken\"): de app controleert streng of de foto het antwoord zelf toont en weigert straten, borden, logo's, kaarten, vlaggen, trofeeën en naamgenoten, tenzij het antwoord zelf zo'n ding is — bij het thema vlaggen is de vlag juist vereist (zie de uitzondering hierboven). De hoofdfoto van dat artikel moet het antwoord zelf tonen: controleer dat in je hoofd voor elk antwoord. Toont de hoofdfoto een trofee, een toernooi, een persoon die naar het antwoord genoemd is, een gebouw of alleen een logo, dan is dat artikel fout en kies je een ander artikel over het antwoord zelf of een ander antwoord. De titel in \"wikipedia\" is dus nooit een toernooi, beker of naamgenoot van het antwoord. Vermijd doorverwijspagina's: zet er zo nodig een toevoeging tussen haakjes bij. Dat geldt extra voor gewone woorden die ook een achternaam, plaats of merk zijn: bij het thema vormen is het antwoord \\\"bol\\\" dus wikipedia \\\"Bol (lichaam)\\\", nooit \\\"Bol\\\" (doorverwijspagina met o.a. atlete Femke Bol), en \\\"achthoek\\\" is \\\"Achthoek\\\". Bestaat er geen ondubbelzinnig artikel over het antwoord zelf, kies dan een ander antwoord of een andere vraagsoort voor dat thema. Kies alleen antwoorden die op een foto echt herkenbaar en van elkaar te onderscheiden zijn: smaken of varianten die je aan het losse product niet kan zien (bv. welke smaak chips er in een schaaltje ligt) zijn geen goede antwoorden, tenzij vorm of herkenbare verpakking het echt verraadt. Een \"foto\"-veld met een rechtstreekse https-url mag alleen als je die url exact en zeker weet; verzin nooit een url.",
 "2. \"meerkeuze\" — korte vraag met exact 4 opties in \"opties\"; het juiste antwoord staat ook in \"antwoord\" en is letterlijk één van de opties. De foute opties zijn geloofwaardig maar duidelijk fout voor wie het weet. Varieer de plaats van het juiste antwoord.",
 "3. \"vierwoorden\" — vier aanwijzingen in \"woorden\" (exact 4 korte woorden of woordgroepen) die samen naar één object of begrip leiden, bv. [\"wiel\",\"ketting\",\"stuur\",\"zadel\"] met antwoord \"fiets\". De vraagtekst is bv. \"Welk woord hoort bij deze vier woorden?\". Maak de aanwijzingen in het begin herkenbaar en later subtieler.",
 "4. \"geluid\" — geluidsfragment. Voeg per vraag \"liedje\" toe met de zoekterm \"Artiest - Titel\" van een liedje dat zeker op iTunes/Apple Music staat; de app zoekt en speelt zelf een fragment af. Vraag bv. \"Van welk liedje hoor je een fragment?\" (antwoord = de titel, zet ook \"Artiest - Titel\" in \"alternatieven\") of \"Wie zingt dit fragment?\" (antwoord = de artiest). Kies alleen heel herkenbare fragmenten. Een \"geluid\"-veld met een rechtstreekse https-url naar een mp3 mag alleen als je die url exact en zeker weet; verzin nooit een url.",
@@ -2181,9 +2181,35 @@ function suspiciousFotoTerm(term,q){
 /* Kandidaten om op te zoeken: eerst de zoekterm uit de JSON (als die
    echt over het antwoord zelf gaat), daarna het antwoord en de
    alternatieven (de prompt zet daar de volledige naam). */
+/* Vormen zijn berucht dubbelzinnig: "bol" is ook een achternaam en
+   een webwinkel, "achthoek" levert bomen met iets achthoekigs op.
+   Bij een vormen-/meetkundethema zoeken we daarom eerst op het
+   ondubbelzinnige meetkunde-artikel en de Engelse vormnaam. */
+var VORM_TERMS={
+  bol:["Bol (lichaam)","Sphere"],cirkel:["Cirkel","Circle"],
+  vierkant:["Vierkant","Square"],driehoek:["Driehoek","Triangle"],
+  rechthoek:["Rechthoek","Rectangle"],vijfhoek:["Vijfhoek","Pentagon"],
+  zeshoek:["Zeshoek","Hexagon"],zevenhoek:["Zevenhoek","Heptagon"],
+  achthoek:["Achthoek","Octagon"],negenhoek:["Negenhoek","Nonagon"],
+  tienhoek:["Tienhoek","Decagon"],ovaal:["Ovaal","Oval"],
+  ruit:["Ruit (meetkunde)","Rhombus"],trapezium:["Trapezium","Trapezoid"],
+  parallellogram:["Parallellogram","Parallelogram"],
+  kubus:["Kubus (meetkunde)","Cube"],balk:["Balk (meetkunde)","Cuboid"],
+  cilinder:["Cilinder (meetkunde)","Cylinder"],
+  kegel:["Kegel (meetkunde)","Cone"],
+  piramide:["Piramide (meetkunde)","Pyramid (geometry)"],
+  prisma:["Prisma (meetkunde)","Prism (geometry)"]};
+function vormFotoTerms(q){
+  var hay=fotoNorm([q.thema||"",q.vraag||""].join(" "));
+  if(!/\b(vorm|vormen|meetkund\w*|figuur|figuren|wiskund\w*|geometr\w*)\b/.test(hay))
+    return [];
+  var key=fotoNorm(q.antwoord).replace(/^(het|de|een) /,"");
+  return VORM_TERMS[key]||[];
+}
 function fotoCandidates(q){
   var wiki=q.wikipedia&&!suspiciousFotoTerm(q.wikipedia,q)?q.wikipedia:"";
-  var raw=[wiki,q.antwoord].concat(q.alternatieven||[]);
+  var raw=vormFotoTerms(q).concat([wiki,q.antwoord])
+    .concat(q.alternatieven||[]);
   var out=[], seen={};
   raw.forEach(function(v){
     var t=cleanSearchTerm(v);
@@ -2222,7 +2248,11 @@ function fotoTokens(t){
   }).map(fotoStem);
 }
 function fotoTokenMatch(a,b){
+  /* Alleen een klein lengteverschil (meervoud e.d.) telt als dezelfde
+     stam. "achthoekige" is geen "achthoek": zo kwam er een boom met
+     een achthoekig iets in beeld in plaats van een achthoek. */
   return a===b || (a.length>=5 && b.length>=5 &&
+    Math.abs(a.length-b.length)<=2 &&
     (a.indexOf(b)===0 || b.indexOf(a)===0));
 }
 var FOTO_BAD_RE=/\b(street|straat|road|avenue|laan|sign|bord|plaque|gedenkplaat|map|kaart|logo|coat of arms|wapen|flag|vlag|stamp|postzegel|coin|munt|cup|beker|trofee|trophy|stadion|stadium|film|lijst van|album|single|boek|roman|televisie|tv serie|doorverwijs)\b/;
@@ -2329,8 +2359,12 @@ function fotoScore(title,desc,terms,flagMode){
   if(flagMode) return flagFotoScore(title,desc,terms);
   var titleNorm=fotoNorm(title), descNorm=fotoNorm(desc);
   var titleTokens=fotoTokens(title), descTokens=fotoTokens(desc);
-  var termTokens=[];
-  (terms||[]).forEach(function(t){ termTokens=termTokens.concat(fotoTokens(t)); });
+  var termTokens=[], seenTok={};
+  (terms||[]).forEach(function(t){
+    fotoTokens(t).forEach(function(w){
+      if(!seenTok[w]){ seenTok[w]=true; termTokens.push(w); }
+    });
+  });
   if(!termTokens.length) return -1;
   if(fotoBadWordHit(title,terms)) return -1;
   var score=0, titleHits=0;
@@ -2347,6 +2381,38 @@ function fotoScore(title,desc,terms,flagMode){
     }
   });
   if(!titleHits) return -1; /* beschrijving-only wordt geweigerd */
+  /* De titel moet door het antwoord gedomineerd worden. Eén treffer
+     in een langere titel is te zwak: "Femke Bol ..." bij het antwoord
+     "bol" en "Achthoekige boom ..." bij "achthoek" haalden vroeger
+     precies de drempel van 12. Extra betekenisvolle titelwoorden
+     kosten punten; generieke woorden en jaartallen niet. */
+  var generic={regular:1,regelmatige:1,regelmatig:1,diagram:1,shape:1,
+    vorm:1,figuur:1,illustration:1,illustratie:1,drawing:1,tekening:1,
+    svg:1,png:1,jpg:1,jpeg:1,gif:1,file:1,bestand:1,view:1,aanzicht:1,
+    foto:1,photo:1,image:1,afbeelding:1,close:1,detail:1,front:1,
+    side:1,white:1,background:1,isolated:1,transparent:1};
+  var extra=titleTokens.filter(function(x){
+    return !generic[x] && !/^\d+$/.test(x) &&
+      !termTokens.some(function(tt){ return fotoTokenMatch(x,tt); });
+  });
+  score-=extra.length*8;
+  /* Persoonsnaam-patroon: een antwoord van één woord dat als
+     achternaam in de titel staat ("Femke Bol", "Karel Boom") is een
+     naamgenoot, geen foto van het antwoord. Een extra woord met
+     hoofdletter vóór het antwoordwoord weigert daarom, tenzij dat
+     extra woord zelf deel is van een zoekterm. */
+  if(termTokens.length===1){
+    var rawWords=String(title||"").replace(/\.[a-z0-9]+$/i,"")
+      .split(/[^A-Za-zÀ-ÿ0-9]+/).filter(Boolean);
+    var nameLike=rawWords.some(function(w,i){
+      if(i===0) return false;
+      var prev=rawWords[i-1];
+      return fotoNorm(w)===termTokens[0] &&
+        /^[A-ZÀ-Þ][a-zà-ÿ]+$/.test(prev) &&
+        !generic[fotoNorm(prev)];
+    });
+    if(nameLike) return -1;
+  }
   return score;
 }
 function relevanteFotos(candidates,terms,flagMode){
@@ -2432,11 +2498,16 @@ function pageFotoUrl(page){
 function wikiExactFoto(title,lang,terms,flagMode){
   return fetchJsonTimeout(wikiApiUrl(lang,{
     action:"query",format:"json",formatversion:"2",origin:"*",
-    prop:"pageimages",piprop:"thumbnail|original",pithumbsize:"1000",
-    redirects:"1",titles:title
+    prop:"pageimages|pageprops",piprop:"thumbnail|original",
+    pithumbsize:"1000",redirects:"1",titles:title
   }),7000).then(function(data){
     var pages=data && data.query && data.query.pages;
     var pg=pages && pages.length ? pages[0] : null;
+    /* Een doorverwijspagina ("Bol" met o.a. Femke Bol erop) heeft
+       geen hoofdfoto van het antwoord; wat pageimages daar oppikt
+       kan een naamgenoot zijn. Altijd weigeren. */
+    if(pg && pg.pageprops && pg.pageprops.disambiguation!==undefined)
+      return "";
     var url=pg ? pageFotoUrl(pg) : "";
     if(!url) return "";
     /* Exacte artikeltitel eerst, maar een doorverwijzing naar een
@@ -2451,7 +2522,7 @@ function wikiExactFoto(title,lang,terms,flagMode){
 }
 /* Wikidata kent het onderwerp zelf (Vrijheidsbeeld = het beeld in New
    York, Manneken Pis = de fontein in Brussel) en heeft er een foto bij. */
-function wikidataFoto(term,lang,terms,flagMode){
+function wikidataFoto(term,lang,terms,flagMode,allowPerson){
   var base="https://www.wikidata.org/w/api.php?";
   function qs(params){
     return Object.keys(params).map(function(k){
@@ -2477,9 +2548,19 @@ function wikidataFoto(term,lang,terms,flagMode){
       chain=chain.then(function(found){
         if(found) return found;
         return fetchJsonTimeout(base+qs({
-          action:"wbgetclaims",entity:hit.id,property:(flagMode?"P41":"P18"),
+          action:"wbgetclaims",entity:hit.id,
+          property:(flagMode?"P41":"P18|P31"),
           format:"json",origin:"*"
         }),7000).then(function(d){
+          /* Is het onderwerp een mens (P31 = Q5) terwijl het antwoord
+             geen persoon is, dan is het een naamgenoot: weigeren. */
+          var p31=(d && d.claims && d.claims.P31)||[];
+          var isHuman=p31.some(function(c){
+            return c.mainsnak && c.mainsnak.datavalue &&
+              c.mainsnak.datavalue.value &&
+              c.mainsnak.datavalue.value.id==="Q5";
+          });
+          if(isHuman && !allowPerson) return "";
           var claims=d && d.claims && d.claims[flagMode?"P41":"P18"];
           var file=claims && claims[0] && claims[0].mainsnak &&
             claims[0].mainsnak.datavalue && claims[0].mainsnak.datavalue.value;
@@ -2501,9 +2582,13 @@ function wikiSearchFoto(term,lang,terms,flagMode){
   return fetchJsonTimeout(wikiApiUrl(lang,{
     action:"query",format:"json",formatversion:"2",origin:"*",
     generator:"search",gsrsearch:term,gsrlimit:"8",
-    prop:"pageimages",piprop:"thumbnail",pithumbsize:"1000"
+    prop:"pageimages|pageprops",piprop:"thumbnail",pithumbsize:"1000"
   }),7000).then(function(data){
-    var pages=(data && data.query && data.query.pages) || [];
+    var pages=((data && data.query && data.query.pages) || [])
+      .filter(function(pg){
+        return !(pg.pageprops &&
+          pg.pageprops.disambiguation!==undefined);
+      });
     var alle=(terms&&terms.length)?terms:[term];
     /* Streng: alleen artikels waarvan de titel echt bij zoekterm/
        antwoord past (score >= 12). Vroeger kon een resultaat zonder
@@ -2589,10 +2674,10 @@ function resolveFoto(q){
     else if(q.foto) q.fotoDirectRejected=true;
     /* 1. Exacte artikeltitel (NL, dan EN), met titelcontrole. */
     candidates.forEach(function(cand,i){
-      if(i<3) steps.push(function(){ return wikiExactFoto(cand,"nl",terms); });
+      if(i<4) steps.push(function(){ return wikiExactFoto(cand,"nl",terms); });
     });
     candidates.forEach(function(cand,i){
-      if(i<2) steps.push(function(){ return wikiExactFoto(cand,"en",terms); });
+      if(i<3) steps.push(function(){ return wikiExactFoto(cand,"en",terms); });
     });
     /* 2. Commons op bestandstitel, daarna gewoon zoeken, telkens
        met relevantiecontrole (beschrijving-only = geweigerd). */
@@ -2603,11 +2688,20 @@ function resolveFoto(q){
       if(i<2) steps.push(function(){ return commonsFoto(cand,terms,false); });
     });
     /* 3. Wikidata (exact label, P18-bestandsnaam gecontroleerd). */
+    /* Alleen een persoon als antwoord (twee woorden met hoofdletter,
+       of een "Wie ...?"-vraag) mag een mens als foto opleveren. */
+    var allowPerson=/^\s*wie\b/i.test(q.vraag||"") ||
+      String(q.antwoord||"").trim().split(/\s+/)
+        .filter(function(w){ return /^[A-ZÀ-Þ]/.test(w); }).length>=2;
     candidates.forEach(function(cand,i){
-      if(i<3) steps.push(function(){ return wikidataFoto(cand,"nl",terms); });
+      if(i<3) steps.push(function(){
+        return wikidataFoto(cand,"nl",terms,false,allowPerson);
+      });
     });
     if(candidates.length)
-      steps.push(function(){ return wikidataFoto(candidates[0],"en",terms); });
+      steps.push(function(){
+        return wikidataFoto(candidates[0],"en",terms,false,allowPerson);
+      });
     /* 4. Wikipedia zoeken, alleen met titeltreffer >= 12. */
     candidates.forEach(function(cand,i){
       if(i<2) steps.push(function(){ return wikiSearchFoto(cand,"nl",terms); });
