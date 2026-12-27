@@ -1036,7 +1036,14 @@ function buildPrompt(){
     "- collectief: een moment uit het collectieve geheugen, getoond als één foto met een korte beschrijving, met 5 trefwoorden die de kern raken. Dat hoeft geen historisch feit te zijn: een beroemde film, een sportmoment, een muziekoptreden, een natuurverschijnsel of een historisch moment kan allemaal. De tekst is een korte beschrijving van hoogstens 2-3 zinnen die het moment schetst. ABSOLUUT VERBODEN: geen enkel van de 5 trefwoorden mag in de tekst voorkomen, ook niet als deel van een ander woord, in een andere vorm of als synoniem dat het antwoord weggeeft. Controleer elk trefwoord apart tegen de tekst en herschrijf de tekst tot geen enkel trefwoord er nog in zit. De app controleert dit bij het inladen en markeert vragen waarin toch een trefwoord in de tekst staat. Geef een zoekterm in het Engels die alleen het onderwerp zelf is (bv. 'Berlin Wall' of 'Apollo 11'), geen jaar, plaats of scène erbij, want de fotodatabank is Engelstalig en de app controleert of de gevonden foto echt dat onderwerp toont: kies alleen onderwerpen waarvan zeker zo'n foto bestaat, zoals een bekend gebouw, een beroemd moment of een herkenbaar natuurverschijnsel. Geen filmpje nodig.",
     "- finale: lever PRECIES "+FINALE_QUESTIONS+" finale vragen, nooit minder. De finale gaat om beurten door tot de klok van een finalist op nul staat, dus één vraag per finalist is veel te weinig: met "+FINALE_QUESTIONS+" vragen kan de volledige finale gevuld worden zonder dat een vraag herhaald wordt. Elke finale vraag is een open vraag (\"Wat weet je over ...?\") met PRECIES 5 verschillende kernwoorden (trefwoorden) die een kenner zeker zou noemen: geen vraag met 4 of 6 kernwoorden, geen dubbele onderwerpen en geen kernwoord dat letterlijk in de vraag staat. Varieer de onderwerpen breed (sport, geschiedenis, aardrijkskunde, wetenschap, cultuur, eten, muziek) en spreid makkelijk en moeilijk.",
     "",
-    "Algemeen: overal alternatieven meegeven waar een synoniem of andere schrijfwijze ook juist is.",
+    "KWALITEIT \u2014 NOOIT STOMME OF ZICHZELF BEANTWOORDENDE VRAGEN:",
+"- Het antwoord mag nooit in de vraagtekst staan: niet letterlijk, niet als deel van een ander woord, niet als afleiding, synoniem of woordstam. \"Citroen\" in \"citroensmaak\" en \"geel\" in \"gele\" zijn dus al fout.",
+"- Verboden voorbeelden: \"Welke kleur heeft de gele kleur op de Belgische vlag?\" (antwoord: geel) en \"Welke vrucht geeft de citroensmaak aan gin tonic?\" (antwoord: citroen). Zulke vragen beantwoorden zichzelf; maak ze nooit, ook niet in andere woorden.",
+"- Goed is een vraag die echte kennis vraagt zonder het antwoord te noemen, bv. \"Welke drie kleuren staan op de Belgische vlag?\" of \"Welke bittere drank wordt met gin gemengd in een gin-tonic?\".",
+"- Geen tautologie\u00ebn en geen vragen waarvan het antwoord triviaal uit de formulering volgt. Elke vraag moet echte kennis testen, niet het leesbegrip van de vraag zelf.",
+"- Dit geldt in elke ronde: deelantwoorden mogen niet in de vraag, categorie, omschrijving, krantenkop of beschrijving staan (bij Collectief Geheugen ook geen synoniemen), en een verband of categorie mag geen van de antwoorden noemen.",
+"- ZELFCONTROLE: lees voor je het bestand maakt elke vraag opnieuw en herschrijf of vervang elke vraag waarin het antwoord, een synoniem of de woordstam ervan in de vraagtekst voorkomt, of waarvan het antwoord vanzelf uit de formulering volgt.",
+"Algemeen: overal alternatieven meegeven waar een synoniem of andere schrijfwijze ook juist is.",
     "Controleer zelf: klopt elk antwoord feitelijk, zijn er geen dubbele vragen, en kan een jury elk deelantwoord",
     "ondubbelzinnig juist of fout rekenen? Zo niet, vervang die vraag."
   ];
@@ -1217,6 +1224,52 @@ function normalizeQuiz(data){
   if(arr("foto").length) quiz._oudeRondes.push("Foto-ronde");
   return quiz;
 }
+
+/* Kwaliteitscontrole bij het laden: staat het antwoord (of de
+   woordstam ervan, zoals citroen in citroensmaak of geel in gele)
+   al in de vraagtekst, dan beantwoordt de vraag zichzelf. Alleen
+   een telling als waarschuwing, nooit de vraagtekst zelf, zodat de
+   beheerder die meespeelt niets ziet. Bewust conservatief: korte
+   antwoorden (<4 letters) en stopwoorden tellen niet mee. */
+function qtNormTekst(s){
+  return String(s||"").toLowerCase().normalize("NFD")
+    .replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+function qtAntwoordInVraag(vraag,antwoord){
+  var qNorm=qtNormTekst(vraag);
+  if(qNorm.length<3) return false;
+  var q=" "+qNorm+" ", qPlat=qNorm.replace(/ /g,"");
+  var stop={het:1,een:1,van:1,der:1,den:1,ten:1,aan:1,met:1,voor:1,
+    door:1,over:1,onder:1,tussen:1,deze:1,dit:1,dat:1,die:1};
+  var toks=qtNormTekst(antwoord).split(" ");
+  for(var i=0;i<toks.length;i++){
+    var t=toks[i];
+    if(t.length<4||stop[t]||/^[0-9]+$/.test(t)) continue;
+    var varianten=[t,t+"e",t+"en",t+"s"];
+    /* geel -> gele, groot -> grote, rood -> rode */
+    if(/(aa|ee|oo|uu)/.test(t))
+      varianten.push(t.replace(/(aa|ee|oo|uu)/,function(m){return m.charAt(0);})+"e");
+    /* gele -> geel, grote -> groot, rode -> rood */
+    if(/[^aeiou]e$/.test(t)){
+      var stam=t.slice(0,-1);
+      varianten.push(stam.replace(/([aeiou])([^aeiou])$/,"$1$1$2"));
+      varianten.push(stam);
+    }
+    for(var j=0;j<varianten.length;j++){
+      if(varianten[j].length>=4 && q.indexOf(" "+varianten[j]+" ")>=0) return true;
+    }
+    /* citroen in citroensmaak: antwoord als deel van een langer woord */
+    if(t.length>=5 && qPlat.indexOf(t)>=0) return true;
+  }
+  return false;
+}
+function qtAntwoordInVraagWaarschuwing(n){
+  if(!n) return null;
+  return "Let op: bij "+n+" "+(n===1?"vraag":"vragen")+" lijkt het antwoord al in de "+
+    "vraagtekst te staan (zoals \u201Cwelke kleur heeft de gele kleur\u2026\u201D). "+
+    "Die vragen spelen gewoon mee, maar genereer bij voorkeur een nieuwe quiz.";
+}
+
 function quizWarnings(quiz){
   var warn=[];
   if(selectedTypes().indexOf("krantenkop")>=0){
@@ -1254,6 +1307,21 @@ function quizWarnings(quiz){
     if(cgFout) warn.push("Collectief Geheugen: bij "+cgFout+
       " vraag/vragen staat een trefwoord letterlijk in de beschrijving; vervang die vraag tijdens het spel of genereer opnieuw");
   }
+  var qtStom=0;
+  (quiz["369"]||[]).forEach(function(q){
+    if(qtAntwoordInVraag(q.vraag,q.antwoord)) qtStom++; });
+  (quiz.finale||[]).forEach(function(q){ (q.items||[]).forEach(function(it){
+    if(qtAntwoordInVraag(q.vraag,it.label)) qtStom++; }); });
+  (quiz.omschrijving||[]).forEach(function(q){ (q.items||[]).forEach(function(it){
+    if(qtAntwoordInVraag(it.omschrijving,it.label)) qtStom++; }); });
+  (quiz.lijst||[]).forEach(function(q){ (q.items||[]).forEach(function(it){
+    if(qtAntwoordInVraag(q.categorie,it.label)) qtStom++; }); });
+  (quiz.ingredienten||[]).forEach(function(q){ (q.items||[]).forEach(function(it){
+    if(qtAntwoordInVraag(q.gerecht,it.label)) qtStom++; }); });
+  (quiz.krantenkop||[]).forEach(function(q){ (q.items||[]).forEach(function(it){
+    if(it.kop && qtAntwoordInVraag(it.kop,it.label)) qtStom++; }); });
+  var qtWarn=qtAntwoordInVraagWaarschuwing(qtStom);
+  if(qtWarn) warn.push(qtWarn);
   selectedTypes().forEach(function(t){
     var have=(quiz[t]||[]).length, need=neededQuestions(t);
     if(have===0) warn.push(ROUND_DEFS[t].title+": geen vragen gevonden");

@@ -1698,6 +1698,13 @@ themeList,
 "5. \"omschrijving\" — korte omschrijving of definitie van het antwoord, zonder het antwoord te noemen, bv. \"Het toestel waarmee je de temperatuur meet.\" met antwoord \"thermometer\". Houd de omschrijving één zin, zodat ze snel voorgelezen kan worden.",
 "6. \"aanvullen\" — maak de zin, het spreekwoord, de liedtekst of de uitspraak af. Zet in de vraagtekst drie puntjes op de plaats van het ontbrekende deel, bv. \"Wie een put graaft voor een ander, valt er zelf …\" met antwoord \"in\". Het ontbrekende deel is kort.",
 "",
+"KWALITEIT \u2014 NOOIT STOMME OF ZICHZELF BEANTWOORDENDE VRAGEN:",
+"- Het antwoord mag nooit in de vraagtekst staan: niet letterlijk, niet als deel van een ander woord, niet als afleiding, synoniem of woordstam. \"Citroen\" in \"citroensmaak\" en \"geel\" in \"gele\" zijn dus al fout.",
+"- Verboden voorbeelden: \"Welke kleur heeft de gele kleur op de Belgische vlag?\" (antwoord: geel) en \"Welke vrucht geeft de citroensmaak aan gin tonic?\" (antwoord: citroen). Zulke vragen beantwoorden zichzelf; maak ze nooit, ook niet in andere woorden.",
+"- Goed is een vraag die echte kennis vraagt zonder het antwoord te noemen, bv. \"Welke drie kleuren staan op de Belgische vlag?\" of \"Welke bittere drank wordt met gin gemengd in een gin-tonic?\".",
+"- Geen tautologie\u00ebn en geen vragen waarvan het antwoord triviaal uit de formulering volgt. Elke vraag moet echte kennis testen, niet het leesbegrip van de vraag zelf.",
+"- Dit geldt voor elke vraagsoort: bij omschrijving en vierwoorden mogen de aanwijzingen het antwoord of de woordstam ervan niet bevatten, en bij aanvullen mag het ontbrekende deel nergens anders in de zin staan.",
+"- ZELFCONTROLE: lees voor je het bestand maakt elke vraag opnieuw en herschrijf of vervang elke vraag waarin het antwoord, een synoniem of de woordstam ervan in de vraagtekst voorkomt, of waarvan het antwoord vanzelf uit de formulering volgt.",
 "STRUCTUUR (exact zo, geldige JSON)",
 "{",
 "  \"titel\": \"The Floor\",",
@@ -1739,6 +1746,52 @@ function inferSoort(themeObj,vragen){
   if(hasFoto(q)) return "foto";
   return "omschrijving";
 }
+
+/* Kwaliteitscontrole bij het laden: staat het antwoord (of de
+   woordstam ervan, zoals citroen in citroensmaak of geel in gele)
+   al in de vraagtekst, dan beantwoordt de vraag zichzelf. Alleen
+   een telling als waarschuwing, nooit de vraagtekst zelf, zodat de
+   beheerder die meespeelt niets ziet. Bewust conservatief: korte
+   antwoorden (<4 letters) en stopwoorden tellen niet mee. */
+function qtNormTekst(s){
+  return String(s||"").toLowerCase().normalize("NFD")
+    .replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+function qtAntwoordInVraag(vraag,antwoord){
+  var qNorm=qtNormTekst(vraag);
+  if(qNorm.length<3) return false;
+  var q=" "+qNorm+" ", qPlat=qNorm.replace(/ /g,"");
+  var stop={het:1,een:1,van:1,der:1,den:1,ten:1,aan:1,met:1,voor:1,
+    door:1,over:1,onder:1,tussen:1,deze:1,dit:1,dat:1,die:1};
+  var toks=qtNormTekst(antwoord).split(" ");
+  for(var i=0;i<toks.length;i++){
+    var t=toks[i];
+    if(t.length<4||stop[t]||/^[0-9]+$/.test(t)) continue;
+    var varianten=[t,t+"e",t+"en",t+"s"];
+    /* geel -> gele, groot -> grote, rood -> rode */
+    if(/(aa|ee|oo|uu)/.test(t))
+      varianten.push(t.replace(/(aa|ee|oo|uu)/,function(m){return m.charAt(0);})+"e");
+    /* gele -> geel, grote -> groot, rode -> rood */
+    if(/[^aeiou]e$/.test(t)){
+      var stam=t.slice(0,-1);
+      varianten.push(stam.replace(/([aeiou])([^aeiou])$/,"$1$1$2"));
+      varianten.push(stam);
+    }
+    for(var j=0;j<varianten.length;j++){
+      if(varianten[j].length>=4 && q.indexOf(" "+varianten[j]+" ")>=0) return true;
+    }
+    /* citroen in citroensmaak: antwoord als deel van een langer woord */
+    if(t.length>=5 && qPlat.indexOf(t)>=0) return true;
+  }
+  return false;
+}
+function qtAntwoordInVraagWaarschuwing(n){
+  if(!n) return null;
+  return "Let op: bij "+n+" "+(n===1?"vraag":"vragen")+" lijkt het antwoord al in de "+
+    "vraagtekst te staan (zoals \u201Cwelke kleur heeft de gele kleur\u2026\u201D). "+
+    "Die vragen spelen gewoon mee, maar genereer bij voorkeur een nieuwe quiz.";
+}
+
 function validateQuiz(data){
   var errors=[],warnings=[];
   if(!data||typeof data!=="object"){ return {errors:["Dit is geen geldige JSON met vragen."],warnings:[],quiz:null}; }
@@ -1811,6 +1864,12 @@ function validateQuiz(data){
   if(quiz.themas.length>=3&&fotoThemes<Math.ceil(quiz.themas.length*3/4))
     warnings.push("Let op: maar "+fotoThemes+" van de "+quiz.themas.length+
       " thema's zijn fotothema's. Genereer opnieuw voor meer foto's.");
+  var qtStom=0;
+  quiz.themas.forEach(function(t){ t.vragen.forEach(function(q){
+    var tekst=String(q.vraag||"")+" "+((q.woorden||[]).join(" "));
+    if(qtAntwoordInVraag(tekst,q.antwoord)) qtStom++; }); });
+  var qtWarn=qtAntwoordInVraagWaarschuwing(qtStom);
+  if(qtWarn) warnings.push(qtWarn);
   var extra=rawThemes.filter(function(t){
     return t&&t.thema&&themes.map(normalize).indexOf(normalize(t.thema))<0;
   });
