@@ -404,7 +404,9 @@
   .vote-reveal-list{list-style:none;margin:0;padding:0;display:grid;gap:7px;overflow:hidden}
   .vote-reveal-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 13px;
     border:1px solid var(--line);border-radius:11px;background:#04102c;font-weight:700}
-  .vote-reveal-list li .arrow{color:var(--red)}
+  .vote-reveal-list li.top{border-color:var(--red);color:#fda4af}
+  .vote-reveal-list li .count{color:var(--muted);font-weight:700}
+  .vote-reveal-list li.top .count{color:#fda4af}
   .tally{display:flex;gap:8px;flex-wrap:wrap}
   .tally span{padding:7px 13px;border-radius:999px;border:1px solid var(--line);
     background:#04102c;font-weight:700;color:var(--muted)}
@@ -466,7 +468,8 @@
         <li><strong>Bank.</strong> Roep vóór je vraag &ldquo;bank&rdquo; om het bedrag veilig te
           stellen. Fout of pas breekt de ketting. Bij 50 automatisch gebankt.</li>
         <li><strong>Stemmen.</strong> Na elke ronde stemt iedereen geheim wie eruit moet.
-          Gelijkspel? De sterkste schakel beslist.</li>
+          Alleen de ranking van ontvangen stemmen wordt getoond, niet wie op wie
+          stemde. Gelijkspel? De sterkste schakel beslist.</li>
         <li><strong>Finale.</strong> Laatste 2 spelers: elk 5 vragen. Meeste juist wint de pot.
           Gelijk? Sudden death.</li>
       </ul>
@@ -1573,7 +1576,7 @@ function startGame(){
     round:1,phase:"round-intro",chainStep:0,pot:0,roundBanked:0,
     current:names[0],startPlayer:names[0],question:null,serial:0,
     virtualAnswer:"",virtualAnswerSpoken:false,lastResult:null,deadline:0,durationMs:0,remainingMs:0,
-    roundStats:{},votes:{},voteOrder:[],revealIdx:0,strongest:"",weakest:"",
+    roundStats:{},votes:{},voteRanking:[],strongest:"",weakest:"",
     tied:[],eliminatedName:"",finalists:[],finalAsked:{},finalStarter:"",
     sudden:false,sdAnswers:{},winner:"",pausedFrom:"",message:"",subMessage:""
   };
@@ -1600,7 +1603,7 @@ function resetRoundStats(){
 function roundIntro(){
   clearGameTimers();
   G.phase="round-intro";G.chainStep=0;G.roundBanked=0;G.question=null;
-  G.virtualAnswer="";G.virtualAnswerSpoken=false;G.lastResult=null;G.votes={};G.tied=[];
+  G.virtualAnswer="";G.virtualAnswerSpoken=false;G.lastResult=null;G.votes={};G.voteRanking=[];G.tied=[];
   G.current=G.startPlayer;
   resetRoundStats();
   var alive=alivePlayers().length;
@@ -1808,7 +1811,7 @@ function endRound(){
   var lost=chainAmount();
   G.chainStep=0;G.question=null;G.virtualAnswer="";G.virtualAnswerSpoken=false;G.deadline=0;
   computeStrongestWeakest();
-  G.phase="voting";G.votes={};G.voteOrder=[];hostVoteVoter="";
+  G.phase="voting";G.votes={};G.voteRanking=[];hostVoteVoter="";
   G.message="Tijd om!";
   G.subMessage=(lost?"Ketting van "+lost+" verloren. ":"")+
     "Gebankt deze ronde: "+G.roundBanked+" · pot: "+G.pot+
@@ -1823,7 +1826,7 @@ function castVote(voter,target){
   var v=playerByName(voter),t=playerByName(target);
   if(!v||!t||!v.alive||!t.alive||voter===target)return;
   if(G.votes[voter])return;
-  G.votes[voter]=target;G.voteOrder.push(voter);
+  G.votes[voter]=target;
   renderGame();broadcastState();
   if(Object.keys(G.votes).length>=alivePlayers().length){
     setTimeout(startVoteReveal,900);
@@ -1836,33 +1839,45 @@ function voteTally(){
   });
   return tally;
 }
+/* Alleen de ranking van ontvangen stemmen wordt getoond (tv, telefoons
+   en presentator), nooit wie op wie stemde. De individuele stemmen
+   blijven intern op de host en gaan niet mee in de publieke state. */
+function computeVoteRanking(){
+  var tally=voteTally();
+  return alivePlayers().map(function(p){
+    return {name:p.name,count:tally[p.name]||0};
+  }).sort(function(a,b){
+    return b.count-a.count||(a.name<b.name?-1:a.name>b.name?1:0);
+  });
+}
+function voteRankingHTML(){
+  if(!G.voteRanking||!G.voteRanking.length)return "";
+  var max=G.voteRanking[0].count;
+  return '<ul class="vote-reveal-list">'+G.voteRanking.map(function(r,i){
+    return '<li class="'+(r.count===max&&max>0?"top":"")+'"><span>'+
+      (i+1)+". "+esc(r.name)+'</span><span class="count">'+r.count+
+      (r.count===1?" stem":" stemmen")+"</span></li>";
+  }).join("")+"</ul>";
+}
 function startVoteReveal(){
   if(!G||G.phase!=="voting")return;
-  G.phase="vote-reveal";G.revealIdx=0;
+  G.phase="vote-reveal";
+  G.voteRanking=computeVoteRanking();
   renderGame();broadcastState();
-  speakPresenter("De stemmen worden geteld.");
-  revealTimer=setTimeout(revealNextVote,1600);
-}
-function revealNextVote(){
-  if(!G||G.phase!=="vote-reveal")return;
-  if(G.revealIdx<G.voteOrder.length){
-    G.revealIdx++;
-    renderGame();broadcastState();
-    revealTimer=setTimeout(revealNextVote,1500);
-    return;
-  }
-  finishVoting();
+  speakPresenter("De stemmen zijn geteld. Dit is de ranking.");
+  revealTimer=setTimeout(finishVoting,4200);
 }
 function skipVoteReveal(){
   if(!G||G.phase!=="vote-reveal")return;
   if(revealTimer)clearTimeout(revealTimer);
-  G.revealIdx=G.voteOrder.length;
   finishVoting();
 }
 function finishVoting(){
-  var tally=voteTally(),max=0;
-  Object.keys(tally).forEach(function(n){max=Math.max(max,tally[n]);});
-  G.tied=Object.keys(tally).filter(function(n){return tally[n]===max;});
+  if(!G||G.phase!=="vote-reveal")return;
+  if(!G.voteRanking||!G.voteRanking.length)G.voteRanking=computeVoteRanking();
+  var max=G.voteRanking[0].count;
+  G.tied=G.voteRanking.filter(function(r){return r.count===max;})
+    .map(function(r){return r.name;});
   if(G.tied.length>1){
     G.phase="tiebreak";
     G.message="Gelijkspel!";
@@ -2103,7 +2118,7 @@ function resumeGame(){
   }else if(G.phase==="voting"){
     scheduleVirtualVotes();
   }else if(G.phase==="vote-reveal"){
-    revealTimer=setTimeout(revealNextVote,1500);
+    revealTimer=setTimeout(finishVoting,3000);
   }else if(G.phase==="tiebreak"&&isVirtualPlayer(G.strongest)){
     virtualTimer=setTimeout(virtualTiebreak,2600);
   }else if(G.phase==="finale-choice"&&isVirtualPlayer(G.strongest)){
@@ -2224,6 +2239,7 @@ function sideHTML(){
      G.phase==="finale-sudden"||G.phase==="game-end"||G.phase==="banked"){
     html+='<div class="big-message">'+esc(G.message)+"</div>"+
       '<div class="sub-message">'+esc(G.subMessage)+"</div>";
+    if(G.phase==="eliminated")html+=voteRankingHTML();
     if(G.phase==="finale-choice"&&!isVirtualPlayer(G.strongest)){
       html+='<div class="btnrow">'+G.finalists.map(function(n){
         return '<button type="button" class="btn ice" data-starter="'+esc(n)+'">'+
@@ -2285,24 +2301,10 @@ function sideHTML(){
       hostVoteHTML();
   }
   else if(G.phase==="vote-reveal"||G.phase==="tiebreak"){
-    var shown=G.voteOrder.slice(0,G.revealIdx);
     html+='<div class="big-message">'+(G.phase==="tiebreak"?"Gelijkspel!":"De stemmen")+"</div>";
     if(G.phase==="tiebreak")
       html+='<div class="sub-message">'+esc(G.subMessage)+"</div>";
-    html+='<ul class="vote-reveal-list">'+shown.map(function(v){
-      return "<li><span>"+esc(v)+'</span><span class="arrow">→</span><span>'+
-        esc(G.votes[v])+"</span></li>";
-    }).join("")+"</ul>";
-    if(G.revealIdx>=G.voteOrder.length){
-      var tally=voteTally(),max=0;
-      Object.keys(tally).forEach(function(n){max=Math.max(max,tally[n]);});
-      html+='<div class="tally">'+Object.keys(tally).sort(function(a,b){
-        return tally[b]-tally[a];
-      }).map(function(n){
-        return '<span class="'+(tally[n]===max?"top":"")+'">'+esc(n)+": "+tally[n]+
-          (tally[n]===1?" stem":" stemmen")+"</span>";
-      }).join("")+"</div>";
-    }
+    html+=voteRankingHTML();
     if(G.phase==="tiebreak"&&!isVirtualPlayer(G.strongest)){
       html+='<div class="btnrow">'+G.tied.map(function(n){
         return '<button type="button" class="btn danger-ghost" data-tiebreak="'+
@@ -2329,7 +2331,7 @@ function hostVoteHTML(){
       return p.name!==voter.name;
     }).map(function(p){
       return '<button type="button" class="btn" data-hostvote="'+esc(p.name)+'">'+
-        esc(voter.name)+" → "+esc(p.name)+"</button>";
+        esc(p.name)+" eruit</button>";
     }).join("")+"</div></div>";
 }
 function controlsHTML(){
@@ -2353,7 +2355,7 @@ function controlsHTML(){
         (showAnswerOnTv?"Verberg antwoord":"Toon antwoord")+"</button>"+
       (judge?'<span class="pill">Jury: <strong>'+esc(judge)+"</strong></span>":"");
   }else if(G.phase==="vote-reveal"){
-    html+='<button type="button" class="btn ice" data-act="advance">Toon alle stemmen</button>';
+    html+='<button type="button" class="btn ice" data-act="advance">Toon uitslag</button>';
   }else if(G.phase==="eliminated"){
     html+='<button type="button" class="btn primary big" data-act="advance">'+
       (alivePlayers().length===2?"Naar de finale":"Volgende ronde")+"</button>";
@@ -2726,7 +2728,9 @@ function publicState(){
     virtuals:rosterVirtualNames(),skills:rosterSkills(),
     virtualAnswer:G.virtualAnswer||"",virtualAnswerSpoken:!!G.virtualAnswerSpoken,serial:G.serial,
     deadline:G.deadline||0,
-    votedNames:Object.keys(G.votes),
+    votedNames:Object.keys(G.votes).sort(),
+    voteRanking:(G.phase==="vote-reveal"||G.phase==="tiebreak"||
+      G.phase==="eliminated")?(G.voteRanking||[]):[],
     strongest:G.strongest,tied:G.tied,eliminatedName:G.eliminatedName,
     finalists:G.finalists,
     finalScores:G.finalists.reduce(function(o,n){o[n]=playerByName(n).finalScore;return o;},{}),
@@ -3119,7 +3123,7 @@ function phoneStatus(st){
       ?"Je stem is binnen — wachten op de anderen"
       :"Stem geheim: wie is de zwakste schakel?";
   }
-  if(st.phase==="vote-reveal")return "De stemmen worden geteld — kijk naar de tv";
+  if(st.phase==="vote-reveal")return "De ranking van de stemmen";
   if(st.phase==="tiebreak")
     return st.strongest===me?"Gelijkspel — jij beslist wie eruit gaat":
       "Gelijkspel — "+st.strongest+" beslist";
@@ -3225,6 +3229,17 @@ function renderPhone(){
           esc(n)+" eruit stemmen</button>";
       }).join("")+"</div>";
   }
+  /* Ranking van ontvangen stemmen (nooit wie op wie stemde). */
+  if((st.phase==="vote-reveal"||st.phase==="tiebreak"||st.phase==="eliminated")&&
+      st.voteRanking&&st.voteRanking.length){
+    var maxVotes=st.voteRanking[0].count;
+    html+='<ul class="vote-reveal-list" style="margin-top:12px">'+
+      st.voteRanking.map(function(r,i){
+        return '<li class="'+(r.count===maxVotes&&maxVotes>0?"top":"")+'"><span>'+
+          (i+1)+". "+esc(r.name)+'</span><span class="count">'+r.count+
+          (r.count===1?" stem":" stemmen")+"</span></li>";
+      }).join("")+"</ul>";
+  }
   /* Gelijkspel: sterkste schakel beslist. */
   if(st.phase==="tiebreak"&&st.strongest===me){
     html+='<div class="vote-list">'+(st.tied||[]).map(function(n){
@@ -3247,7 +3262,7 @@ function renderPhone(){
       html+='<button type="button" class="btn primary primary-action" data-admin="advance">'+
         ((st.alive||[]).length===2?"Naar de finale":"Volgende ronde")+"</button>";
     else if(st.phase==="vote-reveal")
-      html+='<button type="button" class="btn ice primary-action" data-admin="advance">Toon alle stemmen</button>';
+      html+='<button type="button" class="btn ice primary-action" data-admin="advance">Toon uitslag</button>';
     else if(st.phase==="paused")
       html+='<button type="button" class="btn primary primary-action" data-admin="resume">Hervat het spel</button>';
     else if(st.phase==="game-end")
