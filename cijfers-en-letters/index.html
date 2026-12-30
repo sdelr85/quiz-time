@@ -1065,7 +1065,12 @@ function buildPrompt(){
   "- Elke cijferset: exact 6 getallen — 1 of 2 grote (25, 50, 75, 100), de rest 1 tot 10.\n"+
   "- Doelgetal 101–999, exact te maken met de 6 getallen en + - x : ; tussenresultaten positief en geheel.\n"+
   "- Alleen letters en cijfers: geen foto's, filmpjes of geluidsfragmenten, "+
-  "geen links en geen zoektermen voor media.";
+  "geen links en geen zoektermen voor media.\n\n"+
+  "VARIATIE \u2014 ELKE GENERATIE ANDERS (dit spel wordt meermaals gespeeld):\n"+
+  "- Variatie-seed voor deze generatie: "+(Math.floor(Math.random()*900000000+100000000)+" ("+new Date().toISOString()+")")+" . Gebruik deze seed om je keuzes te sturen: een andere seed moet merkbaar andere letter- en cijfersets opleveren.\n"+
+  "- Lettersets: varieer de klinkercombinaties en medeklinkers breed; gebruik niet telkens dezelfde frequente letters (E, R, A, T, S, O, N, I, L) als basis, wissel 3 en 4 klinkers af, neem ook minder gebruikelijke maar bruikbare letters mee en zorg dat de langste mogelijke woorden uit verschillende domeinen komen.\n"+
+  "- Cijfersets: varieer welke grote getallen (25, 50, 75, 100) en kleine getallen je kiest, wissel sets met 1 en met 2 grote getallen af, en spreid de doelgetallen over de hele reeks 101-999 in plaats van telkens rond dezelfde waarden te blijven.\n"+
+  "- Gebruik de voorbeelden uit deze prompt zelf nooit als set.";
 }
 function refreshPrompt(){var el=$("promptText");if(el)el.value=buildPrompt();}
 

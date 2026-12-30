@@ -823,6 +823,12 @@ function buildPrompt(){
     "(juist, maar zo obscuur dat bijna niemand ze geeft) en minstens vijf antwoorden met "+
     "een score onder de 10, zodat de finale echt te winnen is. In de finale telt alleen "+
     "de lijst: een antwoord erbuiten is 100 punten.\n\n"+
+    "VARIATIE \u2014 ELKE GENERATIE ANDERS (dit spel wordt meermaals gespeeld):\n"+
+    "- Variatie-seed voor deze generatie: "+(Math.floor(Math.random()*900000000+100000000)+" ("+new Date().toISOString()+")")+" . Gebruik deze seed om je keuzes te sturen: een andere seed moet een merkbaar andere vragenlijst opleveren, geen variant van dezelfde standaardlijst.\n"+
+    "- Kies eerst willekeurig een invalshoek en themaset uit een brede waaier domeinen (geschiedenis, aardrijkskunde, sport, muziek, film en tv, wetenschap, natuur en dieren, eten en drinken, taal en literatuur, kunst, technologie, België en Vlaanderen, dagelijkse dingen, beroepen, vervoer, weer en klimaat, het menselijk lichaam) en wissel die invalshoek bij elke generatie; neem niet telkens dezelfde domeinen in dezelfde volgorde.\n"+
+    "- Vermijd de meest voor de hand liggende klassiekers en standaardvragen die in elke quiz terugkomen, en gebruik de voorbeelden uit deze prompt zelf nooit als vraag of antwoord. Zoek ook minder bekende maar herkenbare onderwerpen en varieer decennia, genres en landen.\n"+
+    "- Kies de categorieën willekeurig uit een brede waaier afgebakende domeinen en wissel ze per generatie; vermijd de standaardcategorieën die in elke quiz terugkomen en zoek ook minder voor de hand liggende maar volledig opsombare categorieën.\n"+
+    "\n"+
     "KWALITEIT \u2014 NOOIT STOMME OF ZICHZELF BEANTWOORDENDE VRAGEN:\n"+
 "- Het antwoord mag nooit in de vraagtekst staan: niet letterlijk, niet als deel van een ander woord, niet als afleiding, synoniem of woordstam. \u201CCitroen\u201D in \u201Ccitroensmaak\u201D en \u201Cgeel\u201D in \u201Cgele\u201D zijn dus al fout.\n"+
 "- Verboden voorbeelden: \u201CWelke kleur heeft de gele kleur op de Belgische vlag?\u201D (antwoord: geel) en \u201CWelke vrucht geeft de citroensmaak aan gin tonic?\u201D (antwoord: citroen). Zulke vragen beantwoorden zichzelf; maak ze nooit, ook niet in andere woorden.\n"+
